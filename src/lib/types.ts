@@ -168,6 +168,33 @@ export interface Invitation {
   wishes: Wish[];
   createdAt: string;
   updatedAt: string;
+  /** Customer account that owns this invitation (if any). */
+  customerId?: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** scrypt hash "salt:hash" — empty for Google-only accounts. */
+  passwordHash: string;
+  googleId: string;
+  avatar: string;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+/** Customer asks the team to change/help with something. */
+export interface ChangeRequest {
+  id: string;
+  customerId: string;
+  invitationSlug: string;
+  message: string;
+  status: "open" | "done";
+  reply: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Settings {
@@ -181,6 +208,8 @@ export interface DB {
   templates: Template[];
   invitations: Invitation[];
   settings: Settings;
+  customers: Customer[];
+  requests: ChangeRequest[];
   /** Which version of the built-in template catalogue has been merged in. */
   seedVersion?: number;
 }

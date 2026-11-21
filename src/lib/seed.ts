@@ -323,6 +323,8 @@ export function buildSeed(): DB {
     templates,
     invitations: [],
     settings: { siteName: "Best Invitation", whatsappNumber: "923001234567", currency: "Rs" },
+    customers: [],
+    requests: [],
     seedVersion: SEED_VERSION,
   };
 }

@@ -49,6 +49,8 @@ type Props = {
   wishes?: Wish[];
   views?: number;
   justCreated?: boolean;
+  /** Logged-in customer (create mode) — pre-fills "Your info". */
+  owner?: { name: string; phone: string } | null;
 };
 
 async function fileToDataUrl(file: File, max = 480, quality = 0.82): Promise<string> {
@@ -76,8 +78,8 @@ export function Editor(props: Props) {
   const [data, setData] = useState<InvitationData>(() => (mode === "create" ? { ...props.initialData, uiLang: lang } : props.initialData));
   const [guests, setGuests] = useState<Guest[]>(props.guests ?? []);
   const [wishes, setWishes] = useState<Wish[]>(props.wishes ?? []);
-  const [ownerName, setOwnerName] = useState("");
-  const [ownerPhone, setOwnerPhone] = useState("");
+  const [ownerName, setOwnerName] = useState(props.owner?.name ?? "");
+  const [ownerPhone, setOwnerPhone] = useState(props.owner?.phone ?? "");
   const [password, setPassword] = useState("");
   const [clearPassword, setClearPassword] = useState(false);
   const [saving, setSaving] = useState(false);

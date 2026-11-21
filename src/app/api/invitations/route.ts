@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { identifyVisitor } from "@/lib/analytics";
+import { getCustomer } from "@/lib/customerAuth";
 import { mutate, newId, newSlug, newToken } from "@/lib/db";
 import { hashPassword } from "@/lib/owner";
 import type { Invitation } from "@/lib/types";
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   if (!ownerName || ownerPhone.replace(/\D/g, "").length < 10)
     return NextResponse.json({ error: "Your name and WhatsApp number are required" }, { status: 400 });
 
+  const me = await getCustomer();
   try {
     const inv = await mutate((db) => {
       const template = db.templates.find((t) => t.id === body.templateId && t.active);
@@ -43,6 +45,7 @@ export async function POST(req: Request) {
         wishes: [],
         createdAt: now,
         updatedAt: now,
+        customerId: me?.id,
       };
       db.invitations.push(invitation);
       return invitation;

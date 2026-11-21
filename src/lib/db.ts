@@ -71,12 +71,18 @@ function load(): Promise<DB> {
         await persist(seed);
         return seed;
       }
-      return JSON.parse(raw) as DB;
+      const db = JSON.parse(raw) as DB;
+      db.customers ??= [];
+      db.requests ??= [];
+      return db;
     })();
     g.__biDb.catch(() => (g.__biDb = undefined));
   }
   // Also runs on an already-cached copy, so a running dev server picks up new designs.
   return g.__biDb.then(async (db) => {
+    // Collections added later (also covers a copy already cached by a running server).
+    db.customers ??= [];
+    db.requests ??= [];
     if (migrate(db)) await persist(db);
     return db;
   });

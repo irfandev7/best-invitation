@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
+import { getCustomer } from "@/lib/customerAuth";
 import { getCategory, getSettings, getTemplate, getTemplates } from "@/lib/db";
 import { defaultData, siteUrl } from "@/lib/utils";
 
@@ -21,7 +22,7 @@ export default async function CreatePage({
   if (!category || !template.categoryIds.includes(category.id)) category = await getCategory(template.categoryIds[0]);
   if (!category) notFound();
 
-  const [templates, settings] = await Promise.all([getTemplates({ categoryId: category.id }), getSettings()]);
+  const [templates, settings, me] = await Promise.all([getTemplates({ categoryId: category.id }), getSettings(), getCustomer()]);
 
   return (
     <Editor
@@ -33,6 +34,7 @@ export default async function CreatePage({
       currency={settings.currency}
       adminWhatsapp={settings.whatsappNumber}
       siteUrl={siteUrl()}
+      owner={me ? { name: me.name, phone: me.phone } : null}
     />
   );
 }

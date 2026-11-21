@@ -29,7 +29,29 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function Navbar() {
+function AccountLink({ user, className = "" }: { user: { name: string; avatar: string } | null; className?: string }) {
+  const t = useT();
+  if (!user) {
+    return (
+      <Link href="/login" className={cn("whitespace-nowrap rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 transition hover:border-gold hover:text-gold", className)}>
+        {t("Log in", "لاگ ان")}
+      </Link>
+    );
+  }
+  return (
+    <Link href="/account" className={cn("flex items-center gap-2 whitespace-nowrap rounded-full border border-white/15 py-1 pe-3 ps-1 text-sm text-white/85 transition hover:border-gold", className)} title={t("My account", "میرا اکاؤنٹ")}>
+      {user.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={user.avatar} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
+      ) : (
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-gold font-semibold text-ink">{user.name.trim()[0]?.toUpperCase() || "?"}</span>
+      )}
+      <span className="max-w-24 truncate">{user.name.split(" ")[0]}</span>
+    </Link>
+  );
+}
+
+export function Navbar({ user = null }: { user?: { name: string; avatar: string } | null }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -62,6 +84,7 @@ export function Navbar() {
         </div>
         <div className="hidden items-center gap-3 xl:flex">
           <LangToggle />
+          <AccountLink user={user} />
           <Link href="/categories" className="btn-gold whitespace-nowrap rounded-full px-5 py-2.5 text-sm">
             {t("Create Invitation", "دعوت نامہ بنائیں")}
           </Link>
@@ -80,6 +103,9 @@ export function Navbar() {
               {l.label}
             </Link>
           ))}
+          <Link href={user ? "/account" : "/login"} className="block py-3 font-semibold text-gold">
+            {user ? `👤 ${t("My account", "میرا اکاؤنٹ")} (${user.name.split(" ")[0]})` : t("Log in / Register", "لاگ ان / رجسٹر")}
+          </Link>
           <Link href="/categories" className="btn-gold mt-3 block rounded-full px-5 py-3 text-center text-sm">
             {t("Create Invitation", "دعوت نامہ بنائیں")}
           </Link>

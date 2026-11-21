@@ -58,3 +58,28 @@ src/components/card/   invitation card renderer + decorative SVG styles
 src/components/three/  3D hero scene
 src/lib/seed.ts        default categories, palettes and the 40 templates
 ```
+
+## Customer accounts
+
+Customers can register with email + password or **Continue with Google**, then see all their booked designs at
+`/account`, edit them, see payment status and RSVPs, and send change requests. Invitations made on a device before
+logging in can be added to the account with one click. Admin sees everyone under **Customers** and answers
+**Requests** (the reply appears in the customer's account).
+
+### Google login setup (one time)
+
+1. Open <https://console.cloud.google.com/> and create (or pick) a project.
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name (Best Invitation), support email,
+   and add your domain. Publish the app when you go live.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → *Web application*.
+4. Under **Authorized redirect URIs** add (one per environment):
+   - `http://localhost:3100/api/auth/google/callback`
+   - `https://YOUR-DOMAIN/api/auth/google/callback`
+5. Copy the Client ID and Client secret into `.env.local`:
+
+   ```
+   GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=xxxxxxxx
+   NEXT_PUBLIC_SITE_URL=https://YOUR-DOMAIN
+   ```
+6. Restart the server. Until these are set, the Google button shows “not set up yet”.
