@@ -1,0 +1,38 @@
+import { notFound } from "next/navigation";
+import { Editor } from "@/components/editor/Editor";
+import { getCategory, getSettings, getTemplate, getTemplates } from "@/lib/db";
+import { defaultData, siteUrl } from "@/lib/utils";
+
+export const metadata = { title: "Customise your invitation" };
+
+export default async function CreatePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ templateId: string }>;
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const { templateId } = await params;
+  const { category: catSlug } = await searchParams;
+  const template = await getTemplate(templateId);
+  if (!template || !template.active) notFound();
+
+  let category = catSlug ? await getCategory(catSlug) : null;
+  if (!category || !template.categoryIds.includes(category.id)) category = await getCategory(template.categoryIds[0]);
+  if (!category) notFound();
+
+  const [templates, settings] = await Promise.all([getTemplates({ categoryId: category.id }), getSettings()]);
+
+  return (
+    <Editor
+      mode="create"
+      category={category}
+      templates={templates}
+      initialTemplateId={template.id}
+      initialData={defaultData(category)}
+      currency={settings.currency}
+      adminWhatsapp={settings.whatsappNumber}
+      siteUrl={siteUrl()}
+    />
+  );
+}

@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0c0714;
+  --color-ink-2: #160d22;
+  --color-ink-3: #22152f;
+  --color-gold: #e7c36a;
+  --color-gold-2: #f6dfa0;
+  --color-rose: #ff7aa8;
+  --color-violet: #8b5cf6;
+  /* Latin font first; Urdu mode below puts Nastaliq first. */
+  --font-display: var(--font-serif), var(--font-urdu), serif;
+  --font-body: var(--font-sans), var(--font-urdu), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ink);
+  color: #f4eefc;
+  font-family: var(--font-sans), var(--font-urdu), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Urdu (RTL) mode ---------- */
+[lang="ur"],
+[lang="ur"] body {
+  --font-display: var(--font-urdu), var(--font-serif), serif;
+  font-family: var(--font-urdu), var(--font-sans), system-ui, sans-serif;
+  line-height: 1.9;
+  /* Tailwind text sizes carry a fixed line-height; Nastaliq needs more. */
+  --text-xs--line-height: 2;
+  --text-sm--line-height: 2;
+  --text-base--line-height: 2;
+  --text-lg--line-height: 2;
+  --text-xl--line-height: 1.9;
+  --text-2xl--line-height: 1.8;
+  --text-3xl--line-height: 1.7;
+}
+/* Nastaliq needs room above/below; tight leading clips it. */
+[lang="ur"] :is(h1, h2, h3, .leading-tight, [class*="leading-["]):not(.invite-card *) {
+  line-height: 1.7 !important;
+}
+/* Letter-spacing breaks joined Urdu letters (cards keep their own styling). */
+[lang="ur"] :not(.invite-card, .invite-card *) {
+  letter-spacing: normal !important;
+}
+[lang="ur"] .label {
+  text-transform: none;
+  font-size: 0.85rem;
+}
+/* Inputs with numbers/links/dates stay left-to-right. */
+[lang="ur"] input[type="date"],
+[lang="ur"] input[type="time"],
+[lang="ur"] input[type="number"] {
+  direction: ltr;
+}
+
+.text-gradient-gold {
+  background: linear-gradient(100deg, #f6dfa0 0%, #e7c36a 35%, #fff4d1 50%, #c99a3b 75%, #f6dfa0 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 6s linear infinite;
+}
+
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #f6dfa0, #e7c36a 50%, #c99a3b);
+  color: #1a1024;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgba(231, 195, 106, 0.6);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px -10px rgba(231, 195, 106, 0.8);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(231, 195, 106, 0.6);
+}
+
+.input {
+  width: 100%;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.65rem 0.9rem;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.input:focus {
+  border-color: #e7c36a;
+  background: rgba(255, 255, 255, 0.08);
+}
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+select.input option {
+  background: #160d22;
+}
+.label {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 0.35rem;
+}
+
+.card-shadow {
+  box-shadow:
+    0 30px 60px -20px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* 3D helpers */
+.perspective {
+  perspective: 1400px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.twinkle {
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.float-slow {
+  animation: float-y 5s ease-in-out infinite;
+}
+@keyframes float-y {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.bg-aurora {
+  background:
+    radial-gradient(40% 50% at 15% 20%, rgba(139, 92, 246, 0.25), transparent 70%),
+    radial-gradient(35% 45% at 85% 10%, rgba(255, 122, 168, 0.18), transparent 70%),
+    radial-gradient(50% 50% at 50% 100%, rgba(231, 195, 106, 0.12), transparent 70%);
+}
+
+.grid-lines {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 99px;
+}
+
+/* Cards keep their own typography regardless of site language. */
+.invite-card {
+  line-height: 1.3;
+}

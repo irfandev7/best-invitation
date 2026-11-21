@@ -1,0 +1,8 @@
+node_modules
+.next
+data/db.json
+.env*.local
+next-env.d.ts
+data/*.tmp
+.next-check
+*.tsbuildinfo
