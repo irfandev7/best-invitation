@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { getAnalytics, LIVE_MS } from "@/lib/analytics";
 import { readDB } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 
 export default async function Dashboard() {
-  const db = await readDB();
+  const [db, analytics] = await Promise.all([readDB(), getAnalytics()]);
+  const liveNow = Object.values(analytics.visitors).filter((v) => Date.now() - Date.parse(v.lastSeen) < LIVE_MS).length;
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const visitorsToday = new Set(analytics.views.filter((v) => Date.parse(v.at) >= dayStart.getTime()).map((v) => v.vid)).size;
   const { invitations, templates, categories, settings } = db;
   const cur = settings.currency;
 
@@ -51,6 +56,20 @@ export default async function Dashboard() {
         <h1 className="font-display text-3xl text-white">Dashboard</h1>
         <p className="text-sm text-white/50">Overview of your invitation business.</p>
       </div>
+
+      <Link href="/admin/visitors" className="glass flex items-center justify-between rounded-2xl p-5 transition hover:border-gold/40">
+        <div className="flex items-center gap-4">
+          <span className="relative flex h-3 w-3">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400" />
+          </span>
+          <div>
+            <div className="font-semibold text-white">{liveNow} visitor{liveNow === 1 ? "" : "s"} on the website right now</div>
+            <div className="text-sm text-white/50">{visitorsToday} visitors today • see who viewed which pages and for how long</div>
+          </div>
+        </div>
+        <span className="text-sm text-gold">Visitors →</span>
+      </Link>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((s) => (

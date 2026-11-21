@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
 import { useLang } from "@/components/i18n/LangProvider";
 import { TiltCard } from "@/components/site/TiltCard";
+import { getVisitorId } from "@/components/site/Tracker";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
 import { createPlayer, MUSIC_OPTIONS, type Player } from "@/lib/music";
 import type { Category, Guest, InvitationData, Rsvp, Template, Wish } from "@/lib/types";
@@ -108,6 +109,17 @@ export function Editor(props: Props) {
 
   useEffect(() => () => player.current?.stop(), []);
 
+  // Tell analytics which customer this visitor is (owner of this invitation).
+  useEffect(() => {
+    if (mode !== "edit" || !props.slug || !props.token) return;
+    const vid = getVisitorId();
+    if (!vid) return;
+    const t = setTimeout(() => {
+      fetch("/api/track", { method: "POST", body: JSON.stringify({ type: "identify", vid, slug: props.slug, token: props.token }) }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [mode, props.slug, props.token]);
+
   function set<K extends keyof InvitationData>(k: K, v: InvitationData[K]) {
     setData((d) => ({ ...d, [k]: v }));
     setDirty(true);
@@ -148,7 +160,7 @@ export function Editor(props: Props) {
         const res = await fetch("/api/invitations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ templateId, categoryId: category.id, data, ownerName, ownerPhone, password }),
+          body: JSON.stringify({ templateId, categoryId: category.id, data, ownerName, ownerPhone, password, vid: getVisitorId() }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to create");

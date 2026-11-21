@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { identifyVisitor } from "@/lib/analytics";
 import { mutate, newId, newSlug, newToken } from "@/lib/db";
 import { hashPassword } from "@/lib/owner";
 import type { Invitation } from "@/lib/types";
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
       db.invitations.push(invitation);
       return invitation;
     });
+    await identifyVisitor(body.vid, { name: ownerName, phone: ownerPhone, slug: inv.slug });
     return NextResponse.json({ slug: inv.slug, editToken: inv.editToken });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
