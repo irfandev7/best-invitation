@@ -21,7 +21,7 @@ export default async function WordingPage() {
             )}
           </p>
         </div>
-        <WordingLibrary categories={categories.map((c) => ({ id: c.id, name: catName(lang, c), icon: c.icon }))} />
+        <WordingLibrary categories={categories.map((c) => ({ id: c.id, name: catName(lang, c), icon: c.icon, color: c.color }))} />
       </div>
     </div>
   );

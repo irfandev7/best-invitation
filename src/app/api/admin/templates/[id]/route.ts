@@ -12,8 +12,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const t = await mutate((db) => {
       const i = db.templates.findIndex((x) => x.id === id);
       if (i < 0) throw new Error("Not found");
-      db.templates[i] = cleanTemplate(body, db.templates[i]);
-      return db.templates[i];
+      const tpl = cleanTemplate(body, db.templates[i]);
+      if (tpl.customerId && !db.customers.some((c) => c.id === tpl.customerId)) throw new Error("Customer not found");
+      db.templates[i] = tpl;
+      return tpl;
     });
     return NextResponse.json(t);
   } catch (e) {

@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
-import type { HeadingFont, InvitationData, Template, TemplateStyle } from "@/lib/types";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { FIELD_LABELS, fieldValue } from "@/lib/layout";
+import type { HeadingFont, InvitationData, Palette, Template, TemplateStyle, TextField } from "@/lib/types";
 import { formatDateParts, formatTime } from "@/lib/utils";
 import { Decorations } from "./Decorations";
 
@@ -25,7 +26,38 @@ const PADDING: Record<TemplateStyle, string> = {
   mandala: "26% 15% 24%",
   watercolor: "17% 15% 15%",
   garland: "30% 15% 13%",
+  jaali: "26% 15% 24%",
+  bunting: "27% 14% 14%",
+  winter: "25% 15% 22%",
+  fireworks: "28% 14% 14%",
+  hydrangea: "20% 17% 18%",
+  palace: "33% 29% 15%",
+  goldrose: "12% 14% 24%",
+  portrait: "45% 14% 9%",
+  couple: "8% 14% 47%",
+  pressed: "17% 18% 15%",
 };
+
+/**
+ * Illustrated styles keep their text inside a smaller area (top, right, bottom, left in %)
+ * so it never runs into the artwork. The area is its own size container, so every
+ * text size (in cqw) shrinks with it and the whole block fits.
+ */
+const TEXT_BOX: Partial<Record<TemplateStyle, [number, number, number, number]>> = {
+  couple: [5, 14, 50, 14],
+  portrait: [45, 12, 4, 12],
+  palace: [30, 19, 8, 19],
+};
+
+function TextBox({ box, children }: { box?: [number, number, number, number]; children: React.ReactNode }) {
+  if (!box) return <>{children}</>;
+  const [top, right, bottom, left] = box;
+  return (
+    <div className="absolute z-10" style={{ top: `${top}%`, right: `${right}%`, bottom: `${bottom}%`, left: `${left}%`, containerType: "inline-size" }}>
+      {children}
+    </div>
+  );
+}
 
 const hasArabic = (s: string) => /[؀-ۿ]/.test(s);
 
@@ -35,12 +67,15 @@ export function InvitationCard({
   watermark = false,
   className = "",
   style,
+  editor,
 }: {
-  template: Pick<Template, "style" | "palette" | "headingFont" | "id">;
+  template: Pick<Template, "style" | "palette" | "headingFont" | "id"> & { bgImage?: string; layout?: TextField[] };
   data: InvitationData;
   watermark?: boolean;
   className?: string;
   style?: CSSProperties;
+  /** Admin layout editor: shows every field (even empty ones) and lets them be picked/dragged. */
+  editor?: { selected: string | null; onPointerDown: (id: string, e: ReactPointerEvent<HTMLDivElement>) => void };
 }) {
   const p = template.palette;
   const heading = FONT_VARS[template.headingFont];
@@ -65,13 +100,24 @@ export function InvitationCard({
         ...style,
       }}
     >
-      <Decorations style={template.style} p={p} seed={seed} />
+      {template.bgImage ? (
+        // Custom artwork replaces the built-in decorations.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={template.bgImage} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <Decorations style={template.style} p={p} seed={seed} photo={data.photoUrl} />
+      )}
 
+      {template.layout?.length ? (
+        <PlacedFields fields={template.layout} data={data} p={p} editor={editor} />
+      ) : (
+      <TextBox box={TEXT_BOX[template.style]}>
       <div
         className="relative z-10 flex h-full flex-col items-center justify-center text-center"
-        style={{ padding: PADDING[template.style], gap: "1.6cqw" }}
+        style={{ padding: TEXT_BOX[template.style] ? 0 : PADDING[template.style], gap: "1.6cqw" }}
       >
-        {data.photoUrl ? (
+        {/* The portrait style shows the photo large in its arch instead. */}
+        {data.photoUrl && template.style !== "portrait" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={data.photoUrl}
@@ -218,6 +264,8 @@ export function InvitationCard({
           </div>
         ) : null}
       </div>
+      </TextBox>
+      )}
 
       {watermark ? (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
@@ -237,5 +285,75 @@ export function InvitationCard({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Full-template mode: each field drawn at the exact spot the admin placed it. */
+function PlacedFields({ fields, data, p, editor }: { fields: TextField[]; data: InvitationData; p: Palette; editor?: { selected: string | null; onPointerDown: (id: string, e: ReactPointerEvent<HTMLDivElement>) => void } }) {
+  return (
+    <>
+      {fields.map((f) => {
+        const value = fieldValue(f, data);
+        if (!value && !editor) return null;
+        const placeholder = !value;
+        const box: CSSProperties = {
+          position: "absolute",
+          left: `${f.x}%`,
+          top: `${f.y}%`,
+          width: `${f.w}%`,
+          transform: "translate(-50%, -50%)",
+          zIndex: 10,
+          ...(editor
+            ? {
+                cursor: "move",
+                touchAction: "none",
+                outline: editor.selected === f.id ? "2px dashed #c084fc" : "1px dashed rgba(255,255,255,0.35)",
+                outlineOffset: "0.4cqw",
+              }
+            : {}),
+        };
+        const handlers = editor ? { onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => editor.onPointerDown(f.id, e) } : {};
+
+        if (f.key === "photo") {
+          return (
+            <div key={f.id} style={{ ...box, aspectRatio: "1 / 1" }} {...handlers}>
+              {value ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={value} alt="" draggable={false} style={{ width: "100%", height: "100%", borderRadius: "999px", objectFit: "cover", border: `0.6cqw solid ${f.color || p.primary}` }} />
+              ) : (
+                <div style={{ width: "100%", height: "100%", borderRadius: "999px", border: `0.6cqw dashed ${f.color}`, display: "grid", placeItems: "center", fontSize: "2.4cqw", opacity: 0.7, color: f.color }}>Photo</div>
+              )}
+            </div>
+          );
+        }
+
+        const arabic = hasArabic(value);
+        const urdu = arabic && f.key !== "quote";
+        return (
+          <div
+            key={f.id}
+            dir={arabic ? "rtl" : undefined}
+            {...handlers}
+            style={{
+              ...box,
+              fontSize: `${f.size}cqw`,
+              fontFamily: arabic ? (urdu ? "var(--font-urdu)" : "var(--font-arabic)") : FONT_VARS[f.font],
+              color: f.color,
+              textAlign: f.align,
+              fontWeight: f.bold ? 700 : 400,
+              fontStyle: f.italic ? "italic" : "normal",
+              textTransform: f.upper && !arabic ? "uppercase" : "none",
+              letterSpacing: arabic ? 0 : `${f.spacing}em`,
+              lineHeight: urdu ? 1.9 : 1.25,
+              whiteSpace: "pre-line",
+              overflowWrap: "anywhere",
+              opacity: placeholder ? 0.45 : 1,
+            }}
+          >
+            {value || FIELD_LABELS[f.key]}
+          </div>
+        );
+      })}
+    </>
   );
 }

@@ -73,5 +73,5 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
     }
   }
 
-  return <InviteView invitation={toGuestView(inv)} template={template} categoryIcon={category.icon} watermark={inv.price > 0 && !inv.paid} guest={guest} />;
+  return <InviteView invitation={toGuestView(inv)} template={template} categoryIcon={category.icon} categoryId={category.id} categoryColor={category.color} watermark={inv.price > 0 && !inv.paid} guest={guest} />;
 }

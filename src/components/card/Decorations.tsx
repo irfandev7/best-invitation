@@ -1,5 +1,6 @@
 import type { Palette, TemplateStyle } from "@/lib/types";
 import { seeded } from "@/lib/utils";
+import { CoupleScene, GoldRose, Hydrangea, Palace, Portrait, PressedFoil } from "./Illustrated";
 
 /** Round so server and browser render identical numbers (avoids hydration mismatches). */
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -79,10 +80,22 @@ function Balloon({ x, y, c, s = 1 }: { x: number; y: number; c: string; s?: numb
   );
 }
 
-export function Decorations({ style, p, seed = 7 }: { style: TemplateStyle; p: Palette; seed?: number }) {
+export function Decorations({ style, p, seed = 7, photo }: { style: TemplateStyle; p: Palette; seed?: number; photo?: string }) {
   const rnd = seeded(seed * 9973 + style.length * 31);
 
   switch (style) {
+    case "hydrangea":
+      return <Hydrangea p={p} seed={seed} />;
+    case "palace":
+      return <Palace p={p} seed={seed} />;
+    case "goldrose":
+      return <GoldRose p={p} />;
+    case "portrait":
+      return <Portrait p={p} seed={seed} photo={photo} />;
+    case "couple":
+      return <CoupleScene p={p} seed={seed} />;
+    case "pressed":
+      return <PressedFoil p={p} seed={seed} />;
     case "royal":
       return (
         <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
@@ -426,6 +439,161 @@ export function Decorations({ style, p, seed = 7 }: { style: TemplateStyle; p: P
             </g>
           ))}
           <rect x="22" y="22" width="456" height="656" fill="none" stroke={p.primary} strokeOpacity="0.4" strokeWidth="1" />
+        </svg>
+      );
+    }
+    case "jaali": {
+      // Islamic geometric lattice bands (8-point stars) top & bottom, framed by a pointed arch.
+      const Star = ({ x, y, s, fill }: { x: number; y: number; s: number; fill?: boolean }) => (
+        <g transform={`translate(${x} ${y})`}>
+          <rect x={-s} y={-s} width={s * 2} height={s * 2} fill={fill ? p.primary : "none"} fillOpacity={fill ? 0.18 : 0} stroke={p.primary} strokeWidth="1" />
+          <rect x={-s} y={-s} width={s * 2} height={s * 2} transform="rotate(45)" fill="none" stroke={p.primary} strokeWidth="1" />
+          <circle r={s * 0.35} fill={p.accent} opacity="0.8" />
+        </g>
+      );
+      const band = (y0: number) =>
+        Array.from({ length: 3 }).flatMap((_, row) =>
+          Array.from({ length: 9 }).map((_, i) => {
+            const x = 30 + i * 55 + (row % 2 ? 27.5 : 0);
+            return x < 490 ? <Star key={`${y0}-${row}-${i}`} x={x} y={y0 + row * 34} s={12} fill={(i + row) % 2 === 0} /> : null;
+          }),
+        );
+      return (
+        <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+          <defs>
+            <clipPath id={`jt-${seed}`}><path d="M0 0 H500 V150 H340 Q250 70 160 150 H0 Z" /></clipPath>
+            <clipPath id={`jb-${seed}`}><path d="M0 700 H500 V590 H0 Z" /></clipPath>
+          </defs>
+          <g clipPath={`url(#jt-${seed})`}>{band(28)}</g>
+          <g clipPath={`url(#jb-${seed})`}>{band(612)}</g>
+          <path d="M14 150 H160 Q250 70 340 150 H486" fill="none" stroke={p.primary} strokeWidth="2" />
+          <path d="M14 160 H164 Q250 86 336 160 H486" fill="none" stroke={p.primary} strokeWidth="0.8" />
+          <path d="M14 590 H486 M14 582 H486" stroke={p.primary} strokeWidth="1" />
+          <rect x="14" y="14" width="472" height="672" fill="none" stroke={p.primary} strokeWidth="2.5" />
+          {[40, 460].map((x) => (
+            <g key={x}>
+              <line x1={x} y1="175" x2={x} y2="570" stroke={p.primary} strokeWidth="0.8" />
+              {Array.from({ length: 8 }).map((_, i) => (
+                <path key={i} transform={`translate(${x} ${200 + i * 50})`} d="M0 -7 L7 0 L0 7 L-7 0 Z" fill={p.primary} opacity="0.75" />
+              ))}
+            </g>
+          ))}
+        </svg>
+      );
+    }
+
+    case "bunting": {
+      // Party bunting along two swags, confetti around the edges and a wavy ribbon at the bottom.
+      const colors = [p.primary, p.accent, p.bg2, "#ffd166", "#8ecae6", "#f28482"];
+      const flags = (y0: number, sag: number, x0: number, x1: number, n: number, off: number) =>
+        Array.from({ length: n }).map((_, i) => {
+          const t = (i + 0.5) / n;
+          const x = x0 + (x1 - x0) * t;
+          const y = y0 + Math.sin(Math.PI * t) * sag;
+          const ang = Math.cos(Math.PI * t) * -12;
+          return <path key={`${y0}-${i}`} transform={`translate(${r2(x)} ${r2(y)}) rotate(${r2(ang)})`} d="M-13 0 H13 L0 26 Z" fill={colors[(i + off) % colors.length]} />;
+        });
+      const bits = Array.from({ length: 60 })
+        .map(() => ({ x: rnd() * 500, y: rnd() * 700, r: rnd() * 360, s: rnd() * 5 + 2.5, c: colors[Math.floor(rnd() * colors.length)], k: Math.floor(rnd() * 3) }))
+        .filter((b) => !(b.x > 70 && b.x < 430 && b.y > 150 && b.y < 600));
+      return (
+        <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+          {bits.map((b, i) =>
+            b.k === 0 ? (
+              <circle key={i} cx={r2(b.x)} cy={r2(b.y)} r={r2(b.s / 1.6)} fill={b.c} opacity="0.85" />
+            ) : b.k === 1 ? (
+              <rect key={i} x={r2(b.x)} y={r2(b.y)} width={r2(b.s * 2)} height={r2(b.s)} rx="1" fill={b.c} transform={`rotate(${r2(b.r)} ${r2(b.x)} ${r2(b.y)})`} opacity="0.85" />
+            ) : (
+              <path key={i} transform={`translate(${r2(b.x)} ${r2(b.y)}) rotate(${r2(b.r)}) scale(${r2(b.s / 5)})`} d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" fill={b.c} />
+            ),
+          )}
+          <path d="M-5 30 Q125 95 255 30" fill="none" stroke={p.text} strokeOpacity="0.5" strokeWidth="1.2" />
+          <path d="M245 30 Q375 95 505 30" fill="none" stroke={p.text} strokeOpacity="0.5" strokeWidth="1.2" />
+          {flags(30, 32, -5, 255, 7, 0)}
+          {flags(30, 32, 245, 505, 7, 3)}
+          <path d="M0 655 Q62 630 125 655 T250 655 T375 655 T500 655 V700 H0 Z" fill={p.primary} opacity="0.9" />
+          <path d="M0 668 Q62 643 125 668 T250 668 T375 668 T500 668" fill="none" stroke={p.accent} strokeWidth="2" />
+        </svg>
+      );
+    }
+    case "winter": {
+      // Snowflakes drifting around a frame, pine branches with berries top & bottom.
+      const Flake = ({ x, y, s, o }: { x: number; y: number; s: number; o: number }) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`} stroke={p.accent} strokeWidth={1.2 / s} strokeLinecap="round" opacity={o}>
+          {[0, 60, 120].map((a) => (
+            <g key={a} transform={`rotate(${a})`}>
+              <line x1="0" y1="-10" x2="0" y2="10" />
+              <path d="M0 -6 l-3 -3 M0 -6 l3 -3 M0 6 l-3 3 M0 6 l3 3" fill="none" />
+            </g>
+          ))}
+        </g>
+      );
+      const flakes = Array.from({ length: 34 })
+        .map(() => ({ x: r2(rnd() * 500), y: r2(rnd() * 700), s: r2(rnd() * 0.7 + 0.4), o: r2(rnd() * 0.5 + 0.4) }))
+        .filter((f) => !(f.x > 80 && f.x < 420 && f.y > 150 && f.y < 560));
+      const Pine = ({ flip }: { flip?: boolean }) => (
+        <g transform={flip ? "translate(500 0) scale(-1 1)" : undefined}>
+          <path d="M-10 40 C 70 70 150 60 230 30" stroke={p.primary} strokeWidth="2.4" fill="none" />
+          {Array.from({ length: 22 }).map((_, i) => {
+            const t = i / 21;
+            const x = r2(-10 + t * 240);
+            const y = r2(40 + Math.sin(t * Math.PI) * 26 - t * 10);
+            return <path key={i} d={`M${x} ${y} l${i % 2 ? 9 : -6} ${i % 2 ? 22 : 20} M${x} ${y} l${i % 2 ? -4 : 10} ${i % 2 ? 24 : 18}`} stroke={p.primary} strokeWidth="1.6" opacity="0.9" />;
+          })}
+          {[[60, 70], [72, 76], [150, 72], [162, 66]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="5" fill="#c1121f" stroke={p.bg} strokeWidth="1" />
+          ))}
+        </g>
+      );
+      return (
+        <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+          {flakes.map((f, i) => <Flake key={i} {...f} />)}
+          <Pine />
+          <Pine flip />
+          <g transform="translate(0 700) scale(1 -1)">
+            <Pine />
+            <Pine flip />
+          </g>
+          <rect x="24" y="24" width="452" height="652" rx="10" fill="none" stroke={p.primary} strokeWidth="1.4" strokeDasharray="2 6" strokeLinecap="round" />
+          <path d="M250 108 l4 9 l10 1 l-8 6 l3 10 l-9 -5 l-9 5 l3 -10 l-8 -6 l10 -1 Z" fill={p.accent} />
+        </svg>
+      );
+    }
+
+    case "fireworks": {
+      // Firework bursts in the corners with twinkling sparkles.
+      const burst = (cx: number, cy: number, rad: number, c: string, n: number) => (
+        <g transform={`translate(${cx} ${cy})`}>
+          {Array.from({ length: n }).map((_, i) => {
+            const a = (Math.PI * 2 * i) / n;
+            const x1 = r2(Math.cos(a) * rad * 0.25), y1 = r2(Math.sin(a) * rad * 0.25);
+            const x2 = r2(Math.cos(a) * rad), y2 = r2(Math.sin(a) * rad);
+            return (
+              <g key={i}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth="2" strokeLinecap="round" />
+                <circle cx={r2(x2 * 1.12)} cy={r2(y2 * 1.12)} r="2.4" fill={c} />
+              </g>
+            );
+          })}
+          <circle r={rad * 0.12} fill={c} />
+        </g>
+      );
+      const colors = [p.primary, p.accent, "#ff6b9d", "#8ecae6", "#ffd166"];
+      const sparkles = Array.from({ length: 40 })
+        .map(() => ({ x: r2(rnd() * 500), y: r2(rnd() * 700), s: r2(rnd() * 0.8 + 0.3), c: colors[Math.floor(rnd() * colors.length)] }))
+        .filter((b) => !(b.x > 80 && b.x < 420 && b.y > 160 && b.y < 600));
+      return (
+        <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+          {sparkles.map((b, i) => (
+            <path key={i} transform={`translate(${b.x} ${b.y}) scale(${b.s})`} d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill={b.c} opacity="0.85" />
+          ))}
+          {burst(95, 95, 70, colors[0], 16)}
+          {burst(400, 70, 52, colors[1], 14)}
+          {burst(270, 40, 30, colors[2], 12)}
+          {burst(430, 620, 60, colors[3], 16)}
+          {burst(70, 640, 40, colors[4], 12)}
+          <path d="M95 165 C 92 230 100 300 96 360" stroke={colors[0]} strokeWidth="1" strokeDasharray="2 5" fill="none" opacity="0.6" />
+          <path d="M400 122 C 404 200 398 260 402 330" stroke={colors[1]} strokeWidth="1" strokeDasharray="2 5" fill="none" opacity="0.6" />
         </svg>
       );
     }

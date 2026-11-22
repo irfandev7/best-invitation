@@ -2,7 +2,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 import { customAlphabet } from "nanoid";
-import { buildSeed, CATEGORY_UR, SEED_VERSION } from "./seed";
+import { buildSeed, CATEGORY_UR, SEED_VERSION, V5_CATEGORY_IDS, V6_CATEGORY_IDS } from "./seed";
 import type { Category, DB, Invitation, PublicInvitation, Template } from "./types";
 import { EMPTY_V2 } from "./utils";
 
@@ -18,7 +18,7 @@ const g = globalThis as unknown as { __biDb?: Promise<DB>; __biChain?: Promise<v
 let writeChain: Promise<void> = g.__biChain ?? Promise.resolve();
 
 /** Number of built-in templates that shipped with each catalogue version. */
-const SEED_COUNTS: Record<number, number> = { 1: 40, 2: 80, 3: 101 };
+const SEED_COUNTS: Record<number, number> = { 1: 40, 2: 80, 3: 101, 4: 101, 5: 204, 6: 267, 7: 767 };
 /** Categories that first shipped in catalogue v3. */
 const V3_CATEGORY_IDS = ["full-wedding", "bismillah-ameen", "quran-khwani", "bridal-shower", "milad", "hajj-umrah", "dinner-dawat"];
 
@@ -54,6 +54,16 @@ function migrate(db: DB): boolean {
       if (ur && !c.nameUr) [c.nameUr, c.taglineUr] = ur;
     });
     db.invitations.forEach(normalizeInvitation);
+  }
+  if (version < 5) {
+    // v5: new events (Dholki, Rukhsati, Qawwali, Grand Opening, Farewell, Reunion, Retirement, Gender Reveal).
+    const cats = new Set(db.categories.map((c) => c.id));
+    db.categories.push(...seed.categories.filter((c) => V5_CATEGORY_IDS.includes(c.id) && !cats.has(c.id)));
+  }
+  if (version < 6) {
+    // v6: festivals & holidays (Christmas, New Year, Diwali, Holi, Easter, Basant…) and more.
+    const cats = new Set(db.categories.map((c) => c.id));
+    db.categories.push(...seed.categories.filter((c) => V6_CATEGORY_IDS.includes(c.id) && !cats.has(c.id)));
   }
   db.seedVersion = SEED_VERSION;
   return true;
@@ -128,11 +138,21 @@ export async function getCategory(slug: string) {
   return db.categories.find((c) => c.slug === slug || c.id === slug) ?? null;
 }
 
-export async function getTemplates(opts: { categoryId?: string; includeInactive?: boolean } = {}): Promise<Template[]> {
+/** Public templates are visible to everyone; private custom designs only to their customer. */
+export const visibleTo = (t: Template, customerId?: string | null) => !t.customerId || t.customerId === customerId;
+
+/**
+ * Templates for listings. Private custom designs are left out unless `customerId`
+ * is their owner (pass the logged-in customer / invitation owner).
+ */
+export async function getTemplates(
+  opts: { categoryId?: string; includeInactive?: boolean; customerId?: string | null } = {},
+): Promise<Template[]> {
   const db = await load();
   return db.templates.filter(
     (t) =>
       (opts.includeInactive || t.active) &&
+      visibleTo(t, opts.customerId) &&
       (!opts.categoryId || t.categoryIds.includes(opts.categoryId)),
   );
 }

@@ -1,3 +1,4 @@
+import { isCoverId } from "./covers";
 import type { EventFunction, InvitationData } from "./types";
 
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max).trim() : "");
@@ -79,6 +80,8 @@ export function cleanData(input: unknown, passwordHash = ""): InvitationData {
     passwordHash,
     wishesEnabled: d.wishesEnabled !== false,
     uiLang: d.uiLang === "ur" ? "ur" : "en",
+    cover: isCoverId(d.cover) ? d.cover : "",
+    coverSound: d.coverSound !== false,
   };
 }
 

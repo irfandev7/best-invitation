@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
@@ -8,11 +9,13 @@ import { MY_KEY, type MyInvite } from "@/components/editor/Editor";
 import { useLang } from "@/components/i18n/LangProvider";
 import { getVisitorId } from "@/components/site/Tracker";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
+import { IconInput } from "@/components/ui/IconInput";
 import type { PublicCustomer } from "@/lib/customerAuth";
 import { longDate, price } from "@/lib/i18n";
 import type { InvitationData, Template } from "@/lib/types";
 import { inviteShareText, whatsappShareUrl } from "@/lib/utils";
 import { claimDeviceInvitations } from "./AuthForm";
+import { CustomDesigns } from "./CustomDesigns";
 
 export type AccountInvitation = {
   slug: string;
@@ -22,6 +25,8 @@ export type AccountInvitation = {
   categoryName: string;
   categoryNameUr: string;
   categoryIcon: string;
+  categoryId: string;
+  categoryColor: string;
   price: number;
   paid: boolean;
   status: "active" | "disabled";
@@ -42,14 +47,33 @@ export type AccountRequest = {
   reply: string;
   createdAt: string;
   updatedAt: string;
+  kind: "change" | "design";
+  categoryId: string;
+  images: string[];
+  templateId: string;
 };
 
-type Tab = "designs" | "requests" | "profile";
+/** A private design the team made for this customer only. */
+export type AccountCustomDesign = {
+  template: Template;
+  categoryId: string;
+  categoryName: string;
+  categoryNameUr: string;
+  categoryIcon: string;
+  categoryColor: string;
+  sample: InvitationData;
+};
+
+export type AccountCategory = { id: string; name: string; nameUr: string; icon: string };
+
+type Tab = "designs" | "custom" | "requests" | "profile";
 
 export function AccountDashboard({
   me,
   invitations,
   requests,
+  customDesigns,
+  categories,
   siteUrl,
   currency,
   adminWhatsapp,
@@ -57,6 +81,8 @@ export function AccountDashboard({
   me: PublicCustomer;
   invitations: AccountInvitation[];
   requests: AccountRequest[];
+  customDesigns: AccountCustomDesign[];
+  categories: AccountCategory[];
   siteUrl: string;
   currency: string;
   adminWhatsapp: string;
@@ -116,6 +142,7 @@ export function AccountDashboard({
         {(
           [
             ["designs", `${t("My designs", "میرے ڈیزائن")} (${invitations.length})`],
+            ["custom", `🎨 ${t("Custom designs", "خصوصی ڈیزائن")}${customDesigns.length ? ` (${customDesigns.length})` : ""}`],
             ["requests", `${t("Change requests", "تبدیلی کی درخواستیں")}${openRequests ? ` (${openRequests})` : ""}`],
             ["profile", t("Profile", "پروفائل")],
           ] as [Tab, string][]
@@ -166,7 +193,8 @@ export function AccountDashboard({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="text-xs text-white/50">
-                          {i.categoryIcon} {lang === "ur" && i.categoryNameUr ? i.categoryNameUr : i.categoryName} • {t("Design", "ڈیزائن")}: <span className="text-white/80">{i.template.name}</span>
+                          <CategoryIcon id={i.categoryId} emoji={i.categoryIcon} color={i.categoryColor} className="me-1 inline-block h-4 w-4 align-[-3px]" />
+                          {lang === "ur" && i.categoryNameUr ? i.categoryNameUr : i.categoryName} • {t("Design", "ڈیزائن")}: <span className="text-white/80">{i.template.name}</span>
                         </div>
                         <div className="mt-1 text-xl font-semibold text-white">{[i.data.name1, i.data.name2].filter(Boolean).join(" & ")}</div>
                         <div className="text-sm text-white/60">
@@ -238,6 +266,9 @@ export function AccountDashboard({
           </div>
         )
       ) : null}
+
+      {/* ---------- custom designs ---------- */}
+      {tab === "custom" ? <CustomDesigns designs={customDesigns} categories={categories} requests={requests.filter((r) => r.kind === "design")} currency={currency} /> : null}
 
       {/* ---------- requests ---------- */}
       {tab === "requests" ? <Requests invitations={invitations} requests={requests} initialSlug={requestFor} unreadReplies={unreadReplies} /> : null}
@@ -317,7 +348,7 @@ function Requests({ invitations, requests, initialSlug }: { invitations: Account
         {requests.map((r) => (
           <div key={r.id} className="glass rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="text-xs text-white/50">{r.invitationSlug ? label(r.invitationSlug) : t("General", "عمومی")}</div>
+              <div className="text-xs text-white/50">{r.kind === "design" ? `🎨 ${t("Custom design request", "خصوصی ڈیزائن کی درخواست")}` : r.invitationSlug ? label(r.invitationSlug) : t("General", "عمومی")}</div>
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] ${r.status === "open" ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}`}>
                 {r.status === "open" ? t("In progress", "زیرِ کارروائی") : t("Done", "مکمل")}
               </span>
@@ -376,23 +407,23 @@ function Profile({ me }: { me: PublicCustomer }) {
     <form onSubmit={save} className="glass mt-6 max-w-xl space-y-4 rounded-3xl p-6">
       <div>
         <label className="label">{t("Name", "نام")}</label>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+        <IconInput icon="user" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
       </div>
       <div>
         <label className="label">{t("Email", "ای میل")}</label>
-        <input dir="ltr" className="input opacity-60" value={me.email} disabled />
+        <IconInput icon="email" dir="ltr" className="opacity-60" value={me.email} disabled />
         {me.google ? <p className="mt-1 text-xs text-white/45">{t("Connected with Google ✓", "گوگل سے منسلک ✓")}</p> : null}
       </div>
       <div>
         <label className="label">{t("WhatsApp number", "واٹس ایپ نمبر")}</label>
-        <input dir="ltr" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" />
+        <IconInput icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
       </div>
       <div className="rounded-2xl bg-white/5 p-4">
         <div className="mb-3 text-sm font-semibold text-white">{me.hasPassword ? t("Change password", "پاس ورڈ تبدیل کریں") : t("Set a password (optional)", "پاس ورڈ بنائیں (اختیاری)")}</div>
         {me.hasPassword ? (
-          <input dir="ltr" className="input mb-3" type="password" placeholder={t("Current password", "موجودہ پاس ورڈ")} value={currentPassword} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+          <IconInput icon="lock" wrapClassName="mb-3" dir="ltr" type="password" placeholder={t("Current password", "موجودہ پاس ورڈ")} value={currentPassword} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" showLabel={t("Show password", "پاس ورڈ دکھائیں")} hideLabel={t("Hide password", "پاس ورڈ چھپائیں")} />
         ) : null}
-        <input dir="ltr" className="input" type="password" placeholder={t("New password", "نیا پاس ورڈ")} value={newPassword} onChange={(e) => setNew(e.target.value)} autoComplete="new-password" />
+        <IconInput icon="key" dir="ltr" type="password" placeholder={t("New password", "نیا پاس ورڈ")} value={newPassword} onChange={(e) => setNew(e.target.value)} autoComplete="new-password" showLabel={t("Show password", "پاس ورڈ دکھائیں")} hideLabel={t("Hide password", "پاس ورڈ چھپائیں")} />
       </div>
       {msg ? <p className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-500/15 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>{msg.text}</p> : null}
       <button disabled={busy} className="btn-gold rounded-xl px-6 py-3 disabled:opacity-60">{busy ? t("Saving…", "محفوظ ہو رہا ہے…") : t("Save profile", "پروفائل محفوظ کریں")}</button>

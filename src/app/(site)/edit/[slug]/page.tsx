@@ -33,11 +33,11 @@ export default async function EditPage({
   }
 
   const category = await getCategory(inv.categoryId);
-  const [templates, settings] = await Promise.all([getTemplates({ categoryId: inv.categoryId, includeInactive: false }), getSettings()]);
+  const [templates, settings] = await Promise.all([getTemplates({ categoryId: inv.categoryId, includeInactive: false, customerId: inv.customerId }), getSettings()]);
   // Make sure the current template is selectable even if admin deactivated it later.
   const all = templates.some((t) => t.id === inv.templateId)
     ? templates
-    : [...(await getTemplates({ includeInactive: true })).filter((t) => t.id === inv.templateId), ...templates];
+    : [...(await getTemplates({ includeInactive: true, customerId: inv.customerId })).filter((t) => t.id === inv.templateId), ...templates];
 
   if (!category) return null;
 

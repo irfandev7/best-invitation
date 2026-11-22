@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CategoryIcon, FeatureIcon, type FeatureIconName } from "@/components/site/CategoryIcon";
 import { HeroCanvas } from "@/components/three/HeroCanvas";
 import { Reveal } from "@/components/site/Reveal";
 import { TemplateTile } from "@/components/site/TemplateTile";
@@ -68,7 +69,12 @@ export default async function HomePage() {
                   className="absolute -end-8 -top-8 h-28 w-28 rounded-full opacity-30 blur-2xl transition group-hover:opacity-60"
                   style={{ background: c.color }}
                 />
-                <div className="text-4xl transition-transform duration-500 group-hover:scale-125 group-hover:-rotate-6">{c.icon}</div>
+                <div
+                  className="grid h-14 w-14 place-items-center rounded-xl text-4xl ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
+                  style={{ background: `linear-gradient(135deg, ${c.color}55, ${c.color}15)` }}
+                >
+                  <CategoryIcon id={c.id} emoji={c.icon} color={c.color} className="h-9 w-9" />
+                </div>
                 <div className="mt-4 font-semibold text-white">{catName(lang, c)}</div>
                 <div className="mt-1 text-xs text-white/50">{catTagline(lang, c)}</div>
               </Link>
@@ -201,18 +207,20 @@ export default async function HomePage() {
         </Reveal>
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["🗓️", t("Every function, one link", "ہر فنکشن، ایک لنک"), t("Each function gets its own date, venue, dress code and directions.", "ہر فنکشن کی اپنی تاریخ، جگہ، ڈریس کوڈ اور راستہ۔")],
-            ["👨‍👩‍👧", t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Each family sees their name and only the functions they're invited to.", "ہر خاندان کو اپنا نام اور صرف اپنے فنکشن نظر آئیں گے۔")],
-            ["📊", t("Headcount per function", "ہر فنکشن کی گنتی"), t("Live totals per function for your caterer and marquee.", "کیٹرر اور مارکی کے لیے ہر فنکشن کی لائیو تعداد۔")],
-            ["🔔", t("Reminders in one tap", "ایک ٹیپ میں یاد دہانی"), t("See who opened and who hasn't replied — nudge them on WhatsApp.", "دیکھیں کس نے کھولا اور کس نے جواب نہیں دیا — واٹس ایپ پر یاد دلائیں۔")],
-            ["🎵", t("Music, photos & duas", "موسیقی، تصاویر اور دعائیں"), t("Background music, a photo gallery and guest duas you approve.", "پس منظر موسیقی، تصاویر کی گیلری اور مہمانوں کی دعائیں۔")],
-            ["📱", t("QR code", "کیو آر کوڈ"), t("Print the QR on physical cards so guests can scan and RSVP.", "چھپے ہوئے کارڈ پر QR لگائیں تاکہ مہمان اسکین کر کے جواب دیں۔")],
-            ["🔒", t("Private by default", "مکمل پرائیویسی"), t("Hidden from Google, optional password or personal-links-only mode.", "گوگل سے پوشیدہ، پاس ورڈ یا صرف ذاتی لنک کا آپشن۔")],
-            ["✍️", t("Urdu, English & Roman Urdu", "اردو، انگریزی اور رومن اردو"), t("Ready-made card wording in all three, written the way families speak.", "تینوں زبانوں میں تیار عبارت، جیسے خاندان بولتے ہیں۔")],
+            ["functions", t("Every function, one link", "ہر فنکشن، ایک لنک"), t("Each function gets its own date, venue, dress code and directions.", "ہر فنکشن کی اپنی تاریخ، جگہ، ڈریس کوڈ اور راستہ۔")],
+            ["guests", t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Each family sees their name and only the functions they're invited to.", "ہر خاندان کو اپنا نام اور صرف اپنے فنکشن نظر آئیں گے۔")],
+            ["headcount", t("Headcount per function", "ہر فنکشن کی گنتی"), t("Live totals per function for your caterer and marquee.", "کیٹرر اور مارکی کے لیے ہر فنکشن کی لائیو تعداد۔")],
+            ["reminders", t("Reminders in one tap", "ایک ٹیپ میں یاد دہانی"), t("See who opened and who hasn't replied — nudge them on WhatsApp.", "دیکھیں کس نے کھولا اور کس نے جواب نہیں دیا — واٹس ایپ پر یاد دلائیں۔")],
+            ["media", t("Music, photos & duas", "موسیقی، تصاویر اور دعائیں"), t("Background music, a photo gallery and guest duas you approve.", "پس منظر موسیقی، تصاویر کی گیلری اور مہمانوں کی دعائیں۔")],
+            ["qr", t("QR code", "کیو آر کوڈ"), t("Print the QR on physical cards so guests can scan and RSVP.", "چھپے ہوئے کارڈ پر QR لگائیں تاکہ مہمان اسکین کر کے جواب دیں۔")],
+            ["privacy", t("Private by default", "مکمل پرائیویسی"), t("Hidden from Google, optional password or personal-links-only mode.", "گوگل سے پوشیدہ، پاس ورڈ یا صرف ذاتی لنک کا آپشن۔")],
+            ["languages", t("Urdu, English & Roman Urdu", "اردو، انگریزی اور رومن اردو"), t("Ready-made card wording in all three, written the way families speak.", "تینوں زبانوں میں تیار عبارت، جیسے خاندان بولتے ہیں۔")],
           ].map(([i, t, d], k) => (
             <Reveal key={t} delay={(k % 4) * 0.07}>
               <div className="glass group h-full rounded-2xl p-6 transition hover:-translate-y-1 hover:border-gold/30">
-                <div className="text-3xl transition-transform duration-500 group-hover:scale-110">{i}</div>
+                <div className="grid h-14 w-14 place-items-center rounded-xl bg-gradient-to-br from-gold/25 to-gold/5 ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6">
+                  <FeatureIcon name={i as FeatureIconName} className="h-9 w-9" />
+                </div>
                 <div className="mt-4 font-semibold text-white">{t}</div>
                 <p className="mt-2 text-sm text-white/55">{d}</p>
               </div>

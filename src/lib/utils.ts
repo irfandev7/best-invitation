@@ -73,7 +73,7 @@ export function defaultData(category: Category): InvitationData {
 /** Defaults for fields added in v2 — also used to upgrade older saved invitations. */
 export const EMPTY_V2: Pick<
   InvitationData,
-  "mainFunctionName" | "dressCode" | "functions" | "music" | "gallery" | "privacy" | "passwordHash" | "wishesEnabled" | "uiLang"
+  "mainFunctionName" | "dressCode" | "functions" | "music" | "gallery" | "privacy" | "passwordHash" | "wishesEnabled" | "uiLang" | "cover" | "coverSound"
 > = {
   mainFunctionName: "",
   dressCode: "",
@@ -84,6 +84,8 @@ export const EMPTY_V2: Pick<
   passwordHash: "",
   wishesEnabled: true,
   uiLang: "en",
+  cover: "",
+  coverSound: true,
 };
 
 /** All functions of an invitation, main first, in a uniform shape. */

@@ -11,6 +11,16 @@ export const TEMPLATE_STYLES = [
   "mandala",
   "watercolor",
   "garland",
+  "jaali",
+  "bunting",
+  "winter",
+  "fireworks",
+  "hydrangea",
+  "palace",
+  "goldrose",
+  "portrait",
+  "couple",
+  "pressed",
 ] as const;
 
 export type TemplateStyle = (typeof TEMPLATE_STYLES)[number];
@@ -66,6 +76,65 @@ export interface Template {
   featured: boolean;
   active: boolean;
   createdAt: string;
+  /** Private custom design: only this customer can see and use it. */
+  customerId?: string;
+  /** Custom artwork (data URL or https) drawn as the card background instead of the built-in decorations. */
+  bgImage?: string;
+  /** The custom-design request this template was made for. */
+  requestId?: string;
+  /**
+   * Full template: text fields placed at exact spots on the artwork.
+   * When set (non-empty), the card draws these instead of the default centred layout.
+   */
+  layout?: TextField[];
+}
+
+/** What a placed text field shows. "text" is fixed wording typed by the admin. */
+export const FIELD_KEYS = [
+  "quote",
+  "hostLine",
+  "name1",
+  "amp",
+  "name2",
+  "names",
+  "title",
+  "date",
+  "weekday",
+  "day",
+  "month",
+  "year",
+  "time",
+  "dateTime",
+  "venue",
+  "address",
+  "dressCode",
+  "functions",
+  "message",
+  "photo",
+  "text",
+] as const;
+export type FieldKey = (typeof FIELD_KEYS)[number];
+
+export interface TextField {
+  id: string;
+  key: FieldKey;
+  /** Centre of the box, in % of card width / height. */
+  x: number;
+  y: number;
+  /** Box width in % of card width (photo: diameter). */
+  w: number;
+  /** Font size in % of card width. */
+  size: number;
+  font: HeadingFont;
+  color: string;
+  align: "left" | "center" | "right";
+  bold: boolean;
+  italic: boolean;
+  upper: boolean;
+  /** Letter spacing in em. */
+  spacing: number;
+  /** Fixed wording for key "text". */
+  text?: string;
 }
 
 export interface InvitationData {
@@ -100,6 +169,10 @@ export interface InvitationData {
   wishesEnabled: boolean;
   /** Language of the guest page's buttons & labels (guests can switch). */
   uiLang: "en" | "ur";
+  /** Cover guests see before the card, and how it opens (see lib/covers). "" = classic envelope. */
+  cover: string;
+  /** Play the cover's opening sound when guests tap to open. */
+  coverSound: boolean;
 }
 
 export interface EventFunction {
@@ -185,7 +258,7 @@ export interface Customer {
   lastLoginAt: string;
 }
 
-/** Customer asks the team to change/help with something. */
+/** Customer asks the team to change/help with something, or to make a custom card design. */
 export interface ChangeRequest {
   id: string;
   customerId: string;
@@ -193,6 +266,14 @@ export interface ChangeRequest {
   message: string;
   status: "open" | "done";
   reply: string;
+  /** "design" = customer wants a custom card made just for them. Missing = "change". */
+  kind?: "change" | "design";
+  /** Event the custom design is for. */
+  categoryId?: string;
+  /** Reference images the customer sent (data URLs). */
+  images?: string[];
+  /** Private template delivered for this request. */
+  templateId?: string;
   createdAt: string;
   updatedAt: string;
 }

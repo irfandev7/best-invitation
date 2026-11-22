@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { visibleTo } from "@/lib/db";
 import { asOwner, hashPassword, OwnerError } from "@/lib/owner";
 import { MAIN_FN } from "@/lib/types";
 import { cleanData, str } from "@/lib/validate";
@@ -15,7 +16,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ slug: st
     if (!data.name1 || !data.date || !data.venue) throw new OwnerError("Name, date and venue are required");
 
     if (body.templateId && body.templateId !== inv.templateId) {
-      const t = db.templates.find((x) => x.id === body.templateId && x.active && x.categoryIds.includes(inv.categoryId));
+      const t = db.templates.find((x) => x.id === body.templateId && x.active && x.categoryIds.includes(inv.categoryId) && visibleTo(x, inv.customerId));
       if (!t) throw new OwnerError("Template not available");
       inv.templateId = t.id;
       // Switching to a pricier design requires (re)payment of the higher price.

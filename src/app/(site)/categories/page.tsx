@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { Reveal } from "@/components/site/Reveal";
 import { getCategories, getTemplates } from "@/lib/db";
 import { catName, catTagline } from "@/lib/i18n";
@@ -29,10 +30,10 @@ export default async function CategoriesPage() {
                   <div className="absolute -start-10 -top-10 h-40 w-40 rounded-full opacity-25 blur-3xl transition group-hover:opacity-50" style={{ background: c.color }} />
                   <div className="perspective">
                     <div
-                      className="relative grid h-20 w-20 place-items-center rounded-2xl text-4xl transition-transform duration-700 group-hover:[transform:rotateY(360deg)]"
+                      className="relative grid h-20 w-20 place-items-center rounded-2xl text-4xl ring-1 ring-white/10 transition-transform duration-700 group-hover:[transform:rotateY(360deg)]"
                       style={{ background: `linear-gradient(135deg, ${c.color}55, ${c.color}15)`, transformStyle: "preserve-3d" }}
                     >
-                      {c.icon}
+                      <CategoryIcon id={c.id} emoji={c.icon} color={c.color} className="h-12 w-12 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" />
                     </div>
                   </div>
                   <div className="relative flex-1">

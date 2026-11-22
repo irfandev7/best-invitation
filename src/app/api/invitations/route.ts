@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { identifyVisitor } from "@/lib/analytics";
 import { getCustomer } from "@/lib/customerAuth";
-import { mutate, newId, newSlug, newToken } from "@/lib/db";
+import { mutate, newId, newSlug, newToken, visibleTo } from "@/lib/db";
 import { hashPassword } from "@/lib/owner";
 import type { Invitation } from "@/lib/types";
 import { cleanData, str } from "@/lib/validate";
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const inv = await mutate((db) => {
       const template = db.templates.find((t) => t.id === body.templateId && t.active);
       const category = db.categories.find((c) => c.id === body.categoryId && c.active);
-      if (!template || !category || !template.categoryIds.includes(category.id)) throw new Error("Template not available");
+      if (!template || !category || !template.categoryIds.includes(category.id) || !visibleTo(template, me?.id)) throw new Error("Template not available");
       let slug = newSlug();
       while (db.invitations.some((i) => i.slug === slug)) slug = newSlug();
       const now = new Date().toISOString();

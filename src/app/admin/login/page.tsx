@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/site/Navbar";
+import { IconInput } from "@/components/ui/IconInput";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -38,11 +39,11 @@ export default function AdminLogin() {
         </div>
         <div>
           <label className="label">Email</label>
-          <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <IconInput icon="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="admin@…" />
         </div>
         <div>
           <label className="label">Password</label>
-          <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <IconInput icon="lock" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="••••••••" />
         </div>
         {err ? <p className="text-sm text-red-300">{err}</p> : null}
         <button disabled={loading} className="btn-gold w-full rounded-xl py-3 disabled:opacity-60">

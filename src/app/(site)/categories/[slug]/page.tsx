@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ChipScroller } from "@/components/site/ChipScroller";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { notFound } from "next/navigation";
 import { Reveal } from "@/components/site/Reveal";
 import { TemplateTile } from "@/components/site/TemplateTile";
@@ -22,23 +24,26 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     <div className="relative">
       <div className="absolute inset-0 -z-10 h-[500px]" style={{ background: `radial-gradient(60% 60% at 50% 0%, ${category.color}40, transparent 70%)` }} />
       <div className="mx-auto max-w-7xl px-5 pb-10 pt-32">
-        <div className="scrollbar-thin -mx-5 mb-10 flex gap-2 overflow-x-auto px-5 pb-2">
+        <ChipScroller className="mb-10">
           {categories.map((c) => (
             <Link
               key={c.id}
               href={`/categories/${c.slug}`}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${c.id === category.id ? "btn-gold" : "btn-ghost text-white/75"}`}
+              data-active={c.id === category.id}
+              aria-current={c.id === category.id ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${c.id === category.id ? "btn-gold" : "btn-ghost text-white/75 hover:text-white"}`}
             >
-              {c.icon} {catName(lang, c)}
+              <CategoryIcon id={c.id} emoji={c.icon} color={c.color} className="h-5 w-5" /> {catName(lang, c)}
             </Link>
           ))}
-        </div>
+        </ChipScroller>
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{t("Step 2 of 3 • Pick a card", "دوسرا قدم • کارڈ منتخب کریں")}</div>
           <h1 className="mt-3 font-display text-4xl text-white md:text-6xl">
-            {category.icon} {t(`${category.name} Invitations`, `${catName(lang, category)} کے دعوت نامے`)}
+            <CategoryIcon id={category.id} emoji={category.icon} color={category.color} className="me-2 inline-block h-[1em] w-[1em] align-[-0.12em]" />
+            {t(`${category.name} Invitations`, `${catName(lang, category)} کے دعوت نامے`)}
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-white/55">{catTagline(lang, category)}۔ {t(`${templates.length} designs available.`, `${templates.length} ڈیزائن دستیاب ہیں۔`)}</p>
+          <p className="mx-auto mt-4 max-w-xl text-white/55">{catTagline(lang, category)}{lang === "ur" ? "۔ " : ". "}{t(`${templates.length} designs available.`, `${templates.length} ڈیزائن دستیاب ہیں۔`)}</p>
         </div>
         {templates.length === 0 ? (
           <p className="mt-16 text-center text-white/50">{t("New designs coming soon for this event.", "اس تقریب کے نئے ڈیزائن جلد آ رہے ہیں۔")}</p>

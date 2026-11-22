@@ -53,6 +53,16 @@ const WORDS: Record<string, string> = {
   mandala: "منڈلا",
   watercolor: "واٹر کلر",
   garland: "گیندے کے ہار",
+  jaali: "جالی",
+  bunting: "جھنڈیاں",
+  winter: "سرمائی",
+  fireworks: "آتش بازی",
+  hydrangea: "نیلے پھول",
+  palace: "محل",
+  goldrose: "سنہری گلاب",
+  portrait: "تصویر والا",
+  couple: "دولہا دلہن",
+  pressed: "خشک پھول",
 };
 
 /** Translate a known data word to Urdu (falls back to the original). */

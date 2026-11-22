@@ -179,6 +179,14 @@ select.input option {
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
 
+/* Scrollable rows that show arrows instead of a scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .scrollbar-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;

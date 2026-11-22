@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
+import { CoverPicker } from "./CoverPicker";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
@@ -29,7 +31,7 @@ export function saveMyInvite(i: MyInvite) {
   } catch {}
 }
 
-type Tab = "share" | "guests" | "wishes" | "details" | "design";
+type Tab = "share" | "guests" | "wishes" | "details" | "design" | "cover";
 
 type Props = {
   mode: "create" | "edit";
@@ -53,7 +55,7 @@ type Props = {
   owner?: { name: string; phone: string } | null;
 };
 
-async function fileToDataUrl(file: File, max = 480, quality = 0.82): Promise<string> {
+export async function fileToDataUrl(file: File, max = 480, quality = 0.82): Promise<string> {
   const img = document.createElement("img");
   const url = URL.createObjectURL(file);
   await new Promise((res, rej) => {
@@ -92,6 +94,11 @@ export function Editor(props: Props) {
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<Tab>(mode === "edit" ? "share" : "details");
   const [previewing, setPreviewing] = useState(false);
+  // ---- auto-save (edit mode): detail changes go live a moment after typing stops ----
+  const [auto, setAuto] = useState<{ state: "idle" | "saving" | "saved" | "invalid" | "error"; at?: number }>({ state: "idle" });
+  const savedJson = useRef(JSON.stringify(props.initialData));
+  const savedTemplate = useRef(props.initialTemplateId);
+  const autoSeq = useRef(0);
   const player = useRef<Player | null>(null);
   const musicLabel = useMusicLabel();
 
@@ -126,6 +133,41 @@ export function Editor(props: Props) {
     setData((d) => ({ ...d, [k]: v }));
     setDirty(true);
   }
+
+  // Auto-save: card details save on their own ~1s after the last change, so the guest link
+  // updates without pressing Save. Design and password changes still need the Save button
+  // (switching to a pricier design affects payment, and a half-typed password must not be saved).
+  useEffect(() => {
+    if (mode !== "edit" || !props.slug || !props.token) return;
+    const json = JSON.stringify(data);
+    if (json === savedJson.current) return;
+    const valid = !!data.name1.trim() && !!data.date && !!data.venue.trim() && !data.functions.some((fn) => !fn.name.trim());
+    if (!valid) {
+      setAuto({ state: "invalid" });
+      return;
+    }
+    const seq = ++autoSeq.current;
+    const id = setTimeout(async () => {
+      setAuto({ state: "saving" });
+      try {
+        const res = await fetch(`/api/invitations/${props.slug}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: props.token, data, templateId: savedTemplate.current }),
+        });
+        if (!res.ok) throw new Error();
+        savedJson.current = json;
+        if (seq === autoSeq.current) {
+          setAuto({ state: "saved", at: Date.now() });
+          setDirty(templateId !== savedTemplate.current || !!password || clearPassword);
+        }
+      } catch {
+        if (seq === autoSeq.current) setAuto({ state: "error" });
+      }
+    }, 1100);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   function togglePreview() {
     if (previewing) {
@@ -183,6 +225,9 @@ export function Editor(props: Props) {
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to save");
+        savedJson.current = JSON.stringify(data);
+        savedTemplate.current = templateId;
+        setAuto({ state: "saved", at: Date.now() });
         setDirty(false);
         if (password) set("passwordHash", "set");
         if (clearPassword) set("passwordHash", "");
@@ -209,13 +254,14 @@ export function Editor(props: Props) {
   const rsvps = props.rsvps ?? [];
   const fns = allFunctions(data);
   const pendingWishes = wishes.filter((w) => !w.approved).length;
-  const tabs: Tab[] = mode === "edit" ? ["share", "guests", "wishes", "details", "design"] : ["details", "design"];
+  const tabs: Tab[] = mode === "edit" ? ["share", "guests", "wishes", "details", "design", "cover"] : ["details", "design", "cover"];
   const tabLabel: Record<Tab, string> = {
     share: tx("Share", "شیئر"),
     guests: tx("Guests & RSVPs", "مہمان اور جوابات"),
     wishes: `${tx("Duas", "دعائیں")}${pendingWishes ? ` (${pendingWishes})` : ""}`,
     details: tx("Details", "تفصیلات"),
     design: tx("Design", "ڈیزائن"),
+    cover: tx("Cover & opening", "کور اور کھلنا"),
   };
 
   return (
@@ -227,11 +273,13 @@ export function Editor(props: Props) {
             {mode === "create" ? tx("Step 3 of 3 • Fill the details", "تیسرا قدم • تفصیلات لکھیں") : tx("Manage invitation", "دعوت نامے کا انتظام")}
           </div>
           <h1 className="mt-2 font-display text-3xl text-white md:text-4xl">
-            {category.icon} {template.name}
+            <CategoryIcon id={category.id} emoji={category.icon} color={category.color} className="me-2 inline-block h-[1em] w-[1em] align-[-0.12em]" />
+            {template.name}
           </h1>
           <div className="mt-1 text-sm text-white/50">
             {catName(lang, category)} • {price(lang, template.price, currency)} • {tx(`${fns.length} function${fns.length > 1 ? "s" : ""}`, `${fns.length} فنکشن`)}
           </div>
+          {mode === "edit" ? <AutoSaveStatus auto={auto} pendingDesign={templateId !== savedTemplate.current || !!password || clearPassword} /> : null}
         </div>
 
         <div className="scrollbar-thin mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white/5 p-1">
@@ -582,7 +630,10 @@ export function Editor(props: Props) {
           </div>
         ) : null}
 
-        {tab === "details" || tab === "design" || dirty ? (
+        {/* ---------------- COVER ---------------- */}
+        {tab === "cover" ? <CoverPicker value={data.cover} onChange={(id) => set("cover", id)} sound={data.coverSound !== false} onSound={(on) => set("coverSound", on)} template={template} data={data} /> : null}
+
+        {tab === "details" || tab === "design" || tab === "cover" || dirty ? (
           <div className="sticky bottom-4 z-20 mt-8">
             <button onClick={submit} disabled={saving} className="btn-gold w-full rounded-2xl py-4 text-base disabled:opacity-60">
               {saving
@@ -670,6 +721,38 @@ function Field({
     <div>
       <label className="label">{label}</label>
       <input dir="auto" className="input" type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+/** Small "live" indicator for auto-save in the editor. */
+function AutoSaveStatus({ auto, pendingDesign }: { auto: { state: "idle" | "saving" | "saved" | "invalid" | "error"; at?: number }; pendingDesign: boolean }) {
+  const { t } = useLang();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+  const ago = auto.at ? Math.max(1, Math.round((Date.now() - auto.at) / 1000)) : 0;
+  const view =
+    auto.state === "saving"
+      ? { dot: "bg-amber-400 animate-pulse", text: t("Saving… guests will see it in a moment", "محفوظ ہو رہا ہے… مہمانوں کو ابھی نظر آئے گا") }
+      : auto.state === "saved"
+        ? { dot: "bg-emerald-400", text: ago < 60 ? t(`Live ✓ — link updated ${ago}s ago`, `لائیو ✓ — لنک ${ago} سیکنڈ پہلے اپ ڈیٹ ہوا`) : t("Live ✓ — link is up to date", "لائیو ✓ — لنک تازہ ہے") }
+        : auto.state === "invalid"
+          ? { dot: "bg-amber-400", text: t("Fill name, date & venue to update the link", "لنک اپ ڈیٹ کرنے کے لیے نام، تاریخ اور جگہ لکھیں") }
+          : auto.state === "error"
+            ? { dot: "bg-red-400", text: t("Couldn't auto-save — press Save", "خودکار محفوظ نہیں ہو سکا — محفوظ کریں دبائیں") }
+            : { dot: "bg-emerald-400", text: t("Live — changes save automatically", "لائیو — تبدیلیاں خود محفوظ ہوتی ہیں") };
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <span className="flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-white/75">
+        <span className={`h-2 w-2 rounded-full ${view.dot}`} />
+        {view.text}
+      </span>
+      {pendingDesign ? (
+        <span className="rounded-full bg-gold/15 px-3 py-1.5 text-gold">{t("New design / password: press Save to apply", "نیا ڈیزائن / پاس ورڈ: لاگو کرنے کے لیے محفوظ کریں دبائیں")}</span>
+      ) : null}
     </div>
   );
 }

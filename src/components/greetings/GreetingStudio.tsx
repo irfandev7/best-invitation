@@ -1,34 +1,88 @@
 "use client";
 
 import { toPng } from "html-to-image";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
 import { TiltCard } from "@/components/site/TiltCard";
-import { GREETINGS, type Greeting } from "@/lib/greetings";
+import { GREETING_OCCASIONS, GREETINGS, GROUP_LABEL, type Greeting, type GreetingGroup } from "@/lib/greetings";
+import { ChipScroller } from "@/components/site/ChipScroller";
 import { GreetingCard } from "./GreetingCard";
+
+const PAGE = 24;
 
 export function GreetingStudio() {
   const { lang, t } = useLang();
   const [active, setActive] = useState<Greeting | null>(null);
+  const [group, setGroup] = useState<GreetingGroup | "all">("all");
+  const [occasion, setOccasion] = useState<string>("all");
+  const [shown, setShown] = useState(PAGE);
+  const occasions = GREETING_OCCASIONS.filter((o) => group === "all" || o.group === group);
+  const list = useMemo(
+    () => GREETINGS.filter((g) => (group === "all" || g.group === group) && (occasion === "all" || g.occasion === occasion)),
+    [group, occasion],
+  );
+  const seedOf = (gr: Greeting) => GREETINGS.indexOf(gr) + 3;
+
   return (
     <>
-      <div className="mt-12 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-        {GREETINGS.map((gr, i) => (
+      <div className="mt-10 space-y-4">
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {(["all", ...(Object.keys(GROUP_LABEL) as GreetingGroup[])] as const).map((g) => (
+            <button
+              key={g}
+              onClick={() => {
+                setGroup(g);
+                setOccasion("all");
+                setShown(PAGE);
+              }}
+              className={`rounded-full px-4 py-2 text-sm transition ${group === g ? "btn-gold" : "btn-ghost text-white/75 hover:text-white"}`}
+            >
+              {g === "all" ? t(`All cards (${GREETINGS.length})`, `تمام کارڈ (${GREETINGS.length})`) : GROUP_LABEL[g][lang === "ur" ? 1 : 0]}
+            </button>
+          ))}
+        </div>
+        <ChipScroller>
+          {[{ id: "all", title: t("Every occasion", "ہر موقع"), urdu: "ہر موقع" }, ...occasions].map((o) => (
+            <button
+              key={o.id}
+              data-active={occasion === o.id}
+              onClick={() => {
+                setOccasion(o.id);
+                setShown(PAGE);
+              }}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition ${occasion === o.id ? "bg-gold font-semibold text-ink" : "bg-white/5 text-white/70 hover:text-white"}`}
+            >
+              {o.id === "all" ? o.title : lang === "ur" ? o.urdu : o.title}
+            </button>
+          ))}
+        </ChipScroller>
+        <p className="text-center text-xs text-white/45">{t(`${list.length} free cards`, `${list.length} مفت کارڈ`)}</p>
+      </div>
+
+      <div className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
+        {list.slice(0, shown).map((gr) => (
           <button key={gr.id} onClick={() => setActive(gr)} className="group text-left">
             <TiltCard max={10}>
               <div className="card-shadow overflow-hidden rounded-2xl">
-                <GreetingCard greeting={gr} seed={i + 3} />
+                <GreetingCard greeting={gr} seed={seedOf(gr)} />
               </div>
             </TiltCard>
-            <div className="mt-3 flex items-center justify-between px-1">
-              <div className="font-medium text-white">{lang === "ur" ? gr.urdu : gr.title}</div>
-              <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">{t("Free", "مفت")}</span>
+            <div className="mt-3 flex items-center justify-between gap-2 px-1">
+              <div className="truncate font-medium text-white">{lang === "ur" ? gr.urdu : gr.title}</div>
+              <span className="shrink-0 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">{t("Free", "مفت")}</span>
             </div>
           </button>
         ))}
       </div>
-      {active ? <Studio greeting={active} seed={GREETINGS.indexOf(active) + 3} onClose={() => setActive(null)} /> : null}
+      {shown < list.length ? (
+        <div className="mt-10 text-center">
+          <button onClick={() => setShown(shown + PAGE)} className="btn-ghost rounded-full px-8 py-3 text-sm text-white">
+            {t(`Show more cards (${list.length - shown} more)`, `مزید کارڈ دکھائیں (${list.length - shown})`)}
+          </button>
+        </div>
+      ) : null}
+      {active ? <Studio greeting={active} seed={seedOf(active)} onClose={() => setActive(null)} /> : null}
     </>
   );
 }

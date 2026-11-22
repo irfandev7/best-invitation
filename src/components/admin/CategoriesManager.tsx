@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { useState } from "react";
 import type { Category } from "@/lib/types";
 import { api, Modal } from "./Modal";
@@ -80,7 +81,7 @@ export function CategoriesManager({ categories, counts }: { categories: Category
           <div key={c.id} className={`glass relative overflow-hidden rounded-2xl p-5 ${c.active ? "" : "opacity-50"}`}>
             <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-30 blur-2xl" style={{ background: c.color }} />
             <div className="flex items-start gap-4">
-              <div className="grid h-14 w-14 place-items-center rounded-xl text-3xl" style={{ background: `${c.color}33` }}>{c.icon}</div>
+              <div className="grid h-14 w-14 place-items-center rounded-xl text-3xl" style={{ background: `${c.color}33` }}><CategoryIcon id={c.id} emoji={c.icon} color={c.color} className="h-9 w-9" /></div>
               <div className="flex-1">
                 <div className="font-semibold text-white">{c.name} {c.nameUr ? <span className="font-[family-name:var(--font-urdu)] text-sm font-normal text-white/60">· {c.nameUr}</span> : null} <span className="text-xs font-normal text-white/40">#{c.order}</span></div>
                 <div className="text-xs text-white/50">{c.tagline}</div>

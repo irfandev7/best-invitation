@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { MY_KEY, type MyInvite } from "@/components/editor/Editor";
 import { useT } from "@/components/i18n/LangProvider";
+import { IconInput } from "@/components/ui/IconInput";
 
 /** Adds invitations created on this device to the freshly logged-in account. */
 export async function claimDeviceInvitations() {
@@ -110,25 +111,28 @@ export function AuthForm({ mode, googleConfigured }: { mode: "login" | "register
           {mode === "register" ? (
             <div>
               <label className="label">{t("Your name", "آپ کا نام")}</label>
-              <input className="input" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+              <IconInput icon="user" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder={t("e.g. Ayesha Khan", "مثلاً عائشہ خان")} />
             </div>
           ) : null}
           <div>
             <label className="label">{t("Email", "ای میل")}</label>
-            <input dir="ltr" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <IconInput icon="email" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
           </div>
           {mode === "register" ? (
             <div>
               <label className="label">{t("WhatsApp number (optional)", "واٹس ایپ نمبر (اختیاری)")}</label>
-              <input dir="ltr" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
+              <IconInput icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
             </div>
           ) : null}
           <div>
             <label className="label">{t("Password", "پاس ورڈ")}</label>
-            <input
+            <IconInput
+              icon="lock"
               dir="ltr"
-              className="input"
               type="password"
+              placeholder={mode === "register" ? t("At least 6 characters", "کم از کم 6 حروف") : "••••••••"}
+              showLabel={t("Show password", "پاس ورڈ دکھائیں")}
+              hideLabel={t("Hide password", "پاس ورڈ چھپائیں")}
               required
               minLength={mode === "register" ? 6 : undefined}
               value={password}

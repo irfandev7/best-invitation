@@ -1,6 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { LineIcon } from "./LineIcon";
+import { CategoryIcon } from "@/components/site/CategoryIcon";
+import { Aura, Burst, CardMagic, FallingPetals, FlipNumber, NamesHero, ScrollHint } from "./Celebration";
+import { playOpeningSound } from "@/lib/coverSounds";
+import { CoverOpener } from "@/components/cover/CoverOpener";
+import { coverPalette, getCover, OPEN_MS } from "@/lib/covers";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
@@ -52,12 +58,16 @@ export function InviteView({
   invitation,
   template,
   categoryIcon,
+  categoryId,
+  categoryColor,
   watermark,
   guest,
 }: {
   invitation: PublicInvitation;
   template: Template;
   categoryIcon: string;
+  categoryId: string;
+  categoryColor: string;
   watermark: boolean;
   guest: GuestInfo;
 }) {
@@ -89,6 +99,7 @@ export function InviteView({
   const cd = useCountdown(first?.date ?? d.date, first?.time ?? d.time);
   const initials = [d.name1, d.name2].filter(Boolean).map((n) => n.trim()[0]?.toUpperCase()).join("");
   const names = [d.name1, d.name2].filter(Boolean).join(" & ");
+  const cover = getCover(d.cover);
 
   // Count a view once per browser session (and mark a personal link as opened).
   useEffect(() => {
@@ -99,26 +110,53 @@ export function InviteView({
     }
   }, [invitation.slug, guest]);
 
-  // Live updates: re-fetch the latest details periodically so guests always see edits.
+  // Live updates: a tiny version check every few seconds; when the host edits the
+  // invitation the page refreshes in place and shows a short "updated" note.
+  const [updated, setUpdated] = useState(false);
+  const version = useRef(invitation.updatedAt);
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), 30000);
-    const onFocus = () => router.refresh();
+    version.current = invitation.updatedAt;
+  }, [invitation.updatedAt]);
+  useEffect(() => {
+    let stop = false;
+    async function check() {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(`/api/invitations/${invitation.slug}/version`, { cache: "no-store" });
+        if (!res.ok || stop) return;
+        const { v } = await res.json();
+        if (v && v !== version.current) {
+          version.current = v;
+          router.refresh();
+          setUpdated(true);
+          setTimeout(() => setUpdated(false), 4000);
+        }
+      } catch {
+        /* offline — try again next tick */
+      }
+    }
+    const id = setInterval(check, 4000);
+    const onFocus = () => check();
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
+      stop = true;
       clearInterval(id);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [router]);
+  }, [router, invitation.slug]);
 
   useEffect(() => () => player.current?.stop(), []);
 
   function open() {
     if (stage !== "closed") return;
     setStage("opening");
+    if (d.coverSound !== false) playOpeningSound(cover.kind);
     // Browsers only allow audio after a tap — the envelope tap is that moment.
     player.current = createPlayer(d.music);
     player.current?.start();
-    setTimeout(() => setStage("open"), 1900);
+    setTimeout(() => setStage("open"), OPEN_MS[cover.kind]);
   }
 
   function toggleMute() {
@@ -176,10 +214,25 @@ export function InviteView({
             style={{ background: `${p.bg}cc`, border: `1px solid ${p.primary}66`, color: p.primary }}
             aria-label={muted ? t("Play music", "موسیقی چلائیں") : t("Mute music", "موسیقی بند کریں")}
           >
-            {muted ? t("🔇 Music off", "🔇 موسیقی بند") : t("🎵 Music on", "🎵 موسیقی جاری")}
+            <LineIcon name={muted ? "musicOff" : "music"} /> {muted ? t("Music off", "موسیقی بند") : t("Music on", "موسیقی جاری")}
           </button>
         ) : null}
       </div>
+
+      <AnimatePresence>
+        {updated ? (
+          <motion.div
+            key="updated"
+            initial={{ opacity: 0, y: -30, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed left-1/2 top-4 z-[60] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-medium shadow-2xl backdrop-blur"
+            style={{ background: `${p.bg}ee`, border: `1px solid ${p.primary}`, color: p.primary }}
+          >
+            <span className="flex items-center gap-2"><LineIcon name="sparkle" /> {t("The invitation was just updated", "دعوت نامہ ابھی اپ ڈیٹ ہوا ہے")}</span>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <AnimatePresence mode="wait">
         {stage !== "open" ? (
@@ -193,7 +246,18 @@ export function InviteView({
                   </div>
                 </>
               ) : (
-                <div className="text-xs uppercase tracking-[0.4em]">{categoryIcon} {t("You have received an invitation", "آپ کو دعوت نامہ موصول ہوا ہے")}</div>
+                <div className="flex flex-col items-center gap-3">
+                  <motion.div
+                    initial={{ scale: 0, rotate: -20 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ delay: 0.3, type: "spring", stiffness: 160, damping: 12 }}
+                    className="grid h-14 w-14 place-items-center rounded-full"
+                    style={{ background: `radial-gradient(circle at 35% 30%, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}88`, boxShadow: `0 0 24px ${p.primary}55` }}
+                  >
+                    <CategoryIcon id={categoryId} emoji={categoryIcon} color={categoryColor} className="h-8 w-8" />
+                  </motion.div>
+                  <div className="text-xs uppercase tracking-[0.4em]">{t("You have received an invitation", "آپ کو دعوت نامہ موصول ہوا ہے")}</div>
+                </div>
               )}
             </motion.div>
 
@@ -202,61 +266,20 @@ export function InviteView({
               initial={{ opacity: 0, rotateX: 40, y: 60 }}
               animate={{ opacity: 1, rotateX: 0, y: 0 }}
               transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-              className="perspective relative w-[min(88vw,420px)] cursor-pointer"
-              style={{ aspectRatio: "4 / 3" }}
+              className={`relative cursor-pointer ${cover.kind === "envelope" ? "w-[min(88vw,420px)]" : "w-[min(78vw,340px)]"}`}
               aria-label={t("Open invitation", "دعوت نامہ کھولیں")}
             >
-              <div className="absolute inset-0" style={{ animation: stage === "closed" ? "envfloat 4s ease-in-out infinite" : undefined }}>
-                <div className="absolute inset-0 rounded-xl shadow-2xl" style={{ zIndex: 0, background: `linear-gradient(160deg, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}55` }} />
-                <div className="absolute bottom-[2%] left-[7%] right-[7%] top-[5%]" style={{ zIndex: 1, isolation: "isolate", clipPath: "inset(-400% 0 0 0)" }}>
-                  <motion.div
-                    className="overflow-hidden rounded-md"
-                    style={{ isolation: "isolate" }}
-                    animate={stage === "opening" ? { y: "-58%", transition: { delay: 0.7, duration: 1, ease: "easeOut" } } : { y: "0%" }}
-                  >
-                    <InvitationCard template={template} data={cardData} />
-                  </motion.div>
-                </div>
-                <div
-                  className="absolute inset-x-0 bottom-0 h-[62%] rounded-b-xl"
-                  style={{
-                    zIndex: 2,
-                    background: `linear-gradient(180deg, ${p.bg2}, ${p.bg})`,
-                    clipPath: "polygon(0 0, 50% 45%, 100% 0, 100% 100%, 0 100%)",
-                    borderBottom: `1px solid ${p.primary}55`,
-                    boxShadow: `inset 0 1px 0 ${p.primary}`,
-                  }}
-                />
-                <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] w-full" style={{ zIndex: 3 }} viewBox="0 0 100 62" preserveAspectRatio="none">
-                  <path d="M0 0 L50 28 L100 0" stroke={p.primary} strokeWidth="0.4" fill="none" />
-                </svg>
-                <motion.div
-                  className="absolute inset-x-0 top-0 h-[58%]"
-                  style={{ transformOrigin: "top", transformPerspective: 900, zIndex: stage === "opening" ? 0 : 5 }}
-                  animate={stage === "opening" ? { rotateX: 180, transition: { duration: 0.7, ease: "easeInOut" } } : { rotateX: 0 }}
-                >
-                  <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${p.bg2}, ${p.bg})`, clipPath: "polygon(0 0, 100% 0, 50% 100%)", filter: "drop-shadow(0 4px 6px rgba(0,0,0,.4))" }} />
-                  <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 58" preserveAspectRatio="none">
-                    <path d="M0 0 L50 58 L100 0" stroke={p.primary} strokeWidth="0.5" fill="none" />
-                  </svg>
-                </motion.div>
-                <motion.div
-                  className="absolute left-1/2 top-[58%] z-[6] grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-[family-name:var(--font-script)] text-2xl shadow-xl"
-                  style={{ background: `radial-gradient(circle at 35% 30%, ${p.accent}, ${p.primary} 60%, #00000055)`, color: p.bg }}
-                  animate={stage === "opening" ? { scale: 0, opacity: 0, transition: { duration: 0.3 } } : { scale: [1, 1.08, 1], transition: { repeat: Infinity, duration: 2 } }}
-                >
-                  {initials || "♥"}
-                </motion.div>
-              </div>
+              <CoverOpener cover={cover} p={coverPalette(cover, p)} initials={initials} names={names} opening={stage === "opening"} card={<InvitationCard template={template} data={cardData} />} />
             </motion.button>
-            <style>{`@keyframes envfloat{0%,100%{transform:translateY(0) rotateX(6deg) rotateY(-6deg)}50%{transform:translateY(-10px) rotateX(-4deg) rotateY(6deg)}}`}</style>
 
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: stage === "closed" ? 1 : 0 }} transition={{ delay: 0.8 }} className="mt-10 animate-pulse text-sm tracking-widest" style={{ color: p.primary }}>
-              ✦ {t("Tap the envelope to open", "کھولنے کے لیے لفافے کو ٹیپ کریں")}{d.music !== "none" ? " 🎵" : ""} ✦
+              ✦ {cover.kind === "envelope" ? t("Tap the envelope to open", "کھولنے کے لیے لفافے کو ٹیپ کریں") : t("Tap to open your invitation", "دعوت نامہ کھولنے کے لیے ٹیپ کریں")}{d.music !== "none" ? " 🎵" : ""} ✦
             </motion.div>
           </motion.div>
         ) : (
           <motion.div key="card" className="relative z-10 mx-auto max-w-xl px-5 pb-16 pt-14" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
+            <Burst p={p} />
+            <FallingPetals p={p} />
             {guest ? (
               <div className="mb-5 text-center">
                 <div className="text-xs uppercase tracking-[0.35em] opacity-70">{t("Dear", "محترم")}</div>
@@ -266,13 +289,29 @@ export function InviteView({
               </div>
             ) : null}
 
-            <motion.div initial={{ rotateY: -90, scale: 0.8 }} animate={{ rotateY: 0, scale: 1 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
+            {names ? <NamesHero names={names} kicker={t("You are invited to celebrate", "آپ کو جشن میں مدعو کیا جاتا ہے")} p={p} /> : null}
+
+            <motion.div className="relative" initial={{ rotateY: -90, scale: 0.8 }} animate={{ rotateY: 0, scale: 1 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
+              <Aura p={p} />
               <TiltCard max={7}>
-                <div className="overflow-hidden rounded-2xl" style={{ boxShadow: `0 40px 80px -20px #000a, 0 0 0 1px ${p.primary}44, 0 0 60px -10px ${p.primary}55` }}>
+                <motion.div
+                  key={invitation.updatedAt}
+                  initial={{ boxShadow: `0 40px 80px -20px #000a, 0 0 0 1px ${p.primary}44, 0 0 60px -10px ${p.primary}55` }}
+                  animate={
+                    updated
+                      ? { boxShadow: [`0 0 0 0px ${p.primary}00`, `0 0 0 6px ${p.primary}aa`, `0 40px 80px -20px #000a, 0 0 0 1px ${p.primary}44, 0 0 60px -10px ${p.primary}55`] }
+                      : { boxShadow: `0 40px 80px -20px #000a, 0 0 0 1px ${p.primary}44, 0 0 60px -10px ${p.primary}55` }
+                  }
+                  transition={{ duration: 1.6 }}
+                  className="relative overflow-hidden rounded-2xl"
+                >
                   <InvitationCard template={template} data={cardData} watermark={watermark} />
-                </div>
+                  <CardMagic p={p} />
+                </motion.div>
               </TiltCard>
             </motion.div>
+
+            <ScrollHint p={p} label={t("Scroll for details", "تفصیلات کے لیے نیچے جائیں")} />
 
             {d.message ? (
               <Block p={p} delay={0.3}>
@@ -291,7 +330,7 @@ export function InviteView({
                   <div className="grid grid-cols-4 gap-3 text-center">
                     {([[t("Days", "دن"), cd.d], [t("Hours", "گھنٹے"), cd.h], [t("Mins", "منٹ"), cd.m], [t("Secs", "سیکنڈ"), cd.s]] as const).map(([l, v]) => (
                       <div key={l} className="rounded-xl py-3" style={{ background: `${p.primary}18`, border: `1px solid ${p.primary}33` }}>
-                        <div className="font-display text-3xl tabular-nums" style={{ color: p.primary }}>{String(v).padStart(2, "0")}</div>
+                        <FlipNumber value={v} color={p.primary} />
                         <div className="text-[10px] uppercase tracking-widest opacity-70">{l}</div>
                       </div>
                     ))}
@@ -307,11 +346,13 @@ export function InviteView({
               </div>
               <div className="space-y-4">
                 {fns.map((fn, i) => (
-                  <FunctionCard key={fn.id} fn={fn} p={p} index={fns.length > 1 ? i + 1 : 0} calTitle={`${fn.name} — ${names}`} details={d.message} t={t} lang={lang} />
+                  <motion.div key={fn.id} initial={{ opacity: 0, x: i % 2 ? 30 : -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ delay: i * 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+                    <FunctionCard fn={fn} p={p} index={fns.length > 1 ? i + 1 : 0} calTitle={`${fn.name} — ${names}`} details={d.message} t={t} lang={lang} />
+                  </motion.div>
                 ))}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                {d.contactPhone ? <ActionBtn p={p} href={`tel:${d.contactPhone.replace(/[^\d+]/g, "")}`}>📞 {t("Call", "کال کریں")} {d.contactName || t("host", "میزبان")}</ActionBtn> : null}
+                {d.contactPhone ? <ActionBtn p={p} href={`tel:${d.contactPhone.replace(/[^\d+]/g, "")}`}><LineIcon name="phone" /> {t("Call", "کال کریں")} {d.contactName || t("host", "میزبان")}</ActionBtn> : null}
                 <ActionBtn p={p} href={whatsappShareUrl(inviteShareText(d, typeof window !== "undefined" ? window.location.origin + window.location.pathname : ""))} solid>
                   <WhatsIcon className="h-4 w-4" /> {t("Share", "شیئر کریں")}
                 </ActionBtn>
@@ -359,14 +400,14 @@ function FunctionCard({ fn, p, index, calTitle, details, t, lang }: { fn: EventF
           {fn.address ? <div className="text-sm opacity-75">{fn.address}</div> : null}
           {fn.dressCode ? (
             <div className="mt-2 inline-block rounded-full px-3 py-1 text-xs" style={{ background: `${p.primary}22`, color: p.primary }}>
-              👗 {t("Dress code", "ڈریس کوڈ")}: {fn.dressCode}
+              <LineIcon name="hanger" className="me-1 inline-block h-3.5 w-3.5 align-[-2px]" /> {t("Dress code", "ڈریس کوڈ")}: {fn.dressCode}
             </div>
           ) : null}
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <ActionBtn p={p} href={mapsUrl(fn)} small>📍 {t("Directions", "راستہ")}</ActionBtn>
-        {fn.date ? <ActionBtn p={p} href={gcalUrl(calTitle, fn, details)} small>📅 {t("Add to calendar", "کیلنڈر میں شامل کریں")}</ActionBtn> : null}
+        <ActionBtn p={p} href={mapsUrl(fn)} small><LineIcon name="pin" className="h-3.5 w-3.5" /> {t("Directions", "راستہ")}</ActionBtn>
+        {fn.date ? <ActionBtn p={p} href={gcalUrl(calTitle, fn, details)} small><LineIcon name="calendar" className="h-3.5 w-3.5" /> {t("Add to calendar", "کیلنڈر میں شامل کریں")}</ActionBtn> : null}
       </div>
     </div>
   );
@@ -405,12 +446,22 @@ function Gallery({ images, p, t }: { images: string[]; p: Palette; t: T }) {
 function Block({ children, p, delay = 0 }: { children: React.ReactNode; p: Palette; delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.6 + delay, duration: 0.7 }}
-      className="mt-6 rounded-2xl p-6 backdrop-blur"
+      initial={{ opacity: 0, y: 50, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ delay: Math.min(delay, 0.3) * 0.5, type: "spring", stiffness: 90, damping: 16 }}
+      className="relative mt-6 overflow-hidden rounded-2xl p-6 backdrop-blur"
       style={{ background: `${p.bg2}66`, border: `1px solid ${p.primary}33` }}
     >
+      {/* gold line that draws across the top as the box appears */}
+      <motion.div
+        className="absolute left-0 top-0 h-px"
+        style={{ background: `linear-gradient(90deg, transparent, ${p.primary}, transparent)` }}
+        initial={{ width: "0%", x: "50%" }}
+        whileInView={{ width: "100%", x: "0%" }}
+        viewport={{ once: true }}
+        transition={{ delay: 0.2, duration: 1.1, ease: "easeOut" }}
+      />
       {children}
     </motion.div>
   );
@@ -423,7 +474,7 @@ function ActionBtn({ href, children, p, solid, small }: { href: string; children
       target="_blank"
       rel="noreferrer"
       className={`flex items-center justify-center gap-2 rounded-xl px-3 font-medium transition hover:-translate-y-0.5 ${small ? "py-2 text-xs" : "py-3 text-sm"}`}
-      style={solid ? { background: "#25D366", color: "#fff" } : { background: `${p.primary}1f`, border: `1px solid ${p.primary}55`, color: p.text }}
+      style={solid ? { background: "#25D366", color: "#fff" } : ({ background: `${p.primary}1f`, border: `1px solid ${p.primary}55`, color: p.text, "--icon": p.primary } as React.CSSProperties)}
     >
       {children}
     </a>
@@ -468,7 +519,9 @@ function RsvpForm({ slug, p, fns, guest, t, lang }: { slug: string; p: Palette; 
       <div className="mb-4 text-center text-xs uppercase tracking-[0.35em]" style={{ color: p.primary }}>{t("Kindly RSVP", "براہ کرم جواب دیں")}</div>
       {state === "done" ? (
         <div className="py-4 text-center">
-          <div className="text-4xl">💌</div>
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}88`, boxShadow: `0 0 24px ${p.primary}55`, color: p.primary }}>
+            <LineIcon name="letter" className="h-8 w-8" />
+          </div>
           <p className="mt-2 font-[family-name:var(--font-elegant)] text-xl italic">{t("Thank you! Your response has been sent to the host.", "شکریہ! آپ کا جواب میزبان کو بھیج دیا گیا ہے۔")}</p>
           {guest ? (
             <button className="mt-3 text-xs underline opacity-70" onClick={() => { localStorage.removeItem(storeKey); setState("idle"); }}>
@@ -542,7 +595,7 @@ function Wishes({ slug, p, wishes, guestName, t }: { slug: string; p: Palette; w
         </div>
       ) : null}
       {state === "done" ? (
-        <p className="text-center text-sm opacity-80">{t("JazakAllah! Your dua will appear here once the family approves it. 🤲", "جزاک اللہ! خاندان کی منظوری کے بعد آپ کی دعا یہاں نظر آئے گی۔ 🤲")}</p>
+        <p className="text-center text-sm opacity-80">{t("JazakAllah! Your dua will appear here once the family approves it.", "جزاک اللہ! خاندان کی منظوری کے بعد آپ کی دعا یہاں نظر آئے گی۔")}</p>
       ) : (
         <form onSubmit={send} className="space-y-3">
           <input required placeholder={t("Your name", "آپ کا نام")} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl px-4 py-3 outline-none" style={inputStyle} />

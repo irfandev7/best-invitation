@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
 import { getCustomer } from "@/lib/customerAuth";
-import { getCategory, getSettings, getTemplate, getTemplates } from "@/lib/db";
+import { getCategory, getSettings, getTemplate, getTemplates, visibleTo } from "@/lib/db";
 import { defaultData, siteUrl } from "@/lib/utils";
 
 export const metadata = { title: "Customise your invitation" };
@@ -17,12 +17,16 @@ export default async function CreatePage({
   const { category: catSlug } = await searchParams;
   const template = await getTemplate(templateId);
   if (!template || !template.active) notFound();
+  const me = await getCustomer();
+  // Private custom design: only its customer may use it.
+  if (template.customerId && !me) redirect(`/login?next=/create/${template.id}`);
+  if (!visibleTo(template, me?.id)) notFound();
 
   let category = catSlug ? await getCategory(catSlug) : null;
   if (!category || !template.categoryIds.includes(category.id)) category = await getCategory(template.categoryIds[0]);
   if (!category) notFound();
 
-  const [templates, settings, me] = await Promise.all([getTemplates({ categoryId: category.id }), getSettings(), getCustomer()]);
+  const [templates, settings] = await Promise.all([getTemplates({ categoryId: category.id, customerId: me?.id }), getSettings()]);
 
   return (
     <Editor
