@@ -44,7 +44,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3100
 ## Data storage
 
 Data is stored in `data/db.json` (created and seeded automatically on first run). This works on any VPS / Node host
-(`npm run build && npm start`). For serverless hosting such as Vercel, replace the functions in `src/lib/db.ts` with a
+(`npm run build && npm start`). For serverless hosting such as Vercel, replace the functions in `src/lib/db.js` with a
 real database (MongoDB, Postgres, etc.) — the rest of the app only talks to that file.
 
 ## Project structure
@@ -56,7 +56,7 @@ src/app/admin/         super admin login + panel
 src/app/api/           API routes (invitations, RSVP, admin CRUD)
 src/components/card/   invitation card renderer + decorative SVG styles
 src/components/three/  3D hero scene
-src/lib/seed.ts        default categories, palettes and the 40 templates
+src/lib/seed.js        default categories, palettes and the 40 templates
 ```
 
 ## Customer accounts
@@ -83,3 +83,12 @@ logging in can be added to the account with one click. Admin sees everyone under
    NEXT_PUBLIC_SITE_URL=https://YOUR-DOMAIN
    ```
 6. Restart the server. Until these are set, the Google button shows “not set up yet”.
+
+## SEO
+
+- Set `NEXT_PUBLIC_SITE_URL` in `.env.local` to the live domain (e.g. `https://bestinvitation.pk`). Canonical URLs, the sitemap, `robots.txt` and share images all use it.
+- Optional Search Console / Bing ownership codes: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
+- Generated automatically: `/sitemap.xml` (public pages + every event with templates, refreshed hourly), `/robots.txt`, `/manifest.webmanifest`, `/icon`, `/apple-icon` and `/opengraph-image` (default WhatsApp/Facebook preview).
+- Structured data (`src/lib/seo.js`): Organization + WebSite on the home page, FAQPage on home and Contact (from Admin → FAQs), ContactPage, and breadcrumbs on event pages.
+- Never indexed: admin, account, login/register, the card editor, edit links, My Invitations and personal invitation pages (`/i/…`).
+- After going live, submit `https://<your-domain>/sitemap.xml` in Google Search Console.
