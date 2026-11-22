@@ -175,6 +175,122 @@ function MotifArt({ motif, p, id }: { motif: Motif; p: Palette; id: string }) {
           <path d="M30 20 V680 M470 20 V680" stroke={c} strokeWidth="1.2" fill="none" />
         </g>
       );
+    case "lotus": {
+      const Lotus = ({ x, y, s }: { x: number; y: number; s: number }) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`}>
+          {[-60, -30, 0, 30, 60].map((a, i) => (
+            <path key={a} d="M0 0 C -14 -18 -12 -44 0 -60 C 12 -44 14 -18 0 0 Z" fill={i % 2 ? p.accent : c} opacity={i === 2 ? 0.85 : 0.6} transform={`rotate(${a})`} />
+          ))}
+          <path d="M-46 4 C -20 14 20 14 46 4" stroke={c} strokeWidth="2" fill="none" />
+          <circle r="4" fill={p.accent} />
+        </g>
+      );
+      return (
+        <g>
+          <Lotus x={250} y={640} s={1.5} />
+          <Lotus x={110} y={655} s={0.9} />
+          <Lotus x={390} y={655} s={0.9} />
+          <Lotus x={60} y={90} s={0.7} />
+          <Lotus x={440} y={90} s={0.7} />
+          <path d="M40 670 Q 250 620 460 670" stroke={c} strokeOpacity="0.4" fill="none" />
+          {Array.from({ length: 18 }).map((_, i) => (
+            <circle key={i} cx={(i * 131) % 500} cy={120 + ((i * 89) % 420)} r={1.2 + (i % 3) * 0.5} fill={p.accent} opacity="0.45" />
+          ))}
+        </g>
+      );
+    }
+    case "peacock":
+      return (
+        <>
+          <defs>
+            <pattern id={`pk-${id}`} width="64" height="96" patternUnits="userSpaceOnUse">
+              <path d="M32 96 V58" stroke={c} strokeWidth="1" />
+              {[-1, 1].flatMap((sd) => [62, 70, 78, 86].map((y) => <path key={`${sd}${y}`} d={`M32 ${y} q ${sd * 12} -6 ${sd * 22} -2`} stroke={c} strokeWidth="0.6" fill="none" opacity="0.7" />))}
+              <ellipse cx="32" cy="34" rx="20" ry="26" fill={c} opacity="0.35" />
+              <ellipse cx="32" cy="36" rx="12" ry="16" fill={p.accent} opacity="0.7" />
+              <ellipse cx="32" cy="38" rx="6" ry="8" fill={p.bg} />
+              <circle cx="32" cy="38" r="2.5" fill={c} />
+            </pattern>
+          </defs>
+          <rect width="500" height="700" fill={`url(#pk-${id})`} opacity="0.32" />
+        </>
+      );
+    case "lanterns":
+      return (
+        <g>
+          {[50, 120, 190, 310, 380, 450].map((x, i) => {
+            const len = 70 + ((i * 47) % 90);
+            return (
+              <g key={x}>
+                <line x1={x} y1="0" x2={x} y2={len} stroke={c} strokeOpacity="0.55" />
+                <circle cx={x} cy={len + 22} r="26" fill={p.accent} opacity="0.18" />
+                <path d={`M${x - 8} ${len} h16 l6 8 v24 l-6 8 h-16 l-6 -8 v-24 Z`} fill={c} opacity="0.85" />
+                <path d={`M${x - 6} ${len + 10} h12 v18 h-12 Z`} fill={p.accent} opacity="0.75" />
+                <path d={`M${x} ${len + 40} v10`} stroke={c} strokeWidth="2" />
+              </g>
+            );
+          })}
+          {Array.from({ length: 20 }).map((_, i) => (
+            <circle key={i} cx={(i * 109) % 500} cy={250 + ((i * 83) % 430)} r={1 + (i % 3) * 0.5} fill={p.accent} opacity="0.5" />
+          ))}
+        </g>
+      );
+    case "geometric":
+      return (
+        <>
+          <defs>
+            <pattern id={`ge-${id}`} width="60" height="60" patternUnits="userSpaceOnUse">
+              <g transform="translate(30 30)" fill="none" stroke={c} strokeWidth="1">
+                <rect x="-14" y="-14" width="28" height="28" />
+                <rect x="-14" y="-14" width="28" height="28" transform="rotate(45)" />
+                <circle r="6" />
+              </g>
+              <path d="M0 0 L10 10 M60 0 L50 10 M0 60 L10 50 M60 60 L50 50" stroke={c} strokeWidth="1" />
+              <rect x="27" y="-3" width="6" height="6" transform="rotate(45 30 0)" fill={p.accent} />
+            </pattern>
+          </defs>
+          <rect width="500" height="700" fill={`url(#ge-${id})`} opacity="0.3" />
+        </>
+      );
+    case "balloons": {
+      const cols = [c, p.accent, "#ff8fab", "#8ecae6", "#ffd166"];
+      const B = ({ x, y, s, i }: { x: number; y: number; s: number; i: number }) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d={`M0 32 C ${i % 2 ? 8 : -8} 60 ${i % 2 ? -6 : 6} 90 0 120`} stroke={c} strokeOpacity="0.6" fill="none" />
+          <ellipse cx="0" cy="0" rx="22" ry="28" fill={cols[i % cols.length]} opacity="0.85" />
+          <ellipse cx="-7" cy="-10" rx="5" ry="8" fill="#fff" opacity="0.35" />
+          <path d="M-3 27 h6 l-3 5 Z" fill={cols[i % cols.length]} />
+        </g>
+      );
+      return (
+        <g>
+          {[[50, 80, 1.1], [100, 60, 0.9], [75, 130, 0.8], [450, 80, 1.1], [400, 60, 0.9], [425, 130, 0.8], [60, 560, 0.8], [440, 560, 0.8]].map(([x, y, s], i) => (
+            <B key={i} x={x} y={y} s={s} i={i} />
+          ))}
+        </g>
+      );
+    }
+    case "roses": {
+      const Rose = ({ x, y, s }: { x: number; y: number; s: number }) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d="M-22 10 C -40 0 -46 18 -50 30 C -36 30 -26 24 -22 10 Z M22 10 C 40 0 46 18 50 30 C 36 30 26 24 22 10 Z" fill={c} opacity="0.55" />
+          <circle r="22" fill={p.accent} opacity="0.85" />
+          <path d="M0 -16 C 14 -16 16 2 4 8 C -8 12 -14 0 -6 -6 C 0 -10 6 -6 4 -2" stroke={p.bg} strokeWidth="2.2" fill="none" opacity="0.55" />
+          <path d="M-18 -6 C -14 -22 14 -24 18 -4" stroke={p.bg} strokeWidth="1.6" fill="none" opacity="0.4" />
+        </g>
+      );
+      return (
+        <g>
+          <Rose x={45} y={45} s={1.4} />
+          <Rose x={110} y={30} s={0.8} />
+          <Rose x={30} y={115} s={0.8} />
+          <Rose x={455} y={655} s={1.4} />
+          <Rose x={390} y={670} s={0.8} />
+          <Rose x={470} y={585} s={0.8} />
+          <path d="M70 70 Q 200 120 250 40 M430 630 Q 300 580 250 660" stroke={c} strokeOpacity="0.35" fill="none" />
+        </g>
+      );
+    }
     default:
       return null;
   }

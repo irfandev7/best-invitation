@@ -6,11 +6,31 @@ import type { Palette } from "./types";
  * The catalogue is generated from curated combinations, so ids stay stable.
  */
 
-export const COVER_KINDS = ["envelope", "doors", "curtains", "gatefold", "book", "scroll", "seal", "shutters", "giftbox", "petals", "portal", "veil"] as const;
+export const COVER_KINDS = ["envelope", "doors", "curtains", "gatefold", "book", "scroll", "seal", "shutters", "giftbox", "petals", "portal", "veil", "blinds", "mosaic", "flip", "iris", "accordion"] as const;
 export type CoverKind = (typeof COVER_KINDS)[number];
 
-export const MOTIFS = ["plain", "mandala", "floral", "jaali", "damask", "stars", "paisley", "hearts", "confetti", "snow", "crescent", "leaves"] as const;
+export const MOTIFS = ["plain", "mandala", "floral", "jaali", "damask", "stars", "paisley", "hearts", "confetti", "snow", "crescent", "leaves", "lotus", "peacock", "lanterns", "geometric", "balloons", "roses"] as const;
 export type Motif = (typeof MOTIFS)[number];
+
+/**
+ * Living effects: a looping, video-like animation layer that plays on top of a closed cover
+ * (sparkles twinkling, petals falling, light rays turning…). Pure CSS, so it is light enough for grids.
+ */
+export const FX = ["none", "sparkles", "petals", "rays", "fireflies", "snowfall", "glitter", "hearts", "bokeh", "confetti"] as const;
+export type Fx = (typeof FX)[number];
+
+export const FX_LABEL: Record<Fx, [string, string]> = {
+  none: ["Still", "ساکن"],
+  sparkles: ["Twinkling Sparkles", "چمکتے ستارے"],
+  petals: ["Falling Petals", "گرتی پنکھڑیاں"],
+  rays: ["Golden Rays", "سنہری کرنیں"],
+  fireflies: ["Fireflies", "جگنو"],
+  snowfall: ["Snowfall", "برف باری"],
+  glitter: ["Gold Glitter", "سنہری چمک"],
+  hearts: ["Floating Hearts", "اڑتے دل"],
+  bokeh: ["Soft Lights", "نرم روشنیاں"],
+  confetti: ["Confetti Rain", "کنفیٹی"],
+};
 
 export const KIND_LABEL: Record<CoverKind, [string, string]> = {
   envelope: ["Envelope", "لفافہ"],
@@ -25,6 +45,11 @@ export const KIND_LABEL: Record<CoverKind, [string, string]> = {
   petals: ["Blooming Petals", "کھلتی پنکھڑیاں"],
   portal: ["Mandala Portal", "منڈلا دروازہ"],
   veil: ["Silk Veil", "ریشمی گھونگھٹ"],
+  blinds: ["Venetian Blinds", "جھلملی"],
+  mosaic: ["Mosaic Tiles", "موزیک ٹائلیں"],
+  flip: ["Card Flip", "پلٹتا کارڈ"],
+  iris: ["Golden Iris", "سنہری دائرہ"],
+  accordion: ["Accordion Fold", "تہہ دار کارڈ"],
 };
 
 /** How long the opening animation runs before the full invitation appears (ms). */
@@ -41,6 +66,11 @@ export const OPEN_MS: Record<CoverKind, number> = {
   petals: 2000,
   portal: 1900,
   veil: 2100,
+  blinds: 2000,
+  mosaic: 2200,
+  flip: 1900,
+  iris: 2000,
+  accordion: 2100,
 };
 
 export const MOTIF_LABEL: Record<Motif, string> = {
@@ -56,6 +86,12 @@ export const MOTIF_LABEL: Record<Motif, string> = {
   snow: "Snowy",
   crescent: "Crescent",
   leaves: "Vine",
+  lotus: "Lotus",
+  peacock: "Peacock",
+  lanterns: "Lantern",
+  geometric: "Arabesque",
+  balloons: "Balloon",
+  roses: "Rose",
 };
 
 export const COVER_PALETTES: Record<string, Palette & { label: string }> = {
@@ -85,6 +121,12 @@ export const COVER_PALETTES: Record<string, Palette & { label: string }> = {
   frost: { label: "Frost", bg: "#f4f8fc", bg2: "#d9e6f2", primary: "#2b4c7e", accent: "#9fb8d6", text: "#1c2a3d" },
   pakGreen: { label: "Sabz", bg: "#01411c", bg2: "#0b5a2e", primary: "#ffffff", accent: "#9be7b0", text: "#f2fff6" },
   copper: { label: "Copper", bg: "#1c2126", bg2: "#2e363e", primary: "#d08c60", accent: "#9db4c0", text: "#eef2f4" },
+  roseGold: { label: "Rose Gold", bg: "#2a1418", bg2: "#4d2830", primary: "#e8b4a0", accent: "#f7d6c9", text: "#fff1ed" },
+  champagne: { label: "Champagne", bg: "#fbf6ec", bg2: "#efe1c6", primary: "#a8803d", accent: "#e2c98f", text: "#3b2e1a" },
+  peacock: { label: "Peacock", bg: "#04232e", bg2: "#0a4656", primary: "#3fd0c9", accent: "#e8c35a", text: "#eafcfb" },
+  sunset: { label: "Sunset", bg: "#3b0d2e", bg2: "#8a2c3c", primary: "#ffb26b", accent: "#ff7a7a", text: "#fff2e8" },
+  mint: { label: "Mint", bg: "#f2fbf7", bg2: "#cfeee0", primary: "#2a7a5b", accent: "#f2b5c4", text: "#173d2e" },
+  lavenderNight: { label: "Lavender Night", bg: "#160f2b", bg2: "#2f2357", primary: "#c9b3ff", accent: "#f3c4e9", text: "#f5f0ff" },
 };
 
 export interface Cover {
@@ -94,6 +136,8 @@ export interface Cover {
   /** Palette key, or "card" = use the invitation card's own colours. */
   palette: string;
   motif: Motif;
+  /** Looping animation layer shown while the cover is closed. */
+  fx: Fx;
 }
 
 /** Curated colour + pattern pairs; each kind takes 17 of them (offset per kind), plus a "matches your card" cover. */
@@ -112,10 +156,36 @@ const POOL: [string, Motif][] = [
 const SIGNATURE: Record<CoverKind, Motif> = {
   envelope: "plain", doors: "jaali", curtains: "damask", gatefold: "floral", book: "leaves", scroll: "paisley",
   seal: "plain", shutters: "jaali", giftbox: "confetti", petals: "floral", portal: "mandala", veil: "stars",
+  blinds: "damask", mosaic: "geometric", flip: "roses", iris: "lotus", accordion: "peacock",
 };
 
+/** Newer colour + pattern pairs (kept separate so the ids generated from POOL never change). */
+const POOL2: [string, Motif][] = [
+  ["roseGold", "roses"], ["champagne", "lotus"], ["peacock", "peacock"], ["sunset", "lanterns"], ["mint", "balloons"],
+  ["lavenderNight", "geometric"], ["royalGold", "lotus"], ["emerald", "peacock"], ["maroon", "roses"], ["midnight", "lanterns"],
+  ["ivory", "geometric"], ["blush", "roses"], ["navy", "peacock"], ["festive", "balloons"], ["teal", "lotus"],
+  ["onyx", "geometric"], ["pearl", "lotus"], ["candy", "balloons"], ["plum", "lanterns"], ["sky", "balloons"],
+  ["wine", "roses"], ["pakGreen", "lanterns"], ["henna", "lotus"], ["copper", "geometric"], ["lilac", "roses"],
+  ["sage", "lotus"], ["ruby", "peacock"], ["marigold", "lanterns"], ["powder", "geometric"], ["frost", "geometric"],
+  ["roseGold", "hearts"], ["champagne", "damask"], ["peacock", "paisley"], ["sunset", "mandala"], ["mint", "floral"],
+  ["lavenderNight", "stars"], ["roseGold", "floral"], ["champagne", "jaali"], ["peacock", "mandala"], ["sunset", "confetti"],
+];
+
+/** The living effect each pattern gets by default. */
+const MOTIF_FX: Record<Motif, Fx> = {
+  plain: "sparkles", mandala: "rays", floral: "petals", jaali: "glitter", damask: "sparkles", stars: "fireflies",
+  paisley: "glitter", hearts: "hearts", confetti: "confetti", snow: "snowfall", crescent: "fireflies", leaves: "petals",
+  lotus: "petals", peacock: "bokeh", lanterns: "fireflies", geometric: "rays", balloons: "confetti", roses: "petals",
+};
+
+/** Covers per opening animation. */
+const PER_KIND = 30;
+
+const nameOf = (kind: CoverKind, palette: string, motif: Motif) =>
+  `${COVER_PALETTES[palette].label} ${motif === "plain" || MOTIF_LABEL[motif] === COVER_PALETTES[palette].label ? "" : MOTIF_LABEL[motif] + " "}${KIND_LABEL[kind][0]}`.replace(/\s+/g, " ");
+
 export const COVERS: Cover[] = COVER_KINDS.flatMap((kind, k) => {
-  const list: Cover[] = [{ id: `${kind}-card`, name: `Classic ${KIND_LABEL[kind][0]}`, kind, palette: "card", motif: SIGNATURE[kind] }];
+  const list: Omit<Cover, "fx">[] = [{ id: `${kind}-card`, name: `Classic ${KIND_LABEL[kind][0]}`, kind, palette: "card", motif: SIGNATURE[kind] }];
   for (let i = 0; i < 17; i++) {
     const [palette, motif] = POOL[(k * 7 + i * 2 + (i >= 22 ? 1 : 0)) % POOL.length];
     if (list.some((c) => c.palette === palette && c.motif === motif)) continue;
@@ -131,9 +201,15 @@ export const COVERS: Cover[] = COVER_KINDS.flatMap((kind, k) => {
   for (let j = 0; list.length < 18 && j < POOL.length; j++) {
     const [palette, motif] = POOL[(k * 5 + j) % POOL.length];
     if (list.some((c) => c.palette === palette && c.motif === motif)) continue;
-    list.push({ id: `${kind}-${palette}-${motif}`, name: `${COVER_PALETTES[palette].label} ${motif === "plain" ? "" : MOTIF_LABEL[motif] + " "}${KIND_LABEL[kind][0]}`.replace(/\s+/g, " "), kind, palette, motif });
+    list.push({ id: `${kind}-${palette}-${motif}`, name: nameOf(kind, palette, motif), kind, palette, motif });
   }
-  return list;
+  // Then the newer palettes and patterns, up to PER_KIND per kind.
+  for (let j = 0; list.length < PER_KIND && j < POOL2.length; j++) {
+    const [palette, motif] = POOL2[(k * 3 + j) % POOL2.length];
+    if (list.some((c) => c.palette === palette && c.motif === motif)) continue;
+    list.push({ id: `${kind}-${palette}-${motif}`, name: nameOf(kind, palette, motif), kind, palette, motif });
+  }
+  return list.map((c) => ({ ...c, fx: MOTIF_FX[c.motif] }));
 });
 
 const BY_ID = new Map(COVERS.map((c) => [c.id, c]));

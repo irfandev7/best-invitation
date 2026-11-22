@@ -421,6 +421,7 @@ export function Editor(props: Props) {
 
             <Section title={tx("📅 Functions, dates & venues", "📅 فنکشن، تاریخیں اور جگہیں")} sub={tx("Mayun, Mehndi, Barat, Walima… each with its own date, venue, dress code and RSVP.", "مایوں، مہندی، بارات، ولیمہ… ہر ایک کی اپنی تاریخ، جگہ، ڈریس کوڈ اور جواب۔")}>
               <FunctionsEditor data={data} set={set} />
+              <Check checked={data.showMap !== false} onChange={(v) => set("showMap", v)} label={tx("📍 Show the venue on a live map card", "📍 جگہ کو نقشے والے کارڈ پر دکھائیں")} />
             </Section>
 
             <Section title={tx("Message, photo & gallery", "پیغام، تصویر اور گیلری")}>
@@ -455,7 +456,14 @@ export function Editor(props: Props) {
                 </div>
               </div>
               <div>
-                <label className="label">{tx("Photo gallery (up to 8)", "تصاویر کی گیلری (8 تک)")}</label>
+                <label className="label">{tx("Photo gallery / pre-wedding shoot (up to 8, optional)", "تصاویر / پری ویڈنگ شوٹ (8 تک، اختیاری)")}</label>
+                <input
+                  dir="auto"
+                  className="input mb-2"
+                  value={data.galleryTitle ?? ""}
+                  onChange={(e) => set("galleryTitle", e.target.value)}
+                  placeholder={data.name2 ? tx("Heading, e.g. Pre-wedding shoot / Our story", "عنوان، مثلاً پری ویڈنگ شوٹ") : tx("Heading, e.g. Gallery", "عنوان، مثلاً تصاویر")}
+                />
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                   {data.gallery.map((src, i) => (
                     <div key={i} className="group relative aspect-square overflow-hidden rounded-lg">

@@ -1,13 +1,14 @@
 "use client";
 
 import { motion, type Transition } from "framer-motion";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Cover } from "@/lib/covers";
 import type { Palette } from "@/lib/types";
 import { CoverFace } from "./CoverFace";
+import { CoverFx } from "./CoverFx";
 
 /*
- * A cover over the invitation card, with 12 different ways of opening.
+ * A cover over the invitation card, with 17 different ways of opening.
  * stage "closed" shows the cover (gently floating, with a shimmer);
  * "opening" plays the animation and reveals the card underneath.
  */
@@ -35,6 +36,7 @@ export function CoverOpener(props: Props) {
       <div className="absolute inset-0" style={{ animation: !thumb && !opening ? "cvfloat 4.5s ease-in-out infinite" : undefined, transformStyle: "preserve-3d" }}>
         <Card {...props} />
         <Kind {...props} />
+        <Live {...props} />
         {!thumb && !opening ? <Shimmer /> : null}
       </div>
       <style>{`@keyframes cvfloat{0%,100%{transform:translateY(0) rotateX(3deg) rotateY(-4deg)}50%{transform:translateY(-8px) rotateX(-2deg) rotateY(4deg)}}@keyframes cvshine{0%{background-position:160% 0}100%{background-position:-60% 0}}`}</style>
@@ -72,6 +74,16 @@ function Shimmer() {
       className="pointer-events-none absolute inset-0 z-[40] rounded-xl"
       style={{ background: "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.22) 50%, transparent 60%)", backgroundSize: "250% 100%", animation: "cvshine 3.6s ease-in-out infinite" }}
     />
+  );
+}
+
+/** The cover's looping effect (sparkles, petals, rays...); fades away as the cover opens. */
+function Live({ cover, p, opening, thumb }: Props) {
+  if (cover.fx === "none") return null;
+  return (
+    <motion.div className="pointer-events-none absolute inset-0 z-[35]" initial={false} animate={{ opacity: opening ? 0 : 1 }} transition={{ duration: 0.4 }}>
+      <CoverFx fx={cover.fx} p={p} lite={thumb} />
+    </motion.div>
   );
 }
 
@@ -319,36 +331,113 @@ function Kind(props: Props) {
         </div>
       );
 
-    // ---- gift box: bow pops, ribbons slide away, lid lifts off ----
-    case "giftbox":
+    // ---- gift box: a gentle wiggle, the bow unties, ribbons glide away, the lid floats up and off ----
+    case "giftbox": {
+      const SMOOTH = [0.33, 0, 0.15, 1] as const; // soft start, long glide out
+      const ease = SMOOTH as unknown as Transition["ease"];
+      const gpu: CSSProperties = { willChange: "transform, opacity", backfaceVisibility: "hidden" };
+      const ribbon = (dir: "v" | "h") => `linear-gradient(${dir === "v" ? "90deg" : "180deg"}, ${p.primary}, ${p.accent} 50%, ${p.primary})`;
       return (
-        <div className="absolute inset-0 z-10 overflow-hidden rounded-xl">
+        <motion.div
+          className="absolute inset-0 z-10"
+          style={gpu}
+          initial={false}
+          animate={opening ? { rotate: [0, -1.6, 1.4, -0.8, 0], scale: [1, 1.015, 1.015, 1, 1] } : { rotate: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: "easeInOut", times: [0, 0.25, 0.5, 0.75, 1] }}
+        >
+          {/* lid: lifts a little, tilts, then floats up and away */}
           <motion.div
             className="absolute inset-0 overflow-hidden rounded-xl"
-            style={{ boxShadow: shadow }}
+            style={{ ...gpu, boxShadow: shadow, transformOrigin: "50% 100%" }}
             initial={false}
-            animate={opening ? { y: "-125%", rotate: -9, opacity: [1, 1, 0] } : { y: 0, rotate: 0, opacity: 1 }}
-            transition={t(0.85, 1.1)}
+            animate={opening ? { y: ["0%", "-5%", "-135%"], rotate: [0, -1.5, -7], opacity: [1, 1, 1, 0] } : { y: "0%", rotate: 0, opacity: 1 }}
+            transition={opening ? { delay: 0.85, duration: 1.25, ease, times: [0, 0.22, 1] } : { duration: 0.5, ease: "easeOut" }}
           >
             {face({ text: false })}
             <div dir="auto" className="absolute inset-x-0 bottom-[12%] text-center" style={{ color: p.primary, fontFamily: "var(--font-script)", fontSize: "7.5cqw", textShadow: "0 1px 6px #0006" }}>
               {names}
             </div>
+            {/* vertical ribbon: splits and glides up/down */}
+            {(["top", "bottom"] as const).map((half) => (
+              <motion.div
+                key={half}
+                className="absolute left-[44.5%] w-[11%]"
+                style={{ ...gpu, [half]: 0, height: "50%", background: ribbon("v"), boxShadow: "0 0 10px #0006" }}
+                initial={false}
+                animate={opening ? { y: half === "top" ? "-105%" : "105%", opacity: [1, 1, 0] } : { y: "0%", opacity: 1 }}
+                transition={opening ? { delay: 0.38, duration: 0.65, ease } : { duration: 0.4 }}
+              />
+            ))}
+            {/* horizontal ribbon: glides out to the sides */}
+            {(["left", "right"] as const).map((side) => (
+              <motion.div
+                key={side}
+                className="absolute top-[45%] h-[8%] w-1/2"
+                style={{ ...gpu, [side]: 0, background: ribbon("h"), boxShadow: "0 0 10px #0006" }}
+                initial={false}
+                animate={opening ? { x: side === "left" ? "-105%" : "105%", opacity: [1, 1, 0] } : { x: "0%", opacity: 1 }}
+                transition={opening ? { delay: 0.38, duration: 0.65, ease } : { duration: 0.4 }}
+              />
+            ))}
           </motion.div>
-          <motion.div className="absolute inset-y-0 left-1/2 w-[11%] -translate-x-1/2" style={{ background: `linear-gradient(90deg, ${p.primary}, ${p.accent}, ${p.primary})`, boxShadow: "0 0 10px #0006" }}
-            initial={false} animate={opening ? { y: "-120%" } : { y: 0 }} transition={t(0.35, 0.7)} />
-          {(["left", "right"] as const).map((side) => (
-            <motion.div key={side} className="absolute top-[45%] h-[8%] w-1/2" style={{ [side]: 0, background: `linear-gradient(180deg, ${p.primary}, ${p.accent}, ${p.primary})`, boxShadow: "0 0 10px #0006" }}
-              initial={false} animate={opening ? { x: side === "left" ? "-110%" : "110%" } : { x: 0 }} transition={t(0.35, 0.7)} />
-          ))}
-          <motion.svg viewBox="0 0 100 70" className="absolute left-1/2 top-[49%] w-[46%] -translate-x-1/2 -translate-y-1/2" style={{ filter: "drop-shadow(0 4px 6px #0008)" }}
-            initial={false} animate={opening ? { scale: [1, 1.3, 0], rotate: [0, -10, 40], opacity: [1, 1, 0] } : { scale: 1, rotate: 0, opacity: 1 }} transition={t(0, 0.55)}>
-            <path d="M50 35 C 30 5 5 10 12 30 C 18 46 40 40 50 35 Z M50 35 C 70 5 95 10 88 30 C 82 46 60 40 50 35 Z" fill={p.accent} stroke={p.primary} strokeWidth="1.5" />
-            <path d="M46 38 L 34 66 L 42 62 L 48 68 Z M54 38 L 66 66 L 58 62 L 52 68 Z" fill={p.primary} />
-            <circle cx="50" cy="35" r="7" fill={p.primary} />
-          </motion.svg>
-        </div>
+
+          {/* bow: each loop unties outwards, the knot shrinks away */}
+          <div className="absolute left-[27%] top-[49%] w-[46%]" style={{ aspectRatio: "100 / 70", transform: "translateY(-50%)" }}>
+            {(["l", "r"] as const).map((s) => (
+              <motion.svg
+                key={s}
+                viewBox="0 0 100 70"
+                className="absolute inset-0 h-full w-full"
+                style={{ ...gpu, transformOrigin: "50% 50%", filter: "drop-shadow(0 4px 6px #0008)" }}
+                initial={false}
+                animate={opening ? { rotate: s === "l" ? [0, 8, -55] : [0, -8, 55], x: s === "l" ? ["0%", "2%", "-28%"] : ["0%", "-2%", "28%"], scale: [1, 1.06, 0.4], opacity: [1, 1, 0] } : { rotate: 0, x: "0%", scale: 1, opacity: 1 }}
+                transition={opening ? { duration: 0.75, ease, times: [0, 0.3, 1] } : { duration: 0.4 }}
+              >
+                {s === "l" ? (
+                  <>
+                    <path d="M50 35 C 30 5 5 10 12 30 C 18 46 40 40 50 35 Z" fill={p.accent} stroke={p.primary} strokeWidth="1.5" />
+                    <path d="M46 38 L 34 66 L 42 62 L 48 68 Z" fill={p.primary} />
+                  </>
+                ) : (
+                  <>
+                    <path d="M50 35 C 70 5 95 10 88 30 C 82 46 60 40 50 35 Z" fill={p.accent} stroke={p.primary} strokeWidth="1.5" />
+                    <path d="M54 38 L 66 66 L 58 62 L 52 68 Z" fill={p.primary} />
+                  </>
+                )}
+              </motion.svg>
+            ))}
+            <motion.svg
+              viewBox="0 0 100 70"
+              className="absolute inset-0 h-full w-full"
+              style={{ ...gpu, transformOrigin: "50% 50%" }}
+              initial={false}
+              animate={opening ? { scale: [1, 1.25, 0], opacity: [1, 1, 0] } : { scale: 1, opacity: 1 }}
+              transition={opening ? { duration: 0.6, ease, times: [0, 0.35, 1] } : { duration: 0.4 }}
+            >
+              <circle cx="50" cy="35" r="7" fill={p.primary} />
+            </motion.svg>
+          </div>
+
+          {/* a soft sparkle burst as the lid comes off */}
+          {opening
+            ? Array.from({ length: 14 }).map((_, i) => {
+                const a = (i / 14) * Math.PI * 2;
+                const d = 22 + (i % 3) * 9;
+                return (
+                  <motion.span
+                    key={i}
+                    className="absolute left-1/2 top-[45%] block rounded-full"
+                    style={{ ...gpu, width: "2cqw", height: "2cqw", marginLeft: "-1cqw", marginTop: "-1cqw", background: i % 2 ? p.accent : p.primary, boxShadow: `0 0 2cqw ${p.accent}` }}
+                    initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
+                    animate={{ x: `${Math.cos(a) * d}cqw`, y: `${Math.sin(a) * d}cqw`, scale: [0, 1.2, 0.3], opacity: [0, 1, 0] }}
+                    transition={{ delay: 0.75 + (i % 4) * 0.04, duration: 1.0, ease: [0.2, 0.7, 0.3, 1] }}
+                  />
+                );
+              })
+            : null}
+        </motion.div>
       );
+    }
 
     // ---- petals: the cover blooms outward in 8 slices ----
     case "petals": {
@@ -417,6 +506,139 @@ function Kind(props: Props) {
         </div>
       );
 
+    // ---- venetian blinds: horizontal slats tilt open, top to bottom ----
+    case "blinds": {
+      const n = 10;
+      return (
+        <div className="absolute inset-0 z-10" style={{ perspective: 1000 }}>
+          {Array.from({ length: n }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute inset-0 overflow-hidden"
+              style={{ clipPath: `inset(${(i * 100) / n}% 0 ${100 - ((i + 1) * 100) / n}% 0 round ${i === 0 ? "12px 12px 0 0" : i === n - 1 ? "0 0 12px 12px" : "0"})`, transformOrigin: `50% ${((i + 0.5) * 100) / n}%` }}
+              initial={false}
+              animate={opening ? { rotateX: 90, opacity: 0 } : { rotateX: 0, opacity: 1 }}
+              transition={t(0.2 + i * 0.07, 0.9)}
+            >
+              {face()}
+              <div className="absolute inset-x-0" style={{ top: `${((i + 1) * 100) / n - 0.6}%`, height: "0.6%", background: `${p.primary}88` }} />
+            </motion.div>
+          ))}
+        </div>
+      );
+    }
+
+    // ---- mosaic: tiles flip away in a ripple from the centre ----
+    case "mosaic": {
+      const cols = 5;
+      const rows = 7;
+      return (
+        <div className="absolute inset-0 z-10 overflow-hidden rounded-xl" style={{ perspective: 900 }}>
+          {Array.from({ length: cols * rows }).map((_, i) => {
+            const cx = i % cols;
+            const cy = Math.floor(i / cols);
+            const d = Math.hypot(cx - (cols - 1) / 2, cy - (rows - 1) / 2);
+            return (
+              <motion.div
+                key={i}
+                className="absolute inset-0"
+                style={{ clipPath: `inset(${(cy * 100) / rows}% ${100 - ((cx + 1) * 100) / cols}% ${100 - ((cy + 1) * 100) / rows}% ${(cx * 100) / cols}%)`, transformOrigin: `${((cx + 0.5) * 100) / cols}% ${((cy + 0.5) * 100) / rows}%` }}
+                initial={false}
+                animate={opening ? { rotateY: 180, rotateX: 40, scale: 0.4, opacity: 0 } : { rotateY: 0, rotateX: 0, scale: 1, opacity: 1 }}
+                transition={t(0.2 + d * 0.13, 0.8)}
+              >
+                {face()}
+              </motion.div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // ---- card flip: the cover lifts, spins round and fades into the card ----
+    case "flip":
+      return (
+        <div className="absolute inset-0 z-10" style={{ perspective: 1400 }}>
+          <motion.div
+            className="absolute inset-0"
+            style={{ transformStyle: "preserve-3d" }}
+            initial={false}
+            animate={opening ? { rotateY: [0, 0, 180], z: [0, 120, 0], scale: [1, 1.06, 1], opacity: [1, 1, 0] } : { rotateY: 0, z: 0, scale: 1, opacity: 1 }}
+            transition={{ ...t(0.15, 1.5), times: [0, 0.25, 1] }}
+          >
+            <div className="absolute inset-0 overflow-hidden rounded-xl" style={{ backfaceVisibility: "hidden", boxShadow: shadow }}>
+              {face()}
+            </div>
+            <div className="absolute inset-0 rounded-xl" style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden", background: `linear-gradient(135deg, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}88` }} />
+          </motion.div>
+          <motion.div
+            className="pointer-events-none absolute inset-0 rounded-xl"
+            style={{ background: `linear-gradient(115deg, transparent 30%, ${p.accent}aa 50%, transparent 70%)`, backgroundSize: "300% 100%" }}
+            initial={false}
+            animate={opening ? { backgroundPosition: ["150% 0%", "-50% 0%"], opacity: [0, 1, 0] } : { opacity: 0 }}
+            transition={t(0.1, 0.7)}
+          />
+        </div>
+      );
+
+    // ---- golden iris: a ring of light opens a hole from the centre ----
+    case "iris":
+      return (
+        <div className="absolute inset-0 z-10 overflow-hidden rounded-xl">
+          <motion.div
+            className="absolute inset-0"
+            style={{ "--r": "0%", mask: "radial-gradient(circle at 50% 42%, transparent var(--r), #000 calc(var(--r) + 0.5%))", WebkitMask: "radial-gradient(circle at 50% 42%, transparent var(--r), #000 calc(var(--r) + 0.5%))" } as CSSProperties}
+            initial={false}
+            animate={(opening ? { "--r": "95%" } : { "--r": "0%" }) as never}
+            transition={t(0.3, 1.1, [0.3, 0, 0.2, 1])}
+          >
+            {face()}
+          </motion.div>
+          <motion.div
+            className="absolute left-1/2 top-[42%] aspect-square w-[8%] rounded-full"
+            style={{ x: "-50%", y: "-50%", border: `0.5cqw solid ${p.primary}`, boxShadow: `0 0 3cqw ${p.accent}, inset 0 0 3cqw ${p.accent}` }}
+            initial={false}
+            animate={opening ? { scale: [0, 1, 26], opacity: [0, 1, 0] } : { scale: 0, opacity: 0 }}
+            transition={{ ...t(0.1, 1.4, [0.3, 0, 0.2, 1]), times: [0, 0.18, 1] }}
+          />
+          <motion.svg
+            viewBox="-100 -100 200 200"
+            className="absolute left-1/2 top-[42%] w-[46%]"
+            style={{ x: "-50%", y: "-50%" }}
+            initial={false}
+            animate={opening ? { rotate: 180, scale: 0, opacity: 0 } : { rotate: 0, scale: 1, opacity: 0.9 }}
+            transition={t(0, 0.6)}
+          >
+            {Array.from({ length: 8 }).map((_, i) => (
+              <path key={i} d="M0 0 L 30 -88 A 94 94 0 0 1 82 -46 Z" fill={i % 2 ? p.primary : p.accent} opacity="0.32" stroke={p.primary} strokeWidth="0.8" transform={`rotate(${i * 45})`} />
+            ))}
+            <circle r="94" fill="none" stroke={p.primary} strokeWidth="1.5" />
+          </motion.svg>
+        </div>
+      );
+
+    // ---- accordion: the cover folds up in zig-zag panels ----
+    case "accordion": {
+      const n = 4;
+      return (
+        <div className="absolute inset-0 z-10" style={{ perspective: 1100 }}>
+          {Array.from({ length: n }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute inset-0 overflow-hidden"
+              style={{ clipPath: `inset(${(i * 100) / n}% 0 ${100 - ((i + 1) * 100) / n}% 0 round ${i === 0 ? "12px 12px 0 0" : i === n - 1 ? "0 0 12px 12px" : "0"})`, transformOrigin: `50% ${(i * 100) / n}%` }}
+              initial={false}
+              animate={opening ? { rotateX: i % 2 ? -88 : 88, y: `${-(i * 100) / n}%`, opacity: [1, 1, 0] } : { rotateX: 0, y: "0%", opacity: 1 }}
+              transition={t(0.1 + (n - 1 - i) * 0.12, 0.95, [0.4, 0, 0.2, 1])}
+            >
+              {face()}
+              <div className="absolute inset-0" style={{ background: i % 2 ? "linear-gradient(#0000, #0003)" : "linear-gradient(#ffffff14, #0000)" }} />
+            </motion.div>
+          ))}
+        </div>
+      );
+    }
+
     default:
       return null;
   }
@@ -483,6 +705,9 @@ function Envelope({ cover, p, initials, opening, card, thumb }: Props) {
         >
           {initials || "♥"}
         </motion.div>
+        <div className="pointer-events-none absolute inset-0 z-[7]">
+          <Live cover={cover} p={p} opening={opening} thumb={thumb} initials={initials} names="" card={null} />
+        </div>
       </div>
       <style>{`@keyframes envfloat{0%,100%{transform:translateY(0) rotateX(6deg) rotateY(-6deg)}50%{transform:translateY(-10px) rotateX(-4deg) rotateY(6deg)}}`}</style>
     </div>

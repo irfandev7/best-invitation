@@ -173,6 +173,10 @@ export interface InvitationData {
   cover: string;
   /** Play the cover's opening sound when guests tap to open. */
   coverSound: boolean;
+  /** Heading for the photo gallery, e.g. "Pre-wedding shoot". "" = automatic. */
+  galleryTitle: string;
+  /** Show the venue on a live map card. */
+  showMap: boolean;
 }
 
 export interface EventFunction {

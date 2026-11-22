@@ -82,6 +82,8 @@ export function cleanData(input: unknown, passwordHash = ""): InvitationData {
     uiLang: d.uiLang === "ur" ? "ur" : "en",
     cover: isCoverId(d.cover) ? d.cover : "",
     coverSound: d.coverSound !== false,
+    galleryTitle: str(d.galleryTitle, 60),
+    showMap: d.showMap !== false,
   };
 }
 

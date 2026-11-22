@@ -193,6 +193,35 @@ const SOUNDS: Record<CoverKind, (c: Ctx) => void> = {
     [76, 79, 83, 86, 88].forEach((n, i) => bell(c, midi(n), 0.4 + i * 0.16, 0.045));
     reveal(c, 1.6, 64);
   },
+  blinds: (c) => {
+    // Quick run of slat clicks, then a rising arpeggio.
+    for (let i = 0; i < 10; i++) noise(c, 0.2 + i * 0.07, 0.05, { from: 2500 + i * 150, q: 3, vol: 0.08, attack: 0.004 });
+    gliss(c, 0.9, 62, 7, 0.06, 0.07);
+    reveal(c, 1.5, 62);
+  },
+  mosaic: (c) => {
+    // Tiles tinkle away like glass chimes.
+    [84, 86, 88, 91, 93, 96, 98, 100, 103].forEach((n, i) => bell(c, midi(n), 0.2 + i * 0.09 + Math.random() * 0.03, 0.035));
+    noise(c, 0.2, 1.0, { type: "highpass", from: 4000, to: 7000, vol: 0.04, attack: 0.3 });
+    reveal(c, 1.6, 60);
+  },
+  flip: (c) => {
+    noise(c, 0.1, 0.5, { from: 600, to: 3000, q: 0.7, vol: 0.12, attack: 0.2 }); // whoosh
+    tone(c, midi(67), 0.55, { type: "triangle", vol: 0.08, decay: 1.2, glideTo: midi(79) });
+    [79, 83, 86].forEach((n, i) => bell(c, midi(n), 0.9 + i * 0.1, 0.05));
+    reveal(c, 1.3, 67);
+  },
+  iris: (c) => {
+    tone(c, midi(55), 0, { vol: 0.08, decay: 1.4, attack: 0.6, glideTo: midi(67) }); // swell
+    noise(c, 0.2, 1.1, { type: "bandpass", from: 500, to: 4000, q: 1.2, vol: 0.07, attack: 0.8 });
+    bell(c, midi(84), 1.0, 0.07);
+    reveal(c, 1.3, 60);
+  },
+  accordion: (c) => {
+    [0.2, 0.36, 0.52, 0.68].forEach((t, i) => noise(c, t, 0.16, { from: 1800 + i * 400, q: 1, vol: 0.1, attack: 0.02 }));
+    gliss(c, 0.8, 57, 9, 0.055, 0.07);
+    reveal(c, 1.6, 57);
+  },
 };
 
 /** Play the opening sound for a cover's animation. */

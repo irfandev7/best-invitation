@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { LineIcon } from "./LineIcon";
 import { CategoryIcon } from "@/components/site/CategoryIcon";
-import { Aura, Burst, CardMagic, FallingPetals, FlipNumber, NamesHero, ScrollHint } from "./Celebration";
+import { Aura, Burst, CardMagic, FallingPetals, FlipNumber, ScrollHint } from "./Celebration";
+import { DateReveal, DressCode, EventsScroller, Heading, HeroReveal, heroDuration, LocationCard, PhotoStory } from "./Reveal";
 import { playOpeningSound } from "@/lib/coverSounds";
 import { CoverOpener } from "@/components/cover/CoverOpener";
 import { coverPalette, getCover, OPEN_MS } from "@/lib/covers";
@@ -12,10 +13,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
 import { TiltCard } from "@/components/site/TiltCard";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
-import { longDate, makeT, word, type Lang, type T } from "@/lib/i18n";
+import { makeT, word, type Lang, type T } from "@/lib/i18n";
 import { createPlayer, type Player } from "@/lib/music";
 import type { EventFunction, Palette, PublicInvitation, Template } from "@/lib/types";
-import { allFunctions, formatTime, hasUrdu, inviteShareText, mapsUrl, whatsappShareUrl } from "@/lib/utils";
+import { allFunctions, hasUrdu, inviteShareText, whatsappShareUrl } from "@/lib/utils";
 
 export type GuestInfo = { code: string; name: string; functionIds: string[]; maxPeople: number } | null;
 
@@ -36,22 +37,6 @@ function useCountdown(date: string, time: string) {
     m: Math.floor((diff / 60000) % 60),
     s: Math.floor((diff / 1000) % 60),
   };
-}
-
-function gcalUrl(title: string, fn: EventFunction, details: string) {
-  const start = `${fn.date.replace(/-/g, "")}T${(fn.time || "19:00").replace(":", "")}00`;
-  const endDate = new Date(`${fn.date}T${fn.time || "19:00"}:00`);
-  endDate.setHours(endDate.getHours() + 3);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const end = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`;
-  const q = new URLSearchParams({
-    action: "TEMPLATE",
-    text: title,
-    dates: `${start}/${end}`,
-    details,
-    location: [fn.venue, fn.address].filter(Boolean).join(", "),
-  });
-  return `https://calendar.google.com/calendar/render?${q}`;
 }
 
 export function InviteView({
@@ -100,6 +85,9 @@ export function InviteView({
   const initials = [d.name1, d.name2].filter(Boolean).map((n) => n.trim()[0]?.toUpperCase()).join("");
   const names = [d.name1, d.name2].filter(Boolean).join(" & ");
   const cover = getCover(d.cover);
+  const heroAt = heroDuration(names);
+  const anyDress = fns.some((f) => f.dressCode);
+  const galleryTitle = d.galleryTitle || (d.name2 ? t("Pre-wedding shoot", "پری ویڈنگ شوٹ") : t("Gallery", "تصاویر"));
 
   // Count a view once per browser session (and mark a personal link as opened).
   useEffect(() => {
@@ -289,9 +277,11 @@ export function InviteView({
               </div>
             ) : null}
 
-            {names ? <NamesHero names={names} kicker={t("You are invited to celebrate", "آپ کو جشن میں مدعو کیا جاتا ہے")} p={p} /> : null}
+            {/* 1. the main text writes itself in, 2. then the date has its own reveal, 3. then the card flips in */}
+            <HeroReveal quote={d.quote} hostLine={d.hostLine} names={names} title={d.title} kicker={t("You are invited to celebrate", "آپ کو جشن میں مدعو کیا جاتا ہے")} p={p} />
+            <DateReveal date={first?.date ?? d.date} time={first?.time ?? d.time} p={p} lang={lang} t={t} delay={heroAt} />
 
-            <motion.div className="relative" initial={{ rotateY: -90, scale: 0.8 }} animate={{ rotateY: 0, scale: 1 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
+            <motion.div className="relative" initial={{ rotateY: -90, scale: 0.8, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ delay: heroAt + 1.6, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
               <Aura p={p} />
               <TiltCard max={7}>
                 <motion.div
@@ -339,19 +329,13 @@ export function InviteView({
               </Block>
             ) : null}
 
-            {/* functions */}
+            {/* functions: swipe through every event */}
             <Block p={p} delay={0.5}>
-              <div className="mb-4 text-center text-xs uppercase tracking-[0.35em]" style={{ color: p.primary }}>
+              <Heading p={p} sub={fns.length > 1 ? t("Swipe to see every function", "تمام فنکشن دیکھنے کے لیے سوائپ کریں") : undefined}>
                 {fns.length > 1 ? (guest ? t(`Your ${fns.length} functions`, `آپ کے ${fns.length} فنکشن`) : t(`The ${fns.length} functions`, `${fns.length} فنکشن`)) : t("When & where", "کب اور کہاں")}
-              </div>
-              <div className="space-y-4">
-                {fns.map((fn, i) => (
-                  <motion.div key={fn.id} initial={{ opacity: 0, x: i % 2 ? 30 : -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ delay: i * 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-                    <FunctionCard fn={fn} p={p} index={fns.length > 1 ? i + 1 : 0} calTitle={`${fn.name} — ${names}`} details={d.message} t={t} lang={lang} />
-                  </motion.div>
-                ))}
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              </Heading>
+              <EventsScroller fns={fns} p={p} lang={lang} t={t} names={names} details={d.message} />
+              <div className="mt-5 grid grid-cols-2 gap-3">
                 {d.contactPhone ? <ActionBtn p={p} href={`tel:${d.contactPhone.replace(/[^\d+]/g, "")}`}><LineIcon name="phone" /> {t("Call", "کال کریں")} {d.contactName || t("host", "میزبان")}</ActionBtn> : null}
                 <ActionBtn p={p} href={whatsappShareUrl(inviteShareText(d, typeof window !== "undefined" ? window.location.origin + window.location.pathname : ""))} solid>
                   <WhatsIcon className="h-4 w-4" /> {t("Share", "شیئر کریں")}
@@ -359,7 +343,19 @@ export function InviteView({
               </div>
             </Block>
 
-            {d.gallery.length ? <Gallery images={d.gallery} p={p} t={t} /> : null}
+            {anyDress ? (
+              <Block p={p} delay={0.5}>
+                <DressCode fns={fns} p={p} lang={lang} t={t} />
+              </Block>
+            ) : null}
+
+            {d.gallery.length ? (
+              <Block p={p} delay={0.55}>
+                <PhotoStory images={d.gallery} title={galleryTitle} names={names} p={p} t={t} />
+              </Block>
+            ) : null}
+
+            {d.showMap !== false ? <LocationBlock fns={fns} p={p} lang={lang} t={t} /> : null}
 
             {d.rsvpEnabled ? <RsvpForm slug={invitation.slug} p={p} fns={fns} guest={guest} t={t} lang={lang} /> : null}
 
@@ -379,66 +375,12 @@ export function InviteView({
   );
 }
 
-function FunctionCard({ fn, p, index, calTitle, details, t, lang }: { fn: EventFunction; p: Palette; index: number; calTitle: string; details: string; t: T; lang: Lang }) {
+/** The location card, only when some function has a venue or address. */
+function LocationBlock({ fns, p, lang, t }: { fns: EventFunction[]; p: Palette; lang: Lang; t: T }) {
+  if (!fns.some((f) => f.venue || f.address)) return null;
   return (
-    <div className="rounded-xl p-4" style={{ background: `${p.bg}88`, border: `1px solid ${p.primary}33` }}>
-      <div className="flex items-start gap-3">
-        {index ? (
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold" style={{ background: p.primary, color: p.bg }}>
-            {index}
-          </span>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <div className="font-display text-xl" style={{ color: p.primary }}>
-            {word(lang, fn.name)}
-          </div>
-          <div className="mt-1 text-sm">
-            {longDate(fn.date, lang)}
-            {fn.time ? <> • <span dir="ltr">{formatTime(fn.time)}</span></> : null}
-          </div>
-          {fn.venue ? <div className="mt-1 font-semibold">{fn.venue}</div> : null}
-          {fn.address ? <div className="text-sm opacity-75">{fn.address}</div> : null}
-          {fn.dressCode ? (
-            <div className="mt-2 inline-block rounded-full px-3 py-1 text-xs" style={{ background: `${p.primary}22`, color: p.primary }}>
-              <LineIcon name="hanger" className="me-1 inline-block h-3.5 w-3.5 align-[-2px]" /> {t("Dress code", "ڈریس کوڈ")}: {fn.dressCode}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <ActionBtn p={p} href={mapsUrl(fn)} small><LineIcon name="pin" className="h-3.5 w-3.5" /> {t("Directions", "راستہ")}</ActionBtn>
-        {fn.date ? <ActionBtn p={p} href={gcalUrl(calTitle, fn, details)} small><LineIcon name="calendar" className="h-3.5 w-3.5" /> {t("Add to calendar", "کیلنڈر میں شامل کریں")}</ActionBtn> : null}
-      </div>
-    </div>
-  );
-}
-
-function Gallery({ images, p, t }: { images: string[]; p: Palette; t: T }) {
-  const [open, setOpen] = useState<number | null>(null);
-  return (
-    <Block p={p} delay={0.55}>
-      <div className="mb-4 text-center text-xs uppercase tracking-[0.35em]" style={{ color: p.primary }}>{t("Gallery", "تصاویر")}</div>
-      <div className="grid grid-cols-3 gap-2">
-        {images.map((src, i) => (
-          <button key={i} onClick={() => setOpen(i)} className={`overflow-hidden rounded-lg ${i === 0 && images.length > 2 ? "col-span-2 row-span-2" : ""}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" className="aspect-square h-full w-full object-cover transition duration-500 hover:scale-105" />
-          </button>
-        ))}
-      </div>
-      {open !== null ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setOpen(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[open]} alt="" className="max-h-[85vh] max-w-full rounded-xl" />
-          <button className="absolute right-5 top-5 text-3xl text-white" aria-label={t("Close", "بند کریں")}>✕</button>
-          {images.length > 1 ? (
-            <>
-              <button className="absolute left-3 top-1/2 -translate-y-1/2 text-4xl text-white" onClick={(e) => { e.stopPropagation(); setOpen((open - 1 + images.length) % images.length); }}>‹</button>
-              <button className="absolute right-3 top-1/2 -translate-y-1/2 text-4xl text-white" onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % images.length); }}>›</button>
-            </>
-          ) : null}
-        </div>
-      ) : null}
+    <Block p={p} delay={0.6}>
+      <LocationCard fns={fns} p={p} lang={lang} t={t} />
     </Block>
   );
 }

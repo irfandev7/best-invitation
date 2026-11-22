@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { playOpeningSound } from "@/lib/coverSounds";
 import { InvitationCard } from "@/components/card/InvitationCard";
 import { CoverOpener } from "@/components/cover/CoverOpener";
 import { useLang } from "@/components/i18n/LangProvider";
 import { ChipScroller } from "@/components/site/ChipScroller";
-import { COVER_KINDS, COVERS, coverPalette, DEFAULT_COVER, getCover, KIND_LABEL, OPEN_MS, type CoverKind } from "@/lib/covers";
+import { COVER_KINDS, COVERS, coverPalette, DEFAULT_COVER, FX, FX_LABEL, getCover, KIND_LABEL, OPEN_MS, type Cover, type CoverKind, type Fx } from "@/lib/covers";
 import type { InvitationData, Template } from "@/lib/types";
 
 const PAGE = 24;
@@ -34,8 +34,11 @@ export function CoverPicker({
   const current = getCover(value || DEFAULT_COVER);
   const initials = [data.name1, data.name2].filter(Boolean).map((n) => n.trim()[0]?.toUpperCase()).join("");
   const names = [data.name1, data.name2].filter(Boolean).join(" & ");
-  const list = useMemo(() => COVERS.filter((c) => kind === "all" || c.kind === kind), [kind]);
+  const [effect, setEffect] = useState<Fx | "all">("all");
+  const list = useMemo(() => COVERS.filter((c) => (kind === "all" || c.kind === kind) && (effect === "all" || c.fx === effect)), [kind, effect]);
   const kindName = (k: CoverKind) => KIND_LABEL[k][lang === "ur" ? 1 : 0];
+  const fxName = (f: Fx) => FX_LABEL[f][lang === "ur" ? 1 : 0];
+  const effects = FX.filter((f) => f !== "none" && COVERS.some((c) => c.fx === f));
 
   return (
     <div className="space-y-5">
@@ -63,10 +66,26 @@ export function CoverPicker({
 
       <p className="text-xs text-white/50">
         {t(
-          `${COVERS.length} covers with ${COVER_KINDS.length} opening animations. Guests see the cover first and tap to open it.`,
-          `${COVERS.length} کور، ${COVER_KINDS.length} کھلنے کے انداز۔ مہمان پہلے کور دیکھیں گے اور ٹیپ کر کے کھولیں گے۔`,
+          `${COVERS.length} animated covers with ${COVER_KINDS.length} opening animations and ${effects.length} live effects. Hover a cover to watch it open; guests see the cover first and tap to open it.`,
+          `${COVERS.length} متحرک کور، ${COVER_KINDS.length} کھلنے کے انداز اور ${effects.length} لائیو ایفیکٹس۔ کور پر ماؤس لائیں اور کھلتا دیکھیں۔`,
         )}
       </p>
+
+      <ChipScroller>
+        {(["all", ...effects] as const).map((f) => (
+          <button
+            key={f}
+            data-active={effect === f}
+            onClick={() => {
+              setEffect(f);
+              setShown(PAGE);
+            }}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs ${effect === f ? "bg-gold font-semibold text-ink" : "bg-white/5 text-white/70 hover:text-white"}`}
+          >
+            {f === "all" ? `✨ ${t("All effects", "سب ایفیکٹس")}` : fxName(f)}
+          </button>
+        ))}
+      </ChipScroller>
 
       <ChipScroller>
         {(["all", ...COVER_KINDS] as const).map((k) => (
@@ -84,22 +103,19 @@ export function CoverPicker({
         ))}
       </ChipScroller>
 
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+      <div className={`grid grid-cols-3 gap-3 sm:grid-cols-4 ${preview ? "cvfx-paused" : ""}`}>
         {list.slice(0, shown).map((c) => {
           const on = c.id === current.id;
           return (
             <div key={c.id} className={`group rounded-xl p-1.5 ring-2 transition ${on ? "bg-gold/10 ring-gold" : "ring-transparent hover:ring-white/25"}`}>
               <button onClick={() => onChange(c.id)} className="block w-full" aria-label={c.name}>
-                <div className="flex aspect-[5/7] items-center">
-                  <div className="w-full">
-                    <CoverOpener cover={c} p={coverPalette(c, template.palette)} initials={initials} names={names} opening={false} thumb card={<div className="h-full w-full" style={{ background: template.palette.bg }} />} />
-                  </div>
-                </div>
+                <LiveThumb cover={c} template={template} initials={initials} names={names} />
               </button>
               <div className="mt-1.5 flex items-start justify-between gap-1">
                 <div className="min-w-0">
                   <div className="truncate text-[11px] text-white">{c.name}</div>
                   <div className="truncate text-[10px] text-white/45">{kindName(c.kind)}</div>
+                  {c.fx !== "none" ? <div className="truncate text-[10px] text-gold/80">✨ {fxName(c.fx)}</div> : null}
                 </div>
                 <button onClick={() => setPreview(c.id)} className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/80 hover:bg-gold hover:text-ink" title={t("Preview opening", "کھلنا دیکھیں")}>
                   ▶
@@ -131,6 +147,48 @@ export function CoverPicker({
           onClose={() => setPreview(null)}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** A picker thumbnail with its live effect looping; hovering plays the opening on repeat, like a video preview. */
+function LiveThumb({ cover, template, initials, names }: { cover: Cover; template: Template; initials: string; names: string }) {
+  const [playing, setPlaying] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // While hovered: open, hold, close, repeat.
+  useEffect(() => {
+    if (!playing) return;
+    let open = true;
+    const tick = () => {
+      setOpening(open);
+      timer.current = setTimeout(() => {
+        open = !open;
+        tick();
+      }, open ? OPEN_MS[cover.kind] + 700 : 900);
+    };
+    tick();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      setOpening(false);
+    };
+  }, [playing, cover.kind]);
+
+  return (
+    <div className="relative flex aspect-[5/7] items-center" onMouseEnter={() => setPlaying(true)} onMouseLeave={() => setPlaying(false)}>
+      <div className="w-full">
+        <CoverOpener
+          cover={cover}
+          p={coverPalette(cover, template.palette)}
+          initials={initials}
+          names={names}
+          opening={opening}
+          thumb
+          card={<div className="h-full w-full" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${template.palette.bg2}, ${template.palette.bg} 75%)` }} />}
+        />
+      </div>
+      {!playing ? <span className="pointer-events-none absolute bottom-1 right-1 z-[50] rounded-full bg-black/50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white/90 backdrop-blur-sm">▶ LIVE</span> : null}
     </div>
   );
 }
