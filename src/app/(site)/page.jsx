@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { CategoryIcon, FeatureIcon } from "@/components/site/CategoryIcon";
-import { HeroCanvas } from "@/components/three/HeroCanvas";
+import { FeatureIcon } from "@/components/site/CategoryIcon";
+import { HeroVideo } from "@/components/site/HeroVideo";
+import { EventDirectory, eventOverview } from "@/components/site/EventDirectory";
+import { FeaturedEvents } from "@/components/site/FeaturedEvents";
 import { Reveal } from "@/components/site/Reveal";
 import { FaqList } from "@/components/site/FaqList";
 import { ReviewsSection, reviewStats } from "@/components/site/ReviewsSection";
 import { ShowcaseCard } from "@/components/site/ShowcaseCard";
 import { TemplateTile } from "@/components/site/TemplateTile";
 import { getCategories, getContact, getFaqs, getReviews, getSettings, getShowcase, getTemplates } from "@/lib/db";
-import { catName, catTagline } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { JsonLd } from "@/components/site/JsonLd";
-import { faqLd, organizationLd, pageMeta, SITE_NAME, SITE_TAGLINE, websiteLd } from "@/lib/seo";
+import { organizationLd, pageMeta, SITE_NAME, SITE_TAGLINE, websiteLd } from "@/lib/seo";
 
 export const metadata = pageMeta({ title: `${SITE_NAME} — ${SITE_TAGLINE}`, absoluteTitle: true, path: "/" });
 
@@ -26,21 +27,20 @@ export default async function HomePage() {
     getT(),
   ]);
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
+  const events = eventOverview(categories, templates);
   const featured = templates
     .filter((t) => t.featured && t.categoryIds.some((id) => catById[id]))
     .slice(0, 8);
 
   return (
     <>
-      <JsonLd data={[organizationLd(contact), websiteLd(), ...(faqs.length ? [faqLd(faqs)] : [])]} />
+      {/* FAQ structured data lives on /contact only (Google wants one marked-up copy). */}
+      <JsonLd data={[organizationLd(contact), websiteLd()]} />
       {/* HERO */}
       <section className="relative h-[100svh] min-h-[640px] overflow-hidden">
-        <div className="absolute inset-0 bg-aurora" />
-        <div className="absolute inset-0 grid-lines" />
-        <div className="absolute inset-x-0 bottom-[38%] top-14 lg:bottom-0 lg:start-[38%] lg:top-0">
-          <HeroCanvas />
-        </div>
-        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-ink via-ink/40 to-transparent lg:block lg:w-1/2 rtl:bg-gradient-to-l" />
+        {/* Background video: the site's own cards floating, drawn in code (scripts/hero-video). */}
+        <HeroVideo key={lang} rtl={lang === "ur"} className="absolute inset-0 h-full w-full object-cover object-[72%_35%] lg:object-center rtl:object-[28%_35%] rtl:lg:object-center" />
+        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-ink via-ink/60 to-transparent lg:block lg:w-3/5 rtl:bg-gradient-to-l" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-ink via-ink/90 to-transparent lg:h-48 lg:via-transparent" />
         <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-5 pb-14 lg:justify-center lg:pb-0">
           <div className="pointer-events-auto max-w-2xl lg:max-w-[46%]">
@@ -75,28 +75,16 @@ export default async function HomePage() {
         <Reveal>
           <SectionTitle kicker={t("Every occasion", "ہر موقع کے لیے")} title={t("Choose your event", "اپنی تقریب منتخب کریں")} sub={t("From Nikah to birthdays — beautifully designed cards for every celebration.", "نکاح سے سالگرہ تک — ہر خوشی کے لیے خوبصورت کارڈ۔")} />
         </Reveal>
-        <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {categories.map((c, i) => (
-            <Reveal key={c.id} delay={(i % 5) * 0.06}>
-              <Link
-                href={`/categories/${c.slug}`}
-                className="group glass relative block overflow-hidden rounded-2xl p-5 transition duration-300 hover:-translate-y-1.5 hover:border-gold/40"
-              >
-                <div
-                  className="absolute -end-8 -top-8 h-28 w-28 rounded-full opacity-30 blur-2xl transition group-hover:opacity-60"
-                  style={{ background: c.color }}
-                />
-                <div
-                  className="grid h-14 w-14 place-items-center rounded-xl text-4xl ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
-                  style={{ background: `linear-gradient(135deg, ${c.color}55, ${c.color}15)` }}
-                >
-                  <CategoryIcon id={c.id} emoji={c.icon} color={c.color} className="h-9 w-9" />
-                </div>
-                <div className="mt-4 font-semibold text-white">{catName(lang, c)}</div>
-                <div className="mt-1 text-xs text-white/50">{catTagline(lang, c)}</div>
-              </Link>
-            </Reveal>
-          ))}
+        <Reveal className="mt-12">
+          <FeaturedEvents items={events.featured} />
+        </Reveal>
+        <Reveal className="mt-14">
+          <EventDirectory categories={categories} counts={events.counts} lang={lang} t={t} />
+        </Reveal>
+        <div className="mt-10 text-center">
+          <Link href="/categories" className="btn-ghost inline-block rounded-full px-6 py-2.5 text-sm text-white">
+            {t("See all events →", "تمام تقریبات دیکھیں ←")}
+          </Link>
         </div>
       </section>
 
@@ -122,24 +110,34 @@ export default async function HomePage() {
       {/* HOW */}
       <section id="how" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-20">
         <Reveal>
-          <SectionTitle kicker={t("Simple as 1-2-3", "بس تین قدم")} title={t("How it works", "یہ کیسے کام کرتا ہے")} />
+          <SectionTitle kicker={t("Ready in 2 minutes", "دو منٹ میں تیار")} title={t("How it works", "یہ کیسے کام کرتا ہے")} />
         </Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-4">
+        <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-8">
+          {/* The thread joining the steps: across on desktop, down the side on mobile. */}
+          <span aria-hidden="true" className="absolute start-7 top-2 bottom-2 w-px bg-gradient-to-b from-gold/40 via-gold/25 to-transparent md:start-[12.5%] md:end-[12.5%] md:top-7 md:bottom-auto md:h-px md:w-auto md:bg-gradient-to-r rtl:md:bg-gradient-to-l" />
           {[
-            ["🎉", t("Select event", "تقریب منتخب کریں"), t("Wedding, Mehndi, Birthday, Aqiqah and many more.", "شادی، مہندی، سالگرہ، عقیقہ اور بہت کچھ۔")],
-            ["🎴", t("Pick a card", "کارڈ چنیں"), t("Choose from dozens of premium 3D-animated designs.", "درجنوں خوبصورت 3D ڈیزائنوں میں سے انتخاب کریں۔")],
-            ["✍️", t("Fill details", "تفصیلات لکھیں"), t("Names, date, venue, map — see a live preview as you type.", "نام، تاریخ، جگہ، نقشہ — لکھتے ہی کارڈ پر نظر آئے گا۔")],
-            ["📲", t("Send on WhatsApp", "واٹس ایپ پر بھیجیں"), t("Share one link. Edit anytime — guests see changes live.", "ایک لنک بھیجیں۔ جب چاہیں تبدیلی کریں — مہمان فوراً دیکھیں گے۔")],
-          ].map(([icon, t, d], i) => (
-            <Reveal key={t} delay={i * 0.1}>
-              <div className="glass relative h-full rounded-2xl p-6">
-                <div className="absolute end-5 top-4 font-display text-5xl text-white/5">0{i + 1}</div>
-                <div className="text-3xl">{icon}</div>
-                <div className="mt-4 text-lg font-semibold text-white">{t}</div>
-                <p className="mt-2 text-sm text-white/55">{d}</p>
+            [t("Select your event", "تقریب منتخب کریں"), t("Wedding, Nikah, Mehndi, Birthday, Aqiqah and many more.", "شادی، نکاح، مہندی، سالگرہ، عقیقہ اور بہت کچھ۔")],
+            [t("Pick a card", "کارڈ چنیں"), t(`Choose from ${templates.length}+ designs made for Pakistani celebrations.`, `پاکستانی تقریبات کے لیے بنے ${templates.length}+ ڈیزائنوں میں سے انتخاب کریں۔`)],
+            [t("Add your details", "تفصیلات لکھیں"), t("Names, dates, venues and map — the card updates as you type.", "نام، تاریخیں، جگہ اور نقشہ — لکھتے ہی کارڈ پر نظر آئے گا۔")],
+            [t("Send on WhatsApp", "واٹس ایپ پر بھیجیں"), t("Share one link. Edit anytime — guests always see the latest card.", "ایک لنک بھیجیں۔ جب چاہیں تبدیلی کریں — مہمان ہمیشہ تازہ کارڈ دیکھیں گے۔")],
+          ].map(([title, text], i) => (
+            <li key={title} className="relative flex gap-5 md:flex-col md:items-center md:gap-0 md:text-center">
+              <Reveal delay={i * 0.1} className="shrink-0">
+                <span className="relative z-10 grid h-14 w-14 place-items-center rounded-full border border-gold/40 bg-ink font-display text-2xl text-gold shadow-[0_0_0_6px_var(--color-ink)]">
+                  {i + 1}
+                </span>
+              </Reveal>
+              <div className="pt-2 md:mt-6 md:pt-0">
+                <div className="font-display text-xl text-white">{title}</div>
+                <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/55 md:mx-auto">{text}</p>
               </div>
-            </Reveal>
+            </li>
           ))}
+        </ol>
+        <div className="mt-12 text-center">
+          <Link href="/categories" className="btn-gold inline-block rounded-full px-7 py-3.5">
+            {t("Start with your event →", "اپنی تقریب سے شروع کریں ←")}
+          </Link>
         </div>
       </section>
 
@@ -186,11 +184,12 @@ export default async function HomePage() {
       </section>
 
       {/* FEATURES GRID */}
-      <section className="relative mx-auto max-w-7xl px-5 py-16">
+      <section id="features" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-16">
         <Reveal>
           <SectionTitle kicker={t("All in one place", "سب کچھ ایک جگہ")} title={t("Everything a desi invitation needs", "دیسی دعوت نامے کی ہر ضرورت")} />
         </Reveal>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* One panel split by hairlines (the 1px gaps show the border colour) instead of separate boxes. */}
+        <div className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["functions", t("Every function, one link", "ہر فنکشن، ایک لنک"), t("Each function gets its own date, venue, dress code and directions.", "ہر فنکشن کی اپنی تاریخ، جگہ، ڈریس کوڈ اور راستہ۔")],
             ["guests", t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Each family sees their name and only the functions they're invited to.", "ہر خاندان کو اپنا نام اور صرف اپنے فنکشن نظر آئیں گے۔")],
@@ -200,21 +199,24 @@ export default async function HomePage() {
             ["qr", t("QR code", "کیو آر کوڈ"), t("Print the QR on physical cards so guests can scan and RSVP.", "چھپے ہوئے کارڈ پر QR لگائیں تاکہ مہمان اسکین کر کے جواب دیں۔")],
             ["privacy", t("Private by default", "مکمل پرائیویسی"), t("Hidden from Google, optional password or personal-links-only mode.", "گوگل سے پوشیدہ، پاس ورڈ یا صرف ذاتی لنک کا آپشن۔")],
             ["languages", t("Urdu, English & Roman Urdu", "اردو، انگریزی اور رومن اردو"), t("Ready-made card wording in all three, written the way families speak.", "تینوں زبانوں میں تیار عبارت، جیسے خاندان بولتے ہیں۔")],
-          ].map(([i, t, d], k) => (
-            <Reveal key={t} delay={(k % 4) * 0.07}>
-              <div className="glass group h-full rounded-2xl p-6 transition hover:-translate-y-1 hover:border-gold/30">
-                <div className="grid h-14 w-14 place-items-center rounded-xl bg-gradient-to-br from-gold/25 to-gold/5 ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6">
-                  <FeatureIcon name={i} className="h-9 w-9" />
-                </div>
-                <div className="mt-4 font-semibold text-white">{t}</div>
-                <p className="mt-2 text-sm text-white/55">{d}</p>
+          ].map(([i, t, d]) => (
+            <div key={t} className="group flex gap-4 bg-ink p-5 transition-colors duration-300 hover:bg-ink-2 sm:block sm:p-7">
+              <FeatureIcon name={i} className="h-9 w-9 shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 sm:h-10 sm:w-10" />
+              <div>
+                <div className="font-semibold text-white sm:mt-5">{t}</div>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/55 sm:mt-2">{d}</p>
               </div>
-            </Reveal>
+            </div>
           ))}
         </div>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Link href="/wording" className="btn-ghost rounded-full px-6 py-3 text-sm text-white">✍️ {t("Browse card wording", "کارڈ کی عبارت دیکھیں")}</Link>
-          <Link href="/greetings" className="btn-ghost rounded-full px-6 py-3 text-sm text-white">🎁 {t("Free greeting cards", "مفت مبارکباد کارڈ")}</Link>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
+          <Link href="/wording" className="group text-gold">
+            {t("Browse card wording", "کارڈ کی عبارت دیکھیں")} <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
+          </Link>
+          <span className="hidden h-4 w-px bg-white/15 sm:block" />
+          <Link href="/greetings" className="group text-gold">
+            {t("Free greeting cards", "مفت مبارکباد کارڈ")} <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
+          </Link>
         </div>
       </section>
 
