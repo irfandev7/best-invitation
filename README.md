@@ -1,11 +1,13 @@
-# Best Invitation
+# Dastak
 
-3D digital invitation website built with Next.js 15, React Three Fiber, Tailwind CSS 4 and Framer Motion.
+Dastak (دستک) — *Create • Invite • Celebrate*.
+
+Digital invitation website built with Next.js 15, MySQL, Tailwind CSS 4 and Framer Motion.
 
 ## Features
 
 **Customers**
-- 3D animated homepage (floating invitation cards, gold rings, sparkles, mouse parallax)
+- Homepage hero video of the site's own cards floating, with falling olive leaves (drawn in code — see "Hero video")
 - 14 event categories (Wedding, Nikah, Mehndi, Barat, Walima, Engagement, Birthday, Baby Shower, Aqiqah, Anniversary, Eid & Iftar, Corporate, Graduation, Housewarming)
 - 40 ready-made templates in 8 layout styles (royal, floral, Mughal arch, minimal, celestial, playful, modern, botanical), all with 3D tilt
 - Flow: pick event → pick card → fill details with live preview → get link → **Send on WhatsApp**
@@ -25,27 +27,57 @@
 
 ## Run locally
 
-```bash
-npm install
-npm run dev        # http://localhost:3100
-```
+1. Start MySQL (or MariaDB) — e.g. XAMPP → MySQL **Start** — and create an empty database:
 
-Admin login is configured in `.env.local`:
+   ```sql
+   CREATE DATABASE best_invitation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-```
-ADMIN_EMAIL=admin@bestinvitation.com
-ADMIN_PASSWORD=admin123
-ADMIN_SECRET=change-this-to-a-long-random-string
-NEXT_PUBLIC_SITE_URL=http://localhost:3100
-```
+2. Copy `.env.example` to `.env.local` and set at least `DATABASE_URL`
+   (`mysql://USER:PASSWORD@HOST:3306/best_invitation`; XAMPP's default is `mysql://root:@localhost:3306/best_invitation`).
 
-**Change these before going live**, and set `NEXT_PUBLIC_SITE_URL` to your real domain (it is used in share links).
+3. Run:
 
-## Data storage
+   ```bash
+   npm install
+   npm run dev        # http://localhost:3100 — while changing code (Turbopack, pages compile on first visit)
+   npm run preview    # http://localhost:3100 — fast production build, to use / check the site
+   ```
 
-Data is stored in `data/db.json` (created and seeded automatically on first run). This works on any VPS / Node host
-(`npm run build && npm start`). For serverless hosting such as Vercel, replace the functions in `src/lib/db.js` with a
-real database (MongoDB, Postgres, etc.) — the rest of the app only talks to that file.
+   `npm run preview` builds first (about a minute); stop `npm run dev` before running it.
+
+Without `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.local`, `npm run dev` accepts the demo login
+`admin@bestinvitation.com` / `admin123`. **In production (including `npm run preview`)
+`ADMIN_EMAIL`, a strong `ADMIN_PASSWORD` and `ADMIN_SECRET` (16+ random characters) are required** — without them admin
+and customer logins are refused. Set `NEXT_PUBLIC_SITE_URL` to your real domain (it is used in share links).
+
+## Database (MySQL / MariaDB)
+
+All data lives in MySQL 5.7+ / 8.x or MariaDB 10.3+. On first start the app creates its tables by itself
+(`src/lib/schema.js`) and fills them:
+
+- if an old `data/db.json` (and `data/analytics.json`) exists, everything in it is **imported** — invitations, guests,
+  RSVPs, wishes, customers, requests, reviews, messages, FAQs, settings and visitor analytics;
+- otherwise the built-in catalogue (categories + templates) is added.
+
+The JSON files are left untouched and are not used afterwards. New catalogue versions (`SEED_VERSION` in
+`src/lib/seed.js`) add their templates on the next start.
+
+| Table | Holds |
+| --- | --- |
+| `invitations` | one row per invitation (card details in the `data` JSON column) |
+| `invitation_guests`, `invitation_rsvps`, `invitation_wishes` | guest list, replies and duas of each invitation |
+| `customers`, `requests` | accounts and their change / custom-design requests |
+| `templates`, `template_categories`, `categories` | the catalogue |
+| `reviews`, `messages`, `faqs`, `settings` | website content and the contact inbox |
+| `visitors`, `page_views` | visitor analytics (page views older than 120 days are removed) |
+
+Code: `src/lib/sql.js` (connection pool), `src/lib/schema.js` (tables), `src/lib/dbSetup.js` (first-run setup / import),
+`src/lib/db.js` (every query the app makes). Card artwork is stored in the database, so set
+`max_allowed_packet=64M` in the MySQL config (XAMPP: `mysql/bin/my.ini`, under `[mysqld]`); the server log warns when
+it is lower.
+
+Back up with `mysqldump best_invitation > backup.sql` (or phpMyAdmin → Export).
 
 ## Project structure
 
@@ -55,8 +87,11 @@ src/app/i/[slug]/      guest invitation page + WhatsApp preview image
 src/app/admin/         super admin login + panel
 src/app/api/           API routes (invitations, RSVP, admin CRUD)
 src/components/card/   invitation card renderer + decorative SVG styles
-src/components/three/  3D hero scene
-src/lib/seed.js        default categories, palettes and the 40 templates
+scripts/hero-video/     the home page hero video (scene + renderer)
+src/lib/db.js          all database queries (MySQL, see "Database")
+src/lib/seed.js        default categories, palettes and templates
+src/lib/legal.js       Terms & Conditions and Privacy Policy text (/terms, /privacy)
+public/logo/           Dastak logo (dastak-logo.png original; nav/full versions; icons in src/app/icon.png, apple-icon.png)
 ```
 
 ## Customer accounts
@@ -69,7 +104,7 @@ logging in can be added to the account with one click. Admin sees everyone under
 ### Google login setup (one time)
 
 1. Open <https://console.cloud.google.com/> and create (or pick) a project.
-2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name (Best Invitation), support email,
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name (Dastak), support email,
    and add your domain. Publish the app when you go live.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → *Web application*.
 4. Under **Authorized redirect URIs** add (one per environment):
@@ -86,9 +121,22 @@ logging in can be added to the account with one click. Admin sees everyone under
 
 ## SEO
 
-- Set `NEXT_PUBLIC_SITE_URL` in `.env.local` to the live domain (e.g. `https://bestinvitation.pk`). Canonical URLs, the sitemap, `robots.txt` and share images all use it.
+- Set `NEXT_PUBLIC_SITE_URL` in `.env.local` to the live domain (e.g. `https://dastak.pk`). Canonical URLs, the sitemap, `robots.txt` and share images all use it.
 - Optional Search Console / Bing ownership codes: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
-- Generated automatically: `/sitemap.xml` (public pages + every event with templates, refreshed hourly), `/robots.txt`, `/manifest.webmanifest`, `/icon`, `/apple-icon` and `/opengraph-image` (default WhatsApp/Facebook preview).
+- Generated automatically: `/sitemap.xml` (public pages + every event with templates, refreshed hourly), `/robots.txt`, `/manifest.webmanifest` and `/opengraph-image` (default WhatsApp/Facebook preview). The favicon and home-screen icon are `src/app/icon.png` and `src/app/apple-icon.png`, cut from the logo.
 - Structured data (`src/lib/seo.js`): Organization + WebSite on the home page, FAQPage on home and Contact (from Admin → FAQs), ContactPage, and breadcrumbs on event pages.
 - Never indexed: admin, account, login/register, the card editor, edit links, My Invitations and personal invitation pages (`/i/…`).
 - After going live, submit `https://<your-domain>/sitemap.xml` in Google Search Console.
+
+## Hero video
+
+The home page background video (`public/hero/hero.mp4` / `.webm`, plus `hero-rtl.*` with the cards on the left for
+Urdu) is made entirely in code — no AI tools. `scripts/hero-video/scene.html` draws the scene with HTML/CSS/SVG: the
+site's own card designs (`scripts/hero-video/cards/*.jpg`), falling olive leaves, rising light and sparkles, all moving
+in a seamless 10-second loop. To change it, edit the scene, check stills, then render (needs Chrome and ffmpeg):
+
+```bash
+node scripts/hero-video/render.mjs --preview   # 4 still frames in scripts/hero-video/preview/
+node scripts/hero-video/render.mjs             # public/hero/hero.mp4, hero.webm, hero-poster.jpg
+node scripts/hero-video/render.mjs --rtl       # Urdu version: public/hero/hero-rtl.*
+```
