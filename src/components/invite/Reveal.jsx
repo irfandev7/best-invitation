@@ -481,11 +481,14 @@ export function DressCode({ fns, p, lang, t }) {
 /* ------------------------------------------------------------------ 5. photo story (pre-wedding shoot) */
 
 export function PhotoStory({ images, title, names, p, t }) {
-  const [i, setI] = useState(0);
+  const [index, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [zoom, setZoom] = useState(null);
+  const [zoomAt, setZoom] = useState(null);
   const strip = useRef(null);
   const n = images.length;
+  // The host can remove photos while a guest has the page open (live refresh): stay in range.
+  const i = Math.min(index, Math.max(0, n - 1));
+  const zoom = zoomAt !== null && zoomAt < n ? zoomAt : null;
 
   useEffect(() => {
     if (paused || n < 2 || zoom !== null) return;

@@ -18,14 +18,20 @@ export function PasswordGate({ slug, p, names, lang = "en" }) {
     e.preventDefault();
     setBusy(true);
     setErr("");
-    const res = await fetch(`/api/invitations/${slug}/unlock`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
-    setBusy(false);
-    if (res.ok) router.refresh();
-    else setErr(t("That password isn't right. Please check with the family.", "پاس ورڈ درست نہیں۔ براہ کرم خاندان سے معلوم کریں۔"));
+    try {
+      const res = await fetch(`/api/invitations/${slug}/unlock`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      if (res.ok) router.refresh();
+      else if (res.status === 429) setErr(t("Too many tries. Please wait a few minutes.", "بہت زیادہ کوششیں۔ چند منٹ انتظار کریں۔"));
+      else setErr(t("That password isn't right. Please check with the family.", "پاس ورڈ درست نہیں۔ براہ کرم خاندان سے معلوم کریں۔"));
+    } catch {
+      setErr(t("No connection. Please try again.", "انٹرنیٹ دستیاب نہیں۔ دوبارہ کوشش کریں۔"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} className="grid min-h-screen place-items-center px-5" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${p.bg2}, ${p.bg} 70%)`, color: p.text }}>
+    <div lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} className="native-colors grid min-h-screen place-items-center px-5" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${p.bg2}, ${p.bg} 70%)`, color: p.text }}>
       <form onSubmit={submit} className="w-full max-w-sm rounded-3xl p-8 text-center" style={{ background: `${p.bg2}88`, border: `1px solid ${p.primary}44` }}>
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}88`, boxShadow: `0 0 24px ${p.primary}55`, color: p.primary }}>
           <LineIcon name="lock" className="h-8 w-8" />
@@ -43,6 +49,7 @@ export function PasswordGate({ slug, p, names, lang = "en" }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
+            aria-label={t("Invitation password", "دعوت نامے کا پاس ورڈ")}
             className="w-full rounded-xl px-11 py-3 text-center outline-none"
             style={{ background: `${p.bg}aa`, border: `1px solid ${p.primary}55`, color: p.text }}
           />

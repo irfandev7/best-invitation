@@ -153,7 +153,7 @@ export function InviteView({
   );
 
   return (
-    <div lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} className="relative min-h-screen overflow-hidden" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${p.bg2}, ${p.bg} 70%)`, color: p.text }}>
+    <div lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} className="native-colors relative min-h-screen overflow-hidden" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${p.bg2}, ${p.bg} 70%)`, color: p.text }}>
       {/* floating petals / sparkles */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         {particles.map((pt, i) => (
@@ -348,12 +348,12 @@ export function InviteView({
 
             {d.rsvpEnabled ? <RsvpForm slug={invitation.slug} p={p} fns={fns} guest={guest} t={t} lang={lang} /> : null}
 
-            {d.wishesEnabled ? <Wishes slug={invitation.slug} p={p} wishes={invitation.wishes} guestName={guest?.name} t={t} /> : null}
+            {d.wishesEnabled ? <Wishes slug={invitation.slug} p={p} wishes={invitation.wishes} guestName={guest?.name} guestCode={guest?.code} t={t} /> : null}
 
             <div className="mt-10 text-center text-xs opacity-60">
               {t("Made with ♥ on", "♥ سے تیار کردہ")}{" "}
               <a href="/" className="underline" style={{ color: p.primary }}>
-                Best Invitation
+                Dastak
               </a>{" "}
               — {t("create yours", "اپنا بنائیں")}
             </div>
@@ -429,16 +429,21 @@ function RsvpForm({ slug, p, fns, guest, t, lang }) {
     e.preventDefault();
     setState("sending");
     const perFunction = Object.fromEntries(fns.map((f) => [f.id, decline ? 0 : counts[f.id] ?? 0]));
-    const res = await fetch(`/api/invitations/${slug}/rsvp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: guest?.name ?? name, perFunction, message, guestCode: guest?.code }),
-    });
-    if (res.ok) {
-      localStorage.setItem(storeKey, "1");
-      setState("done");
-    } else {
-      setErr((await res.json()).error || t("Something went wrong", "کچھ غلط ہو گیا"));
+    try {
+      const res = await fetch(`/api/invitations/${slug}/rsvp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: guest?.name ?? name, perFunction, message, guestCode: guest?.code }),
+      });
+      if (res.ok) {
+        localStorage.setItem(storeKey, "1");
+        setState("done");
+      } else {
+        setErr((await res.json().catch(() => ({}))).error || t("Something went wrong", "کچھ غلط ہو گیا"));
+        setState("error");
+      }
+    } catch {
+      setErr(t("No connection. Please try again.", "انٹرنیٹ دستیاب نہیں۔ دوبارہ کوشش کریں۔"));
       setState("error");
     }
   }
@@ -496,17 +501,29 @@ function RsvpForm({ slug, p, fns, guest, t, lang }) {
   );
 }
 
-function Wishes({ slug, p, wishes, guestName, t }) {
+function Wishes({ slug, p, wishes, guestName, guestCode, t }) {
   const [name, setName] = useState(guestName ?? "");
   const [text, setText] = useState("");
   const [state, setState] = useState("idle");
+  const [err, setErr] = useState("");
 
   async function send(e) {
     e.preventDefault();
     setState("sending");
-    const res = await fetch(`/api/invitations/${slug}/wishes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, text }) });
-    setState(res.ok ? "done" : "idle");
-    if (res.ok) setText("");
+    setErr("");
+    try {
+      const res = await fetch(`/api/invitations/${slug}/wishes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, text, guestCode }) });
+      if (res.ok) {
+        setText("");
+        setState("done");
+      } else {
+        setErr((await res.json().catch(() => ({}))).error || t("Something went wrong", "کچھ غلط ہو گیا"));
+        setState("idle");
+      }
+    } catch {
+      setErr(t("No connection. Please try again.", "انٹرنیٹ دستیاب نہیں۔ دوبارہ کوشش کریں۔"));
+      setState("idle");
+    }
   }
   const inputStyle = { background: `${p.bg}aa`, border: `1px solid ${p.primary}44`, color: p.text };
 
@@ -531,6 +548,7 @@ function Wishes({ slug, p, wishes, guestName, t }) {
         <form onSubmit={send} className="space-y-3">
           <input required placeholder={t("Your name", "آپ کا نام")} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl px-4 py-3 outline-none" style={inputStyle} />
           <textarea required dir="auto" placeholder={t("Write a dua or wish…", "دعا یا نیک تمنا لکھیں…")} value={text} onChange={(e) => setText(e.target.value)} className="min-h-20 w-full rounded-xl px-4 py-3 outline-none" style={inputStyle} />
+          {err ? <p className="text-sm text-red-400">{err}</p> : null}
           <button disabled={state === "sending"} className="w-full rounded-xl py-3 font-semibold disabled:opacity-60" style={{ background: p.primary, color: p.bg }}>
             {state === "sending" ? t("Sending…", "بھیجا جا رہا ہے…") : t("Send dua", "دعا بھیجیں")}
           </button>
