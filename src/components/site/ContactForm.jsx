@@ -58,25 +58,25 @@ export function ContactForm() {
       <div className="font-display text-2xl text-white">{t("Send us a message", "ہمیں پیغام بھیجیں")}</div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">{t("Your name *", "آپ کا نام *")}</label>
-          <input className="input" required maxLength={80} value={f.name} onChange={set("name")} />
+          <label htmlFor="contact-field-1" className="label">{t("Your name *", "آپ کا نام *")}</label>
+          <input id="contact-field-1" className="input" required maxLength={80} value={f.name} onChange={set("name")} />
         </div>
         <div>
-          <label className="label">{t("Subject", "موضوع")}</label>
-          <input className="input" maxLength={120} placeholder={t("e.g. Custom wedding card", "مثلاً اپنی پسند کا شادی کارڈ")} value={f.subject} onChange={set("subject")} />
+          <label htmlFor="contact-field-2" className="label">{t("Subject", "موضوع")}</label>
+          <input id="contact-field-2" className="input" maxLength={120} placeholder={t("e.g. Custom wedding card", "مثلاً اپنی پسند کا شادی کارڈ")} value={f.subject} onChange={set("subject")} />
         </div>
         <div>
-          <label className="label">{t("Email", "ای میل")}</label>
-          <input className="input" type="email" maxLength={120} value={f.email} onChange={set("email")} />
+          <label htmlFor="contact-field-3" className="label">{t("Email", "ای میل")}</label>
+          <input id="contact-field-3" className="input" type="email" maxLength={120} value={f.email} onChange={set("email")} />
         </div>
         <div>
-          <label className="label">{t("Phone / WhatsApp", "فون / واٹس ایپ")}</label>
-          <input className="input" type="tel" maxLength={30} placeholder="03xx xxxxxxx" value={f.phone} onChange={set("phone")} />
+          <label htmlFor="contact-field-4" className="label">{t("Phone / WhatsApp", "فون / واٹس ایپ")}</label>
+          <input id="contact-field-4" className="input" type="tel" maxLength={30} placeholder="03xx xxxxxxx" value={f.phone} onChange={set("phone")} />
         </div>
       </div>
       <div>
-        <label className="label">{t("Message *", "پیغام *")}</label>
-        <textarea dir="auto" className="input" required minLength={5} maxLength={2000} rows={5} value={f.message} onChange={set("message")} />
+        <label htmlFor="contact-field-5" className="label">{t("Message *", "پیغام *")}</label>
+        <textarea id="contact-field-5" dir="auto" className="input" required minLength={5} maxLength={2000} rows={5} value={f.message} onChange={set("message")} />
       </div>
       <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set("website")} />
       {err ? <p className="text-sm text-red-300">{err}</p> : null}

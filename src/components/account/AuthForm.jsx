@@ -27,7 +27,7 @@ export function GoogleButton({ next, configured }) {
       <a
         href={`/api/auth/google?next=${encodeURIComponent(next)}`}
         aria-disabled={!configured}
-        className={`flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 font-medium text-gray-800 transition hover:bg-gray-100 ${configured ? "" : "pointer-events-none opacity-50"}`}
+        className={`flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-snow px-4 py-3 font-medium text-gray-800 transition hover:bg-gray-100 ${configured ? "" : "pointer-events-none opacity-50"}`}
       >
         <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -46,7 +46,9 @@ export function AuthForm({ mode, googleConfigured }) {
   const t = useT();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/account";
+  // Only same-site paths: "//evil.com" or "https://…" would send the user to another website after login.
+  const asked = params.get("next") ?? "";
+  const next = /^\/(?![/\\])/.test(asked) ? asked : "/account";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -110,23 +112,23 @@ export function AuthForm({ mode, googleConfigured }) {
         <form onSubmit={submit} className="space-y-4">
           {mode === "register" ? (
             <div>
-              <label className="label">{t("Your name", "آپ کا نام")}</label>
-              <IconInput icon="user" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder={t("e.g. Ayesha Khan", "مثلاً عائشہ خان")} />
+              <label htmlFor="auth-field-1" className="label">{t("Your name", "آپ کا نام")}</label>
+              <IconInput id="auth-field-1" icon="user" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder={t("e.g. Ayesha Khan", "مثلاً عائشہ خان")} />
             </div>
           ) : null}
           <div>
-            <label className="label">{t("Email", "ای میل")}</label>
-            <IconInput icon="email" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+            <label htmlFor="auth-field-2" className="label">{t("Email", "ای میل")}</label>
+            <IconInput id="auth-field-2" icon="email" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
           </div>
           {mode === "register" ? (
             <div>
-              <label className="label">{t("WhatsApp number (optional)", "واٹس ایپ نمبر (اختیاری)")}</label>
-              <IconInput icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
+              <label htmlFor="auth-field-3" className="label">{t("WhatsApp number (optional)", "واٹس ایپ نمبر (اختیاری)")}</label>
+              <IconInput id="auth-field-3" icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
             </div>
           ) : null}
           <div>
-            <label className="label">{t("Password", "پاس ورڈ")}</label>
-            <IconInput
+            <label htmlFor="auth-field-4" className="label">{t("Password", "پاس ورڈ")}</label>
+            <IconInput id="auth-field-4"
               icon="lock"
               dir="ltr"
               type="password"
@@ -145,6 +147,19 @@ export function AuthForm({ mode, googleConfigured }) {
             {busy ? t("Please wait…", "انتظار کریں…") : mode === "login" ? t("Log in", "لاگ ان") : t("Create account", "اکاؤنٹ بنائیں")}
           </button>
         </form>
+
+        {/* Covers both the Google button and the email form. Opens in a new tab so the form isn't lost. */}
+        <p className="mt-4 text-center text-xs text-white/45">
+          {t("By continuing you agree to our ", "جاری رکھ کر آپ ہماری ")}
+          <Link href="/terms" target="_blank" className="text-white/70 underline decoration-white/25 underline-offset-2 hover:text-gold">
+            {t("Terms & Conditions", "شرائط و ضوابط")}
+          </Link>
+          {t(" and ", " اور ")}
+          <Link href="/privacy" target="_blank" className="text-white/70 underline decoration-white/25 underline-offset-2 hover:text-gold">
+            {t("Privacy Policy", "پرائیویسی پالیسی")}
+          </Link>
+          {t(".", " سے اتفاق کرتے ہیں۔")}
+        </p>
 
         <p className="mt-6 text-center text-sm text-white/55">
           {mode === "login" ? (

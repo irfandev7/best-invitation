@@ -170,7 +170,7 @@ export function AccountDashboard({
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Link href={edit} className="btn-gold rounded-full px-4 py-2 text-sm">✏️ {t("Edit & manage", "ترمیم اور انتظام")}</Link>
                       <a href={link} target="_blank" rel="noreferrer" className="btn-ghost rounded-full px-4 py-2 text-sm text-white">{t("View", "دیکھیں")} ↗</a>
-                      <a href={whatsappShareUrl(inviteShareText(i.data, link))} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white">
+                      <a href={whatsappShareUrl(inviteShareText(i.data, link))} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-snow">
                         <WhatsIcon className="h-4 w-4" /> {t("Share", "شیئر")}
                       </a>
                       <button
@@ -252,8 +252,8 @@ function Requests({ invitations, requests, initialSlug }) {
           </p>
         </div>
         <div>
-          <label className="label">{t("About", "کس بارے میں")}</label>
-          <select className="input" value={slug} onChange={(e) => setSlug(e.target.value)}>
+          <label htmlFor="account-field-1" className="label">{t("About", "کس بارے میں")}</label>
+          <select id="account-field-1" className="input" value={slug} onChange={(e) => setSlug(e.target.value)}>
             <option value="">{t("General question", "عمومی سوال")}</option>
             {invitations.map((i) => (
               <option key={i.slug} value={i.slug}>
@@ -263,8 +263,8 @@ function Requests({ invitations, requests, initialSlug }) {
           </select>
         </div>
         <div>
-          <label className="label">{t("What would you like to change?", "آپ کیا تبدیل کروانا چاہتے ہیں؟")}</label>
-          <textarea
+          <label htmlFor="account-field-2" className="label">{t("What would you like to change?", "آپ کیا تبدیل کروانا چاہتے ہیں؟")}</label>
+          <textarea id="account-field-2"
             dir="auto"
             required
             className="input min-h-32"
@@ -294,7 +294,7 @@ function Requests({ invitations, requests, initialSlug }) {
             <p dir="auto" className="mt-2 whitespace-pre-line text-sm text-white/85">{r.message}</p>
             {r.reply ? (
               <div className="mt-3 rounded-xl border border-gold/30 bg-gold/10 p-3 text-sm">
-                <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Best Invitation", "بیسٹ انویٹیشن کا جواب")}</div>
+                <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Dastak", "دستک کا جواب")}</div>
                 <p dir="auto" className="whitespace-pre-line text-white/85">{r.reply}</p>
               </div>
             ) : null}
@@ -344,17 +344,17 @@ function Profile({ me }) {
   return (
     <form onSubmit={save} className="glass mt-6 max-w-xl space-y-4 rounded-3xl p-6">
       <div>
-        <label className="label">{t("Name", "نام")}</label>
-        <IconInput icon="user" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+        <label htmlFor="account-field-3" className="label">{t("Name", "نام")}</label>
+        <IconInput id="account-field-3" icon="user" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
       </div>
       <div>
-        <label className="label">{t("Email", "ای میل")}</label>
-        <IconInput icon="email" dir="ltr" className="opacity-60" value={me.email} disabled />
+        <label htmlFor="account-field-4" className="label">{t("Email", "ای میل")}</label>
+        <IconInput id="account-field-4" icon="email" dir="ltr" className="opacity-60" value={me.email} disabled />
         {me.google ? <p className="mt-1 text-xs text-white/45">{t("Connected with Google ✓", "گوگل سے منسلک ✓")}</p> : null}
       </div>
       <div>
-        <label className="label">{t("WhatsApp number", "واٹس ایپ نمبر")}</label>
-        <IconInput icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
+        <label htmlFor="account-field-5" className="label">{t("WhatsApp number", "واٹس ایپ نمبر")}</label>
+        <IconInput id="account-field-5" icon="phone" dir="ltr" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" autoComplete="tel" />
       </div>
       <div className="rounded-2xl bg-white/5 p-4">
         <div className="mb-3 text-sm font-semibold text-white">{me.hasPassword ? t("Change password", "پاس ورڈ تبدیل کریں") : t("Set a password (optional)", "پاس ورڈ بنائیں (اختیاری)")}</div>
