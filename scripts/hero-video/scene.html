@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+  Home page hero video, drawn entirely in code (HTML/CSS/SVG) — no AI tools.
+  render.mjs steps window.render(t) frame by frame in headless Chrome and ffmpeg encodes the frames.
+  Every motion is periodic in LOOP seconds, so the video loops without a jump.
+  The cards are screenshots of the site's own designs (cards/*.jpg).
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+      body { background: linear-gradient(115deg, #fdfdf9 0%, #f4f6ec 52%, #e8edd7 100%); }
+      #stage { position: absolute; inset: 0; perspective: 1600px; }
+      .abs { position: absolute; left: 0; top: 0; }
+      .blob { border-radius: 50%; }
+      .card { border-radius: 14px; overflow: hidden; transform-style: preserve-3d;
+        box-shadow: 0 36px 70px -26px rgba(30, 36, 23, 0.42), 0 10px 24px -10px rgba(30, 36, 23, 0.22); }
+      .card img { display: block; width: 100%; height: 100%; }
+      .sheen { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%);
+        background-size: 260% 100%; mix-blend-mode: soft-light; }
+      .dot { border-radius: 50%; }
+      svg { overflow: visible; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <!-- Olive leaf: long, narrow, pointed both ends, with a pale midrib. -->
+        <symbol id="leaf" viewBox="0 0 60 18">
+          <path d="M1 9C14 1.2 42 0.2 59 9C42 17.8 14 16.8 1 9Z" />
+          <path d="M5 9Q30 8.1 55 9" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="0.9" />
+        </symbol>
+        <!-- Four-point sparkle, the same shape as the logo's. -->
+        <symbol id="spark" viewBox="-10 -10 20 20"><path d="M0-10Q1 -1 10 0Q1 1 0 10Q-1 1 -10 0Q-1 -1 0-10Z" /></symbol>
+      </defs>
+    </svg>
+    <div id="stage"></div>
+    <script>
+      const W = 1920, H = 1080, LOOP = 10;
+      // "#rtl": the Urdu version — same scene with the cards on the left, where Urdu text isn't.
+      const RTL = location.hash === "#rtl";
+      const mx = (x) => (RTL ? W - x : x);
+      const mt = (deg) => (RTL ? -deg : deg);
+      const TAU = Math.PI * 2;
+      // Seeded random, so every render is identical.
+      let seed = 20261124;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const pick = (a) => a[Math.floor(rnd() * a.length)];
+      const stage = document.getElementById("stage");
+      const el = (cls, html = "") => { const d = document.createElement("div"); d.className = "abs " + cls; d.innerHTML = html; stage.appendChild(d); return d; };
+
+      // Soft light drifting behind everything.
+      const blobs = [
+        { x: 1380, y: 420, r: 520, c: "rgba(138, 154, 91, 0.20)", a: 90, p: 0 },
+        { x: 1650, y: 900, r: 460, c: "rgba(214, 205, 160, 0.32)", a: 70, p: 2 },
+        { x: 380, y: 260, r: 560, c: "rgba(255, 255, 255, 0.85)", a: 60, p: 4 },
+        { x: 960, y: 1000, r: 420, c: "rgba(163, 177, 111, 0.14)", a: 80, p: 1 },
+      ].map((b) => Object.assign(b, { x: mx(b.x), node: el("blob", "") }));
+      blobs.forEach((b) => Object.assign(b.node.style, { width: b.r * 2 + "px", height: b.r * 2 + "px", background: `radial-gradient(circle, ${b.c}, transparent 70%)` }));
+
+      // Bokeh rising.
+      const BOKEH = ["#ffffff", "#f1efdc", "#dfe6c3", "#cbd5a0", "#b3c07f"];
+      const dots = Array.from({ length: 38 }, () => {
+        const r = 3 + rnd() * 13;
+        const d = { r, x: rnd() * W, u: rnd(), k: rnd() < 0.7 ? 1 : 2, sway: 10 + rnd() * 30, p: rnd() * TAU, tw: 1 + Math.floor(rnd() * 3),
+          a: 0.25 + rnd() * 0.45, node: el("dot") };
+        Object.assign(d.node.style, { width: r * 2 + "px", height: r * 2 + "px", background: pick(BOKEH), filter: `blur(${(r / 16) * 3.5}px)`,
+          boxShadow: "0 0 12px rgba(255,255,255,0.6)" });
+        return d;
+      });
+
+      // Invitation cards: [file, width, centre x, centre y, tilt°, z, blur px, opacity, phase]
+      const CARDS = [
+        ["t046", 230, 520, 870, -9, 4, 3.6, 0.5, 0.8],
+        ["t054", 200, 1790, 150, 11, 6, 3, 0.72, 5.2],
+        ["t044", 210, 1010, 225, -17, 7, 2.6, 0.78, 4.0],
+        ["t058", 232, 1730, 880, 15, 8, 2.2, 0.85, 2.2],
+        ["t005", 292, 1090, 650, -13, 20, 0.5, 1, 3.1],
+        ["t002", 322, 1640, 470, 7, 25, 0, 1, 1.7],
+        ["t006", 364, 1350, 560, -5, 30, 0, 1, 0],
+      ].map(([f, w, x, y, tilt, z, blur, op, p]) => {
+        const node = el("card", `<img src="cards/${f}.jpg" />` + (f === "t006" ? '<div class="sheen"></div>' : ""));
+        Object.assign(node.style, { width: w + "px", height: (w * 1.4) + "px", zIndex: z, filter: blur ? `blur(${blur}px)` : "none", opacity: op });
+        return { node, w, h: w * 1.4, x: mx(x), y, tilt: mt(tilt), p, sheen: node.querySelector(".sheen") };
+      });
+
+      // Olive leaves falling.
+      const LEAF = ["#556b2f", "#6b7f3a", "#7d8f4c", "#8a9a5b", "#a3b16f", "#4a5d27"];
+      const leaves = Array.from({ length: 17 }, () => {
+        const len = 36 + rnd() * 38, depth = rnd();
+        const l = { len, x: 120 + rnd() * (W - 160), u: rnd(), k: rnd() < 0.75 ? 1 : 2, amp: 30 + rnd() * 70, m: 1 + Math.floor(rnd() * 2), p: rnd() * TAU,
+          spin: rnd() < 0.5 ? -1 : 1, base: rnd() * 360, flip: 1 + Math.floor(rnd() * 3),
+          node: el("", `<svg width="${len}" height="${len * 0.3}"><use href="#leaf" fill="${pick(LEAF)}" /></svg>`) };
+        Object.assign(l.node.style, { zIndex: depth < 0.35 ? 3 : depth < 0.8 ? 22 : 40, filter: depth < 0.35 ? "blur(2.4px)" : depth > 0.9 ? "blur(1px)" : "none",
+          opacity: depth < 0.35 ? 0.55 : 0.92 });
+        return l;
+      });
+
+      // Sparkles twinkling around the cards.
+      const sparks = [[1170, 330, 34, 0.1], [1545, 250, 26, 0.45], [1770, 640, 32, 0.7], [1240, 860, 22, 0.3], [1515, 800, 28, 0.85], [975, 470, 24, 0.55], [1860, 420, 20, 0.2], [1410, 160, 20, 0.62]]
+        .map(([x, y, s, p]) => ({ x: mx(x), y, s, p, node: el("", `<svg width="${s}" height="${s}"><use href="#spark" fill="#9aa65e" /></svg>`) }));
+      sparks.forEach((s) => Object.assign(s.node.style, { zIndex: 35, filter: "drop-shadow(0 0 6px rgba(255,255,255,0.9))" }));
+
+      window.render = (t) => {
+        const f = (t % LOOP) / LOOP; // 0…1 through the loop
+        for (const b of blobs) b.node.style.transform = `translate(${b.x - b.r + b.a * Math.cos(TAU * f + b.p)}px, ${b.y - b.r + b.a * 0.6 * Math.sin(TAU * f + b.p)}px)`;
+        for (const d of dots) {
+          const y = H + 40 - ((d.u + d.k * f) % 1) * (H + 80);
+          d.node.style.transform = `translate(${d.x + d.sway * Math.sin(TAU * f + d.p) - d.r}px, ${y - d.r}px)`;
+          d.node.style.opacity = d.a * (0.6 + 0.4 * Math.sin(TAU * d.tw * f + d.p));
+        }
+        for (const c of CARDS) {
+          const bob = 13 * Math.sin(TAU * f + c.p), sway = 6 * Math.cos(TAU * f + c.p);
+          const tilt = c.tilt + 2.2 * Math.sin(TAU * f + c.p + 1), ry = mt(7 * Math.sin(TAU * f + c.p + 0.5)), rx = 4 * Math.cos(TAU * f + c.p);
+          c.node.style.transform = `translate(${c.x - c.w / 2 + sway}px, ${c.y - c.h / 2 + bob}px) rotateZ(${tilt}deg) rotateY(${ry}deg) rotateX(${rx}deg)`;
+          if (c.sheen) {
+            // A light sweep crosses the main card once per loop.
+            const s = (f - 0.32) / 0.3;
+            c.sheen.style.backgroundPosition = `${s < 0 ? 160 : s > 1 ? -60 : 160 - 220 * s}% 0`;
+          }
+        }
+        for (const l of leaves) {
+          const y = -80 + ((l.u + l.k * f) % 1) * (H + 160);
+          const x = l.x + l.amp * Math.sin(TAU * l.m * f + l.p);
+          const rot = l.base + 360 * l.spin * f + 25 * Math.sin(TAU * l.m * f + l.p);
+          const flip = 0.55 + 0.45 * Math.abs(Math.cos(TAU * l.flip * f + l.p));
+          l.node.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scaleY(${flip})`;
+        }
+        for (const s of sparks) {
+          const v = Math.max(0, Math.sin(TAU * (f + s.p))) ** 3;
+          s.node.style.transform = `translate(${s.x - s.s / 2}px, ${s.y - s.s / 2}px) scale(${v}) rotate(${45 * f}deg)`;
+          s.node.style.opacity = v;
+        }
+      };
+      window.LOOP = LOOP;
+      render(0);
+    </script>
+  </body>
+</html>
