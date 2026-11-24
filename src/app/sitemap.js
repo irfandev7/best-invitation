@@ -5,7 +5,8 @@ import { absUrl } from "@/lib/seo";
 export const revalidate = 3600;
 
 export default async function sitemap() {
-  const [categories, templates] = await Promise.all([getCategories(), getTemplates()]);
+  // The build server may not reach the database: list the fixed pages then, events on the next refresh.
+  const [categories, templates] = await Promise.all([getCategories(), getTemplates()]).catch(() => [[], []]);
   const now = new Date();
   const page = (path, priority, changeFrequency = "weekly") => ({ url: absUrl(path), lastModified: now, changeFrequency, priority });
 
@@ -16,6 +17,8 @@ export default async function sitemap() {
     page("/wording", 0.8),
     page("/greetings", 0.8),
     page("/contact", 0.6, "monthly"),
+    page("/terms", 0.3, "yearly"),
+    page("/privacy", 0.3, "yearly"),
     ...categories
       .filter((c) => templates.some((t) => t.categoryIds.includes(c.id)))
       .map((c) => page(`/categories/${c.slug}`, 0.8)),
