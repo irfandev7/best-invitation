@@ -1,15 +1,26 @@
 import "server-only";
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export const ADMIN_COOKIE = "bi_admin";
 
-function secret() {
-  return process.env.ADMIN_SECRET || "dev-secret-change-me";
+const isProd = process.env.NODE_ENV === "production";
+
+/**
+ * Signs every session cookie and unlock cookie. In production it must be a long random string —
+ * with the public fallback anyone could forge an admin session — so until it is set, signing fails
+ * and nobody can log in (the public website keeps working).
+ */
+export function appSecret() {
+  const s = process.env.ADMIN_SECRET ?? "";
+  if (s.length >= 16) return s;
+  if (isProd) throw new Error("ADMIN_SECRET must be set to a random string of at least 16 characters.");
+  return "dev-secret-change-me";
 }
 
 function sign(value) {
-  return crypto.createHmac("sha256", secret()).update(value).digest("hex");
+  return crypto.createHmac("sha256", appSecret()).update(value).digest("hex");
 }
 
 export function createSessionValue(email) {
@@ -31,11 +42,29 @@ export function verifySessionValue(value) {
 
 export async function isAdmin() {
   const store = await cookies();
-  return verifySessionValue(store.get(ADMIN_COOKIE)?.value);
+  try {
+    return verifySessionValue(store.get(ADMIN_COOKIE)?.value);
+  } catch (e) {
+    console.error(e.message);
+    return false;
+  }
+}
+
+/**
+ * Call at the top of every admin page. The panel layout also checks, but Next.js can render a
+ * page without re-running its layout (client navigations), so pages must not rely on it.
+ */
+export async function requireAdmin() {
+  if (!(await isAdmin())) redirect("/admin/login");
 }
 
 export function checkCredentials(email, password) {
   const e = process.env.ADMIN_EMAIL || "admin@bestinvitation.com";
   const p = process.env.ADMIN_PASSWORD || "admin123";
+  // The built-in demo login only works on a development machine.
+  if (isProd && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || p === "admin123")) {
+    console.error("Admin login is disabled: set ADMIN_EMAIL and a strong ADMIN_PASSWORD.");
+    return false;
+  }
   return email.trim().toLowerCase() === e.toLowerCase() && password === p;
 }
