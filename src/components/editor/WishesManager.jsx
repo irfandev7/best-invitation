@@ -9,10 +9,14 @@ export function WishesManager({ slug, token, wishes, onWishes }) {
 
   async function call(method, body, id) {
     setBusy(id);
-    const res = await fetch(`/api/invitations/${slug}/wishes`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ...body }) });
-    const json = await res.json();
-    setBusy(null);
-    if (res.ok) onWishes(json.wishes);
+    try {
+      const res = await fetch(`/api/invitations/${slug}/wishes`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ...body }) });
+      if (res.ok) onWishes((await res.json()).wishes);
+    } catch {
+      // Offline: the list stays as it was and the button can be pressed again.
+    } finally {
+      setBusy(null);
+    }
   }
 
   const pending = wishes.filter((w) => !w.approved);
@@ -32,7 +36,7 @@ export function WishesManager({ slug, token, wishes, onWishes }) {
         >
           {w.approved ? t("Hide", "چھپائیں") : t("Approve", "منظور کریں")}
         </button>
-        <button disabled={busy === w.id} onClick={() => call("DELETE", { id: w.id }, w.id)} className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300">
+        <button disabled={busy === w.id} onClick={() => call("DELETE", { id: w.id }, w.id)} aria-label={t("Delete wish", "دعا حذف کریں")} className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300">
           ✕
         </button>
       </div>

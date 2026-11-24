@@ -10,9 +10,10 @@ export function FunctionsEditor({ data, set }) {
   const fns = data.functions;
   const update = (i, patch) => set("functions", fns.map((f, k) => (k === i ? { ...f, ...patch } : f)));
   const add = (name = "") => {
+    // A fresh id each time, so a new function never inherits the RSVPs of a deleted one.
     const ids = new Set(fns.map((f) => f.id));
-    let n = fns.length + 1;
-    while (ids.has(`f${n}`)) n++;
+    let n = Date.now();
+    while (ids.has(`f${n.toString(36)}`)) n++;
     const last = fns[fns.length - 1] ?? data;
     let date = last.date;
     if (date) {
@@ -20,7 +21,7 @@ export function FunctionsEditor({ data, set }) {
       d.setDate(d.getDate() + 1);
       date = d.toISOString().slice(0, 10);
     }
-    set("functions", [...fns, { id: `f${n}`, name, date, time: last.time, venue: last.venue, address: last.address, mapUrl: "", dressCode: "" }]);
+    set("functions", [...fns, { id: `f${n.toString(36)}`, name, date, time: last.time, venue: last.venue, address: last.address, mapUrl: "", dressCode: "" }]);
   };
   const move = (i, dir) => {
     const j = i + dir;
@@ -68,7 +69,7 @@ export function FunctionsEditor({ data, set }) {
         <div className="rounded-2xl border border-dashed border-white/15 p-4">
           <div className="mb-2 text-sm text-white/70">{t("Add another function (each gets its own date, venue & RSVP):", "ایک اور فنکشن شامل کریں (ہر ایک کی اپنی تاریخ، جگہ اور جواب):")}</div>
           <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.filter((s) => s !== data.mainFunctionName && !fns.some((f) => f.name === s)).map((s) => (
+            {SUGGESTIONS.filter((s) => ![s, word(lang, s)].includes(data.mainFunctionName) && !fns.some((f) => f.name === s || f.name === word(lang, s))).map((s) => (
               <button key={s} type="button" onClick={() => add(lang === "ur" ? word(lang, s) : s)} className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-gold/20 hover:text-gold">
                 + {word(lang, s)}
               </button>

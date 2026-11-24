@@ -4,8 +4,9 @@ import Link from "next/link";
 import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { CoverPicker } from "./CoverPicker";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
+import { useShowMore } from "@/components/site/useShowMore";
 import { useLang } from "@/components/i18n/LangProvider";
 import { TiltCard } from "@/components/site/TiltCard";
 import { getVisitorId } from "@/components/site/Tracker";
@@ -51,6 +52,8 @@ export function Editor(props) {
   const router = useRouter();
   const { lang, t: tx } = useLang();
   const [templateId, setTemplateId] = useState(props.initialTemplateId);
+  // The Design tab shows its card previews a few at a time (each one is a large SVG).
+  const designs = useShowMore(templates, 18);
   const [data, setData] = useState(() => (mode === "create" ? { ...props.initialData, uiLang: lang } : props.initialData));
   const [guests, setGuests] = useState(props.guests ?? []);
   const [wishes, setWishes] = useState(props.wishes ?? []);
@@ -82,6 +85,7 @@ export function Editor(props) {
   const needsPayment = mode === "edit" && template.price > 0 && !props.paid;
   const hasPassword = (data.passwordHash === "set" && !clearPassword) || !!password;
   const customMusic = /^https:\/\//.test(data.music);
+  const [musicUrl, setMusicUrl] = useState(customMusic ? data.music : "");
 
   useEffect(() => {
     if (!dirty) return;
@@ -297,7 +301,7 @@ export function Editor(props) {
                   href={whatsappShareUrl(inviteShareText(data, link))}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-semibold text-white transition hover:brightness-110"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-semibold text-snow transition hover:brightness-110"
                 >
                   <WhatsIcon /> {tx("Send on WhatsApp", "واٹس ایپ پر بھیجیں")}
                 </a>
@@ -444,8 +448,10 @@ export function Editor(props) {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={src} alt="" className="h-full w-full object-cover" />
                       <button
+                        type="button"
                         onClick={() => set("gallery", data.gallery.filter((_, k) => k !== i))}
-                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-xs text-white"
+                        aria-label={tx("Remove photo", "تصویر ہٹائیں")}
+                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-xs text-snow"
                       >
                         ✕
                       </button>
@@ -482,6 +488,7 @@ export function Editor(props) {
                       player.current?.stop();
                       setPreviewing(false);
                       set("music", m.id);
+                      setMusicUrl("");
                     }}
                     className={`rounded-xl px-4 py-3 text-left text-sm transition ${data.music === m.id ? "bg-gold font-semibold text-ink" : "bg-white/5 text-white/80 hover:bg-white/10"}`}
                   >
@@ -491,9 +498,15 @@ export function Editor(props) {
               </div>
               <Field
                 label={tx("Or your own song (https link to an .mp3 you have rights to)", "یا اپنا گانا (کسی mp3 کا https لنک جس کے آپ کو حقوق حاصل ہوں)")}
-                value={customMusic ? data.music : ""}
+                value={musicUrl}
                 placeholder="https://…/song.mp3"
-                onChange={(v) => set("music", v.trim() ? v.trim() : "none")}
+                onChange={(v) => {
+                  // Typed text stays in the box; the song only changes once it is a full https link.
+                  setMusicUrl(v);
+                  const url = v.trim();
+                  if (!url) set("music", "none");
+                  else if (/^https:\/\/\S+$/.test(url)) set("music", url);
+                }}
               />
               {data.music !== "none" ? (
                 <button type="button" onClick={togglePreview} className="btn-ghost rounded-full px-4 py-2 text-sm text-white">
@@ -592,24 +605,33 @@ export function Editor(props) {
 
         {/* ---------------- DESIGN ---------------- */}
         {tab === "design" ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => {
-                  setTemplateId(t.id);
-                  setDirty(true);
-                }}
-                className={`overflow-hidden rounded-xl text-left ring-2 transition ${t.id === templateId ? "ring-gold" : "ring-transparent hover:ring-white/30"}`}
-              >
-                <InvitationCard template={t} data={data} />
-                <div className="flex items-center justify-between bg-white/5 px-3 py-2 text-xs">
-                  <span className="truncate text-white">{t.name}</span>
-                  <span className="shrink-0 text-gold">{price(lang, t.price, currency)}</span>
-                </div>
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {designs.visible.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => {
+                    setTemplateId(t.id);
+                    setDirty(true);
+                  }}
+                  className={`overflow-hidden rounded-xl text-left ring-2 transition ${t.id === templateId ? "ring-gold" : "ring-transparent hover:ring-white/30"}`}
+                >
+                  <InvitationCard template={t} data={data} />
+                  <div className="flex items-center justify-between bg-white/5 px-3 py-2 text-xs">
+                    <span className="truncate text-white">{t.name}</span>
+                    <span className="shrink-0 text-gold">{price(lang, t.price, currency)}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+            {designs.more ? (
+              <div ref={designs.sentinel} className="mt-4 text-center">
+                <button type="button" onClick={designs.showMore} className="btn-ghost rounded-full px-5 py-2 text-sm text-white/80">
+                  {tx(`Show more designs (${designs.left} more)`, `مزید ڈیزائن دکھائیں (${designs.left} مزید)`)}
+                </button>
+              </div>
+            ) : null}
+          </>
         ) : null}
 
         {/* ---------------- COVER ---------------- */}
@@ -680,7 +702,7 @@ function Section({ title, sub, children }) {
 function Check({ checked, onChange, label }) {
   return (
     <label className="flex cursor-pointer items-center gap-3 text-sm text-white/80">
-      <input type="checkbox" className="h-4 w-4 accent-[#e7c36a]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="h-4 w-4 accent-[#556b2f]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
@@ -693,10 +715,11 @@ function Field({
   type = "text",
   placeholder,
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="label">{label}</label>
-      <input dir="auto" className="input" type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <label htmlFor={id} className="label">{label}</label>
+      <input id={id} dir="auto" className="input" type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

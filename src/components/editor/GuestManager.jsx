@@ -95,7 +95,7 @@ export function GuestManager({ slug, token, siteUrl, data, guests, rsvps, onGues
       .map((l) => l.trim())
       .filter(Boolean)
       .map((l) => {
-        const [n, p] = l.split(/[,\t]/);
+        const [n, p] = l.split(/[,،\t]/); // English or Urdu comma, or a tab
         return { name: n.trim(), phone: (p ?? "").trim(), functionIds: picked, maxPeople };
       });
     if (!list.length) return;
@@ -106,7 +106,8 @@ export function GuestManager({ slug, token, siteUrl, data, guests, rsvps, onGues
   }
 
   function exportCsv() {
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    // Guests type their own names: a leading = + - @ would run as a formula in Excel, so it is neutralised.
+    const esc = (v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
     const header = ["Guest", "Phone", "Invited to", "Opened", "Replied", ...fns.map((f) => `${f.name} (people)`), "Message", "Personal link"];
     const rows = guests.map((g) => {
       const r = rsvpByGuest[g.id];
@@ -252,7 +253,7 @@ export function GuestManager({ slug, token, siteUrl, data, guests, rsvps, onGues
                         href={whatsappShareUrl(r ? inviteText(g) : g.openedAt ? reminderText(g) : inviteText(g), g.phone ? toIntl(g.phone) : undefined)}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 rounded-lg bg-[#25D366] px-2.5 py-1.5 text-xs font-semibold text-white"
+                        className="flex items-center gap-1 rounded-lg bg-[#25D366] px-2.5 py-1.5 text-xs font-semibold text-snow"
                       >
                         <WhatsIcon className="h-3.5 w-3.5" /> {r || !g.openedAt ? t("Send", "بھیجیں") : t("Remind", "یاد دلائیں")}
                       </a>
@@ -261,6 +262,7 @@ export function GuestManager({ slug, token, siteUrl, data, guests, rsvps, onGues
                       <button
                         type="button"
                         onClick={() => confirm(t(`Remove ${g.name}? Their personal link will stop working.`, `${g.name} کو ہٹائیں؟ ان کا ذاتی لنک کام کرنا بند کر دے گا۔`)) && run(() => call(slug, "DELETE", { token, id: g.id }))}
+                        aria-label={t(`Remove ${g.name}`, `${g.name} کو ہٹائیں`)}
                         className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300"
                       >
                         ✕
