@@ -71,7 +71,8 @@ export function longDate(date, lang) {
 
 export function price(lang, amount, currency = "Rs") {
   if (amount === 0) return lang === "ur" ? "مفت" : "Free";
-  return `${lang === "ur" ? "روپے" : currency} ${amount.toLocaleString("en-US")}`;
+  const label = lang === "ur" && /^(rs\.?|pkr)$/i.test(currency.trim()) ? "روپے" : currency;
+  return `${label} ${amount.toLocaleString("en-US")}`;
 }
 
 /** Event name / tagline in the chosen language. */

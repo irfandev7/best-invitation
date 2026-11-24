@@ -9,7 +9,7 @@ import { absUrl, breadcrumbLd, faqLd, organizationLd, pageMeta } from "@/lib/seo
 
 export const metadata = pageMeta({
   title: "Contact Us",
-  description: "Questions about a design, payment or a custom invitation card? Contact Best Invitation on WhatsApp, email or through our contact form.",
+  description: "Questions about a design, payment or a custom invitation card? Contact Dastak on WhatsApp, email or through our contact form.",
   path: "/contact",
 });
 
@@ -65,7 +65,7 @@ export default async function ContactPage() {
     <div className="relative">
       <JsonLd
         data={[
-          { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact Best Invitation", url: absUrl("/contact"), about: organizationLd(c) },
+          { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact Dastak", url: absUrl("/contact"), about: organizationLd(c) },
           breadcrumbLd([["Home", "/"], ["Contact", "/contact"]]),
           ...(faqs.length ? [faqLd(faqs)] : []),
         ]}
@@ -90,7 +90,7 @@ export default async function ContactPage() {
                 <span className={`grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br text-xl ring-1 ring-white/10 ${k.accent}`}>{k.icon}</span>
                 <span className="mt-4 text-xs uppercase tracking-widest text-white/45">{k.label}</span>
                 <span dir="auto" className="mt-1 whitespace-pre-line break-words font-semibold text-white">{k.value}</span>
-                <span className="mt-auto pt-4 text-sm text-gold transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{k.cta} →</span>
+                <span className="mt-auto pt-4 text-sm text-gold transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{k.cta} {lang === "ur" ? "←" : "→"}</span>
               </a>
             ))}
           </div>

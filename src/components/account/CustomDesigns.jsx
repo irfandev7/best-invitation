@@ -131,7 +131,7 @@ export function CustomDesigns({
                     type="button"
                     aria-label={t("Remove", "ہٹائیں")}
                     onClick={() => setImages(images.filter((_, j) => j !== i))}
-                    className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-red-500 text-xs text-white"
+                    className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-red-500 text-xs text-snow"
                   >
                     ×
                   </button>
@@ -187,13 +187,13 @@ export function CustomDesigns({
                 ) : null}
                 {r.reply ? (
                   <div className="mt-3 rounded-xl border border-gold/30 bg-gold/10 p-3 text-sm">
-                    <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Best Invitation", "بیسٹ انویٹیشن کا جواب")}</div>
+                    <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Dastak", "دستک کا جواب")}</div>
                     <p dir="auto" className="whitespace-pre-line text-white/85">{r.reply}</p>
                   </div>
                 ) : null}
                 {ready ? (
                   <Link href={designHref(ready)} className="btn-gold mt-3 inline-block rounded-full px-4 py-2 text-sm">
-                    {t("Use my design", "میرا ڈیزائن استعمال کریں")} →
+                    {t("Use my design", "میرا ڈیزائن استعمال کریں")} {lang === "ur" ? "←" : "→"}
                   </Link>
                 ) : null}
                 <div className="mt-2 text-[11px] text-white/35">{new Date(r.createdAt).toLocaleString(lang === "ur" ? "ur-PK" : "en-GB")}</div>
