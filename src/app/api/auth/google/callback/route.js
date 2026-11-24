@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { googleConfigured, setSession } from "@/lib/customerAuth";
-import { mutate, newId } from "@/lib/db";
+import { upsertGoogleCustomer } from "@/lib/db";
 import { siteUrl } from "@/lib/utils";
 
 /** Step 2 of Google login: Google sends the user back here with a one-time code. */
@@ -36,23 +36,7 @@ export async function GET(req) {
     const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token.access_token}` } });
     const info = (await infoRes.json());
     if (!infoRes.ok || !info.sub) return fail("google_failed");
-    const email = (info.email ?? "").toLowerCase();
-
-    const customer = await mutate((db) => {
-      const now = new Date().toISOString();
-      // Same Google account, or an existing account with the same verified email.
-      let c = db.customers.find((x) => x.googleId === info.sub) ?? (info.email_verified ? db.customers.find((x) => x.email === email) : undefined);
-      if (c) {
-        c.googleId = info.sub;
-        c.avatar = info.picture ?? c.avatar;
-        c.lastLoginAt = now;
-        if (!c.name) c.name = info.name ?? "";
-      } else {
-        c = { id: newId(), name: info.name ?? email.split("@")[0], email, phone: "", passwordHash: "", googleId: info.sub, avatar: info.picture ?? "", createdAt: now, lastLoginAt: now };
-        db.customers.push(c);
-      }
-      return c;
-    });
+    const customer = await upsertGoogleCustomer(info);
 
     const res = NextResponse.redirect(`${siteUrl()}${next}`);
     setSession(res, customer.id);

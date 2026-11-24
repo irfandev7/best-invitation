@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCustomer, hashPassword, verifyPassword } from "@/lib/customerAuth";
-import { mutate } from "@/lib/db";
+import { updateCustomer } from "@/lib/db";
 import { str } from "@/lib/validate";
 
 /** Update name/phone, and optionally set or change the password. */
@@ -18,12 +18,6 @@ export async function PUT(req) {
       return NextResponse.json({ error: "current" }, { status: 400 });
     }
   }
-  await mutate((db) => {
-    const c = db.customers.find((x) => x.id === me.id);
-    if (!c) return;
-    c.name = name;
-    c.phone = str(body.phone, 30);
-    if (newPassword) c.passwordHash = hashPassword(newPassword);
-  });
+  await updateCustomer(me.id, { name, phone: str(body.phone, 30), ...(newPassword ? { passwordHash: hashPassword(newPassword) } : {}) });
   return NextResponse.json({ ok: true });
 }

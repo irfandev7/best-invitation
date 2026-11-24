@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCustomer } from "@/lib/customerAuth";
-import { mutate } from "@/lib/db";
+import { claimInvitations } from "@/lib/db";
 
 /**
  * Adds invitations created on this device (before logging in) to the account.
@@ -11,16 +11,6 @@ export async function POST(req) {
   if (!me) return NextResponse.json({ error: "auth" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
-  const claimed = await mutate((db) => {
-    let n = 0;
-    for (const it of items) {
-      const inv = db.invitations.find((i) => i.slug === it.slug && i.editToken === it.token);
-      if (inv && !inv.customerId) {
-        inv.customerId = me.id;
-        n++;
-      }
-    }
-    return n;
-  });
+  const claimed = await claimInvitations(me.id, items);
   return NextResponse.json({ claimed });
 }

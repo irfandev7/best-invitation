@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AccountDashboard } from "@/components/account/AccountDashboard";
 import { getCustomer, publicCustomer } from "@/lib/customerAuth";
-import { readDB } from "@/lib/db";
+import { getAllTemplates, getCategories, getSettings, invitationStats, listInvitations, listRequests } from "@/lib/db";
 import { defaultData, siteUrl } from "@/lib/utils";
 
 export const metadata = { title: "My account", robots: { index: false } };
@@ -9,15 +9,21 @@ export const metadata = { title: "My account", robots: { index: false } };
 export default async function AccountPage() {
   const me = await getCustomer();
   if (!me) redirect("/login?next=/account");
-  const db = await readDB();
+  const [mine, templates, allCategories, myRequests, settings] = await Promise.all([
+    listInvitations({ customerId: me.id }),
+    getAllTemplates(),
+    getCategories(true),
+    listRequests({ customerId: me.id }),
+    getSettings(),
+  ]);
+  const stats = await invitationStats(mine.map((i) => i.id));
 
-  const invitations = db.invitations
-    .filter((i) => i.customerId === me.id)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const invitations = mine
     .flatMap((i) => {
-      const template = db.templates.find((t) => t.id === i.templateId);
-      const category = db.categories.find((c) => c.id === i.categoryId);
+      const template = templates.find((t) => t.id === i.templateId);
+      const category = allCategories.find((c) => c.id === i.categoryId);
       if (!template || !category) return [];
+      const s = stats.get(i.id);
       return [
         {
           slug: i.slug,
@@ -33,20 +39,17 @@ export default async function AccountPage() {
           paid: i.paid,
           status: i.status,
           views: i.views,
-          rsvps: i.rsvps.length,
-          guestsComing: i.rsvps.reduce((s, r) => s + (r.attending ? r.guests : 0), 0),
-          guests: i.guests.length,
-          pendingWishes: i.wishes.filter((w) => !w.approved).length,
+          rsvps: s.rsvps,
+          guestsComing: s.guestsComing,
+          guests: s.guests,
+          pendingWishes: s.pendingWishes,
           createdAt: i.createdAt,
           updatedAt: i.updatedAt,
         },
       ];
     });
 
-  const requests = db.requests
-    .filter((r) => r.customerId === me.id)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((r) => ({
+  const requests = myRequests.map((r) => ({
       id: r.id,
       invitationSlug: r.invitationSlug,
       message: r.message,
@@ -61,8 +64,8 @@ export default async function AccountPage() {
     }));
 
   // Private designs the team made for this customer only.
-  const categories = [...db.categories].filter((c) => c.active).sort((a, b) => a.order - b.order);
-  const customDesigns = db.templates
+  const categories = allCategories.filter((c) => c.active);
+  const customDesigns = templates
     .filter((t) => t.customerId === me.id && t.active)
     .flatMap((t) => {
       const category = categories.find((c) => t.categoryIds.includes(c.id));
@@ -78,8 +81,8 @@ export default async function AccountPage() {
       customDesigns={customDesigns}
       categories={categories.map((c) => ({ id: c.id, name: c.name, nameUr: c.nameUr ?? "", icon: c.icon }))}
       siteUrl={siteUrl()}
-      currency={db.settings.currency}
-      adminWhatsapp={db.settings.whatsappNumber}
+      currency={settings.currency}
+      adminWhatsapp={settings.whatsappNumber}
     />
   );
 }

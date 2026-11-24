@@ -1,12 +1,13 @@
 import "server-only";
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { readDB } from "./db";
+import { appSecret } from "./auth";
+import { getCustomerById } from "./db";
 
 export const USER_COOKIE = "bi_user";
 const SESSION_DAYS = 30;
 
-const secret = () => (process.env.ADMIN_SECRET || "dev-secret-change-me") + ":customers";
+const secret = () => appSecret() + ":customers";
 
 // ---------- passwords (scrypt) ----------
 export function hashPassword(password) {
@@ -38,7 +39,13 @@ function readSession(value) {
   const parts = value.split(".");
   if (parts.length !== 3) return null;
   const [id, issued, sig] = parts;
-  const expected = sign(`${id}.${issued}`);
+  let expected;
+  try {
+    expected = sign(`${id}.${issued}`);
+  } catch (e) {
+    console.error(e.message); // ADMIN_SECRET missing in production: nobody is logged in.
+    return null;
+  }
   if (expected.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) return null;
   if (Date.now() - Number(issued) > SESSION_DAYS * 86400_000) return null;
   return id;
@@ -61,29 +68,12 @@ export function clearSession(res) {
 /** The logged-in customer, or null. */
 export async function getCustomer() {
   const id = readSession((await cookies()).get(USER_COOKIE)?.value);
-  if (!id) return null;
-  const db = await readDB();
-  return db.customers.find((c) => c.id === id) ?? null;
+  return id ? getCustomerById(id) : null;
 }
 
 /** Safe subset for the browser. */
 export function publicCustomer(c) {
   return { id: c.id, name: c.name, email: c.email, phone: c.phone, avatar: c.avatar, hasPassword: !!c.passwordHash, google: !!c.googleId };
-}
-
-// ---------- simple login throttling (per IP + email) ----------
-const attempts = new Map();
-export function tooManyAttempts(key) {
-  const a = attempts.get(key);
-  return !!a && a.n >= 8 && Date.now() < a.until;
-}
-export function noteFailure(key) {
-  const a = attempts.get(key);
-  const until = Date.now() + 15 * 60_000;
-  attempts.set(key, a && Date.now() < a.until ? { n: a.n + 1, until } : { n: 1, until });
-}
-export function clearFailures(key) {
-  attempts.delete(key);
 }
 
 export const normEmail = (e) => (typeof e === "string" ? e.trim().toLowerCase().slice(0, 120) : "");

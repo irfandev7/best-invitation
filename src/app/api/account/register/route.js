@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hashPassword, normEmail, setSession, validEmail } from "@/lib/customerAuth";
-import { mutate, newId } from "@/lib/db";
+import { createCustomer, newId } from "@/lib/db";
+import { tooMany } from "@/lib/rateLimit";
 import { str } from "@/lib/validate";
 
 export async function POST(req) {
@@ -9,18 +10,14 @@ export async function POST(req) {
   const email = normEmail(body.email);
   const phone = str(body.phone, 30);
   const password = typeof body.password === "string" ? body.password : "";
+  if (tooMany(req, "register")) return NextResponse.json({ error: "busy" }, { status: 429 });
   if (!name) return NextResponse.json({ error: "name" }, { status: 400 });
   if (!validEmail(email)) return NextResponse.json({ error: "email" }, { status: 400 });
   if (password.length < 6 || password.length > 100) return NextResponse.json({ error: "password" }, { status: 400 });
 
   try {
-    const customer = await mutate((db) => {
-      if (db.customers.some((c) => c.email === email)) throw new Error("exists");
-      const now = new Date().toISOString();
-      const c = { id: newId(), name, email, phone, passwordHash: hashPassword(password), googleId: "", avatar: "", createdAt: now, lastLoginAt: now };
-      db.customers.push(c);
-      return c;
-    });
+    const now = new Date().toISOString();
+    const customer = await createCustomer({ id: newId(), name, email, phone, passwordHash: hashPassword(password), googleId: "", avatar: "", createdAt: now, lastLoginAt: now });
     const res = NextResponse.json({ ok: true });
     setSession(res, customer.id);
     return res;
