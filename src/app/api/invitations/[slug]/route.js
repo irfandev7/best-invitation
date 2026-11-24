@@ -9,26 +9,34 @@ export async function PUT(req, { params }) {
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
-  const r = await asOwner(slug, body.token, (inv, db) => {
+  const r = await asOwner(slug, body.token, async (inv, { getTemplate }) => {
     const password = str(body.password, 60);
     const hash = body.clearPassword ? "" : password ? hashPassword(slug, password) : inv.data.passwordHash;
     const data = cleanData(body.data, hash);
     if (!data.name1 || !data.date || !data.venue) throw new OwnerError("Name, date and venue are required");
 
     if (body.templateId && body.templateId !== inv.templateId) {
-      const t = db.templates.find((x) => x.id === body.templateId && x.active && x.categoryIds.includes(inv.categoryId) && visibleTo(x, inv.customerId));
-      if (!t) throw new OwnerError("Template not available");
+      const t = typeof body.templateId === "string" ? await getTemplate(body.templateId) : null;
+      if (!t || !t.active || !t.categoryIds.includes(inv.categoryId) || !visibleTo(t, inv.customerId)) throw new OwnerError("Template not available");
       inv.templateId = t.id;
-      // Switching to a pricier design requires (re)payment of the higher price.
-      if (t.price > inv.price) {
+      // Until paid, the price follows the chosen design (a free one needs no payment).
+      // After paying, only a pricier design asks for the higher price.
+      if (!inv.paid || t.price > inv.price) {
         inv.price = t.price;
-        inv.paid = false;
+        inv.paid = t.price === 0;
       }
     }
     inv.data = data;
-    // Drop removed functions from guest invites.
+    // Drop removed functions from guest invites and RSVP headcounts. A guest left with
+    // nothing is invited to the main event rather than (as an empty list means) everything.
     const valid = new Set([MAIN_FN, ...data.functions.map((f) => f.id)]);
-    inv.guests.forEach((g) => (g.functionIds = g.functionIds.filter((id) => valid.has(id))));
+    inv.guests.forEach((g) => {
+      g.functionIds = g.functionIds.filter((id) => valid.has(id));
+      if (!g.functionIds.length) g.functionIds = [MAIN_FN];
+    });
+    inv.rsvps.forEach((r) => {
+      if (r.perFunction) r.perFunction = Object.fromEntries(Object.entries(r.perFunction).filter(([id]) => valid.has(id)));
+    });
     inv.updatedAt = new Date().toISOString();
   });
   return r.ok ? NextResponse.json({ ok: true }) : r.response;

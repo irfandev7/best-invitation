@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { mutate, newId } from "@/lib/db";
+import { cookies } from "next/headers";
+import { newId, withInvitation } from "@/lib/db";
+import { guestAccess, unlockCookieName } from "@/lib/owner";
+import { tooMany } from "@/lib/rateLimit";
 import { MAIN_FN } from "@/lib/types";
 import { str } from "@/lib/validate";
 
@@ -8,14 +11,14 @@ export async function POST(req, { params }) {
   const body = await req.json().catch(() => null);
   const name = str(body?.name, 80);
   if (!name) return NextResponse.json({ error: "Please enter your name" }, { status: 400 });
+  if (tooMany(req, "rsvp", slug)) return NextResponse.json({ error: "Too many requests. Please try again in a few minutes." }, { status: 429 });
+  const unlock = (await cookies()).get(unlockCookieName(slug))?.value;
 
   try {
-    await mutate((db) => {
-      const inv = db.invitations.find((i) => i.slug === slug && i.status === "active");
-      if (!inv || !inv.data.rsvpEnabled) throw new Error("RSVP is closed");
+    await withInvitation(slug, (inv) => {
+      if (!inv || inv.status !== "active" || !inv.data.rsvpEnabled) throw new Error("RSVP is closed");
 
-      const guest = typeof body.guestCode === "string" ? inv.guests.find((g) => g.code === body.guestCode) : undefined;
-      if (inv.data.privacy === "personal" && !guest) throw new Error("Please use your personal invitation link to RSVP");
+      const guest = guestAccess(inv, body.guestCode, unlock);
       const allowed = guest ? guest.functionIds : [MAIN_FN, ...inv.data.functions.map((f) => f.id)];
       const cap = guest?.maxPeople || 20;
 

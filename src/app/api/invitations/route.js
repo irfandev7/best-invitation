@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { identifyVisitor } from "@/lib/analytics";
 import { getCustomer } from "@/lib/customerAuth";
-import { mutate, newId, newSlug, newToken, visibleTo } from "@/lib/db";
+import { createInvitation, getCategory, getTemplate, newId, newToken, visibleTo } from "@/lib/db";
 import { hashPassword } from "@/lib/owner";
+import { tooMany } from "@/lib/rateLimit";
 import { cleanData, str } from "@/lib/validate";
 
 export async function POST(req) {
@@ -17,16 +18,16 @@ export async function POST(req) {
   if (!ownerName || ownerPhone.replace(/\D/g, "").length < 10)
     return NextResponse.json({ error: "Your name and WhatsApp number are required" }, { status: 400 });
 
+  if (tooMany(req, "createInvitation")) return NextResponse.json({ error: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   const me = await getCustomer();
   try {
-    const inv = await mutate((db) => {
-      const template = db.templates.find((t) => t.id === body.templateId && t.active);
-      const category = db.categories.find((c) => c.id === body.categoryId && c.active);
-      if (!template || !category || !template.categoryIds.includes(category.id) || !visibleTo(template, me?.id)) throw new Error("Template not available");
-      let slug = newSlug();
-      while (db.invitations.some((i) => i.slug === slug)) slug = newSlug();
+    const template = typeof body.templateId === "string" ? await getTemplate(body.templateId) : null;
+    const category = typeof body.categoryId === "string" ? await getCategory(body.categoryId) : null;
+    if (!template?.active || !category?.active || category.id !== body.categoryId || !template.categoryIds.includes(category.id) || !visibleTo(template, me?.id))
+      throw new Error("Template not available");
+    const inv = await createInvitation((slug) => {
       const now = new Date().toISOString();
-      const invitation = {
+      return {
         id: newId(),
         slug,
         editToken: newToken(),
@@ -46,8 +47,6 @@ export async function POST(req) {
         updatedAt: now,
         customerId: me?.id,
       };
-      db.invitations.push(invitation);
-      return invitation;
     });
     await identifyVisitor(body.vid, { name: ownerName, phone: ownerPhone, slug: inv.slug });
     return NextResponse.json({ slug: inv.slug, editToken: inv.editToken });

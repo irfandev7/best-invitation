@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { mutate, newId } from "@/lib/db";
-import { asOwner } from "@/lib/owner";
+import { cookies } from "next/headers";
+import { newId, withInvitation } from "@/lib/db";
+import { asOwner, guestAccess, unlockCookieName } from "@/lib/owner";
+import { tooMany } from "@/lib/rateLimit";
 import { str } from "@/lib/validate";
 
 /** Guest leaves a dua/wish — hidden until the host approves it. */
@@ -10,10 +12,12 @@ export async function POST(req, { params }) {
   const name = str(body.name, 60);
   const text = str(body.text, 400);
   if (!name || !text) return NextResponse.json({ error: "Please write your name and a message" }, { status: 400 });
+  if (tooMany(req, "wish", slug)) return NextResponse.json({ error: "Too many requests. Please try again in a few minutes." }, { status: 429 });
+  const unlock = (await cookies()).get(unlockCookieName(slug))?.value;
   try {
-    await mutate((db) => {
-      const inv = db.invitations.find((i) => i.slug === slug && i.status === "active");
-      if (!inv || !inv.data.wishesEnabled) throw new Error("Wishes are closed");
+    await withInvitation(slug, (inv) => {
+      if (!inv || inv.status !== "active" || !inv.data.wishesEnabled) throw new Error("Wishes are closed");
+      guestAccess(inv, body.guestCode, unlock);
       if (inv.wishes.length >= 1000) throw new Error("Wishes limit reached");
       inv.wishes.push({ id: newId(), name, text, approved: false, at: new Date().toISOString() });
     });
