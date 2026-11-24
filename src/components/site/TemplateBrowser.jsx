@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useLang } from "@/components/i18n/LangProvider";
 import { catName, word } from "@/lib/i18n";
 import { TEMPLATE_STYLES } from "@/lib/types";
-import { TemplateTile } from "./TemplateTile";
+import { TemplateGrid } from "./TemplateGrid";
 
 const STYLES = ["all", ...TEMPLATE_STYLES];
 
@@ -54,12 +54,13 @@ export function TemplateBrowser({ templates, categories, currency }) {
         <div className="text-sm text-white/50 md:ms-auto">{t(`${list.length} designs`, `${list.length} ڈیزائن`)}</div>
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-        {list.map((t) => {
-          const c = catById[cat !== "all" ? cat : t.categoryIds.find((id) => catById[id])];
-          return <TemplateTile key={t.id} template={t} category={c} currency={currency} />;
-        })}
-      </div>
+      {/* A new key per filter starts the grid again from its first cards. */}
+      <TemplateGrid
+        key={`${cat}|${style}|${price}|${q}`}
+        templates={list}
+        categoryOf={(t) => catById[cat !== "all" ? cat : t.categoryIds.find((id) => catById[id])]}
+        currency={currency}
+      />
       {list.length === 0 ? <p className="mt-16 text-center text-white/50">{t("No templates match these filters.", "ان فلٹرز سے کوئی ڈیزائن نہیں ملا۔")}</p> : null}
     </>
   );

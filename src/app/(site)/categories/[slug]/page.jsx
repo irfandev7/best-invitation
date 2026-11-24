@@ -2,8 +2,7 @@ import Link from "next/link";
 import { ChipScroller } from "@/components/site/ChipScroller";
 import { CategoryIcon } from "@/components/site/CategoryIcon";
 import { notFound } from "next/navigation";
-import { Reveal } from "@/components/site/Reveal";
-import { TemplateTile } from "@/components/site/TemplateTile";
+import { TemplateGrid } from "@/components/site/TemplateGrid";
 import { getCategories, getCategory, getSettings, getTemplates } from "@/lib/db";
 import { catName, catTagline } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
@@ -56,13 +55,7 @@ export default async function CategoryPage({ params }) {
         {templates.length === 0 ? (
           <p className="mt-16 text-center text-white/50">{t("New designs coming soon for this event.", "اس تقریب کے نئے ڈیزائن جلد آ رہے ہیں۔")}</p>
         ) : (
-          <div className="mt-14 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {templates.map((t, i) => (
-              <Reveal key={t.id} delay={(i % 4) * 0.07}>
-                <TemplateTile template={t} category={category} currency={settings.currency} />
-              </Reveal>
-            ))}
-          </div>
+          <TemplateGrid templates={templates} category={category} currency={settings.currency} reveal className="mt-14" />
         )}
       </div>
     </div>

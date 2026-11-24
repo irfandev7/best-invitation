@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useShowMore } from "@/components/site/useShowMore";
 import { useCallback, useEffect, useState } from "react";
 import { InvitationCard } from "@/components/card/InvitationCard";
 import { fileToDataUrl } from "@/components/editor/Editor";
@@ -63,6 +64,8 @@ export function TemplatesManager({
   }
 
   const list = templates.filter((t) => (cat === "all" ? true : cat === "custom" ? !!t.customerId : t.categoryIds.includes(cat)));
+  // Hundreds of card previews at once made this page very slow: they appear 20 at a time while scrolling.
+  const { visible, more, left, showMore, sentinel } = useShowMore(list, 20, cat);
   const previewCat = draft ? catMap[draft.categoryIds[0]] ?? categories[0] : categories[0];
 
   async function save() {
@@ -114,7 +117,7 @@ export function TemplatesManager({
         <div className="flex gap-3">
           <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>
             <option value="all">All categories</option>
-            <option value="custom">🔒 Custom designs (private)</option>
+            <option value="custom">Custom designs (private)</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
           </select>
           <button onClick={() => { setErr(""); setDraft(blank(cat !== "all" && cat !== "custom" ? cat : undefined)); }} className="btn-gold shrink-0 rounded-xl px-5 py-2.5 text-sm">+ New template</button>
@@ -122,7 +125,7 @@ export function TemplatesManager({
       </div>
 
       <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
-        {list.map((t) => {
+        {visible.map((t) => {
           const c = catMap[cat !== "all" && cat !== "custom" ? cat : t.categoryIds[0]] ?? categories[0];
           return (
             <div key={t.id} className={`glass overflow-hidden rounded-2xl ${t.active ? "" : "opacity-50"}`}>
@@ -137,7 +140,7 @@ export function TemplatesManager({
                 <div className="text-[11px] text-white/45">{t.categoryIds.map((id) => catMap[id]?.icon).join(" ")} • {usage[t.id] ?? 0} sold</div>
                 {t.customerId ? (
                   <div className="truncate rounded-md bg-purple-500/15 px-2 py-1 text-[11px] text-purple-200" title={customerMap[t.customerId]?.email}>
-                    🔒 Only {customerMap[t.customerId]?.name ?? "deleted customer"}
+                    Private · {customerMap[t.customerId]?.name ?? "deleted customer"}
                   </div>
                 ) : null}
                 <div className="flex flex-wrap gap-1.5">
@@ -150,6 +153,11 @@ export function TemplatesManager({
           );
         })}
       </div>
+      {more ? (
+        <div ref={sentinel} className="text-center">
+          <button type="button" onClick={showMore} className="rounded-xl bg-white/5 px-5 py-2.5 text-sm text-white/80 hover:bg-white/10">Show more ({left} more)</button>
+        </div>
+      ) : null}
 
       <Modal open={!!draft} onClose={close} title={draft?.id ? "Edit template" : request ? "New custom design" : "New template"} wide>
         {draft ? (
@@ -235,7 +243,7 @@ export function TemplatesManager({
                   <option value="">Everyone (public catalogue)</option>
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      🔒 Only {c.name} ({c.email})
+                      Private for {c.name} ({c.email})
                     </option>
                   ))}
                 </select>
@@ -293,10 +301,10 @@ export function TemplatesManager({
                   <input className="input" type="number" min={0} value={draft.price} onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })} />
                 </div>
                 <label className="flex items-center gap-2 pb-3 text-sm text-white/80">
-                  <input type="checkbox" className="accent-[#e7c36a]" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} /> Featured
+                  <input type="checkbox" className="accent-[#556b2f]" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} /> Featured
                 </label>
                 <label className="flex items-center gap-2 pb-3 text-sm text-white/80">
-                  <input type="checkbox" className="accent-[#e7c36a]" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} /> Live
+                  <input type="checkbox" className="accent-[#556b2f]" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} /> Live
                 </label>
               </div>
               {err ? <p className="text-sm text-red-300">{err}</p> : null}
