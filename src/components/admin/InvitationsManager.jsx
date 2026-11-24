@@ -98,15 +98,15 @@ export function InvitationsManager({
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-white/80">{i.ownerName}</div>
-                    <a className="text-xs text-emerald-300 hover:underline" target="_blank" rel="noreferrer" href={whatsappShareUrl(`Assalam o Alaikum ${i.ownerName}! Regarding your invitation (${i.slug}) on Best Invitation:`, i.ownerPhone.replace(/^0/, "92"))}>
+                    <a className="text-xs text-emerald-300 hover:underline" target="_blank" rel="noreferrer" href={whatsappShareUrl(`Assalam o Alaikum ${i.ownerName}! Regarding your invitation (${i.slug}) on Dastak:`, i.ownerPhone.replace(/^0/, "92"))}>
                       {i.ownerPhone} ↗
                     </a>
                   </td>
                   <td className="px-4 py-3 text-white/70">{formatDateParts(i.data.date).full}</td>
                   <td className="px-4 py-3 text-xs text-white/60">
-                    {i.data.functions?.length ? `🗓 ${i.data.functions.length + 1} functions • ` : ""}
-                    {i.guests?.length ? `👪 ${i.guests.length} guests • ` : ""}
-                    👀 {i.views} • <button className="underline hover:text-gold" onClick={() => setRsvpFor(i)}>✅ {i.rsvps.length} RSVPs ({going})</button>
+                    {i.data.functions?.length ? `${i.data.functions.length + 1} functions • ` : ""}
+                    {i.guests?.length ? `${i.guests.length} guests • ` : ""}
+                    {i.views} views • <button className="underline hover:text-gold" onClick={() => setRsvpFor(i)}>{i.rsvps.length} RSVPs ({going})</button>
                   </td>
                   <td className="px-4 py-3">
                     {i.price === 0 ? (

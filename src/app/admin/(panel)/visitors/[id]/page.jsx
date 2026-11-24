@@ -3,20 +3,22 @@ import { notFound } from "next/navigation";
 import { DeleteVisitorButton } from "@/components/admin/DeleteVisitorButton";
 import { getAnalytics, LIVE_MS } from "@/lib/analytics";
 import { fmtDateTime, fmtMs, pageLabel, timeAgo } from "@/lib/analytics-format";
-import { readDB } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getAllTemplates, getCategories, listInvitations } from "@/lib/db";
 import { whatsappShareUrl } from "@/lib/utils";
 
 export const metadata = { title: "Visitor details" };
 
 export default async function VisitorPage({ params }) {
   const { id } = await params;
-  const [a, db] = await Promise.all([getAnalytics(), readDB()]);
-  const v = a.visitors[id];
+  await requireAdmin();
+  const [a, categories, templates] = await Promise.all([getAnalytics({ visitor: id }), getCategories(true), getAllTemplates()]);
+  const v = Object.hasOwn(a.visitors, id) ? a.visitors[id] : null;
   if (!v) notFound();
   const now = Date.now();
   const names = {
-    categories: Object.fromEntries(db.categories.map((c) => [c.id, c.name])),
-    templates: Object.fromEntries(db.templates.map((t) => [t.id, t.name])),
+    categories: Object.fromEntries(categories.map((c) => [c.id, c.name])),
+    templates: Object.fromEntries(templates.map((t) => [t.id, t.name])),
   };
   const views = a.views.filter((x) => x.vid === id);
   const live = now - Date.parse(v.lastSeen) < LIVE_MS;
@@ -34,7 +36,7 @@ export default async function VisitorPage({ params }) {
   }
   const topPages = [...perPage.entries()].sort((x, y) => y[1] - x[1]).slice(0, 8);
   const maxMs = Math.max(1, ...topPages.map(([, ms]) => ms));
-  const invitations = db.invitations.filter((i) => v.slugs.includes(i.slug));
+  const invitations = await listInvitations({ slugs: v.slugs });
   const intl = v.phone.replace(/\D/g, "").replace(/^0/, "92");
 
   return (
@@ -45,7 +47,7 @@ export default async function VisitorPage({ params }) {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-3xl text-white">{v.name || `Visitor #${v.id.slice(0, 6)}`}</h1>
-            {live ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">🟢 Online now</span> : null}
+            {live ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300"><span className="me-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />Online now</span> : null}
           </div>
           <div className="mt-1 text-sm text-white/55">
             {v.phone || "Anonymous visitor"} • {v.device} • {v.browser} on {v.os} • came from <span className="text-white/80">{v.source}</span>
@@ -58,10 +60,10 @@ export default async function VisitorPage({ params }) {
         <DeleteVisitorButton id={v.id} />
         {v.phone ? (
           <a
-            href={whatsappShareUrl(`Assalam o Alaikum ${v.name}! This is Best Invitation — can we help you with your invitation?`, intl)}
+            href={whatsappShareUrl(`Assalam o Alaikum ${v.name}! This is Dastak — can we help you with your invitation?`, intl)}
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white"
+            className="shrink-0 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-snow"
           >
             WhatsApp customer
           </a>

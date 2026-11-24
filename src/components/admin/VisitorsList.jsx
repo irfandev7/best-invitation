@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fmtMs, timeAgo } from "@/lib/analytics-format";
 
-const deviceIcon = (d) => (d === "Mobile" ? "📱" : d === "Tablet" ? "📲" : "💻");
 
-export function VisitorsList({ rows }) {
+export function VisitorsList({ rows, serverNow }) {
   const router = useRouter();
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
-  const [now, setNow] = useState(() => Date.now());
+  // Start from the server's clock so "5 min ago" matches the server HTML; the timer updates it after.
+  const [now, setNow] = useState(serverNow);
 
   // Keep "live" and "x min ago" fresh.
   useEffect(() => {
@@ -41,7 +41,7 @@ export function VisitorsList({ rows }) {
           <div className="flex gap-1 rounded-xl bg-white/5 p-1">
             {["all", "customers", "live"].map((f) => (
               <button key={f} onClick={() => setFilter(f)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm capitalize ${filter === f ? "bg-gold text-ink" : "text-white/70"}`}>
-                {f === "live" ? "🟢 Live now" : f}
+                {f === "live" ? "Live now" : f}
               </button>
             ))}
           </div>
@@ -81,7 +81,7 @@ export function VisitorsList({ rows }) {
                 </td>
                 <td className="px-5 py-3 text-gold">{fmtMs(r.activeMs)}</td>
                 <td className="px-5 py-3 text-xs text-white/60">
-                  {deviceIcon(r.device)} {r.device} • {r.browser} • {r.os}
+                  {r.device} • {r.browser} • {r.os}
                   <div className="text-white/40">from {r.source}</div>
                 </td>
                 <td className="px-5 py-3 text-xs text-white/60">{r.live ? <span className="text-emerald-300">Online now</span> : timeAgo(r.lastSeen, now)}</td>

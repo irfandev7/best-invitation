@@ -23,8 +23,8 @@ export function RequestsManager({ requests }) {
           {
             [
               ["all", "All types"],
-              ["design", "🎨 Custom designs"],
-              ["change", "🛠️ Changes"],
+              ["design", "Custom designs"],
+              ["change", "Changes"],
             ]
           .map(([k, label]) => (
             <button key={k} onClick={() => setKind(k)} className={`rounded-lg px-3 py-1.5 text-sm ${kind === k ? "bg-gold text-ink" : "text-white/70"}`}>
@@ -76,7 +76,7 @@ function RequestCard({ r }) {
             {r.customerPhone ? ` • ${r.customerPhone}` : ""} • {new Date(r.createdAt).toLocaleString("en-GB")}
           </div>
           {r.kind === "design" ? (
-            <div className="mt-1 text-xs text-purple-200">🎨 Custom design request{r.categoryLabel ? ` • ${r.categoryLabel}` : ""}</div>
+            <div className="mt-1 text-xs text-purple-200">Custom design request{r.categoryLabel ? ` • ${r.categoryLabel}` : ""}</div>
           ) : r.invitationLabel ? (
             <a href={`/i/${r.invitationSlug}`} target="_blank" className="mt-1 inline-block text-xs text-gold underline">
               {r.invitationLabel} ↗
@@ -107,7 +107,7 @@ function RequestCard({ r }) {
             </div>
           ) : (
             <Link href={`/admin/templates?request=${r.id}`} className="inline-block rounded-lg bg-purple-500/20 px-4 py-2 text-sm text-purple-100 hover:bg-purple-500/30">
-              🎨 Create custom design for {r.customerName}
+              Create custom design for {r.customerName}
             </Link>
           )}
         </div>
@@ -125,7 +125,7 @@ function RequestCard({ r }) {
             href={whatsappShareUrl(`Assalam o Alaikum ${r.customerName}! About your request: ${r.message.slice(0, 120)}`, r.customerPhone.replace(/\D/g, "").replace(/^0/, "92"))}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-[#25D366] px-4 py-2 text-sm font-semibold text-snow"
           >
             WhatsApp
           </a>

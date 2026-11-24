@@ -1,16 +1,19 @@
+import { AdminIcon } from "@/components/admin/AdminIcon";
 import { VisitorsList } from "@/components/admin/VisitorsList";
 import { getAnalytics, LIVE_MS } from "@/lib/analytics";
 import { fmtMs, pageLabel } from "@/lib/analytics-format";
-import { readDB } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getAllTemplates, getCategories } from "@/lib/db";
 
 export const metadata = { title: "Visitors" };
 
 export default async function VisitorsPage() {
-  const [a, db] = await Promise.all([getAnalytics(), readDB()]);
+  await requireAdmin();
+  const [a, categories, templates] = await Promise.all([getAnalytics(), getCategories(true), getAllTemplates()]);
   const now = Date.now();
   const names = {
-    categories: Object.fromEntries(db.categories.map((c) => [c.id, c.name])),
-    templates: Object.fromEntries(db.templates.map((t) => [t.id, t.name])),
+    categories: Object.fromEntries(categories.map((c) => [c.id, c.name])),
+    templates: Object.fromEntries(templates.map((t) => [t.id, t.name])),
   };
 
   const dayStart = new Date();
@@ -63,12 +66,12 @@ export default async function VisitorsPage() {
     }));
 
   const stats = [
-    { label: "Live now", value: live.length, icon: "🟢", tint: "from-emerald-500/30" },
-    { label: "Visitors today", value: todayVisitors, icon: "👥", tint: "from-violet/30" },
-    { label: "Page views today", value: todayViews.length, icon: "📄", tint: "from-sky-500/30" },
-    { label: "Avg. time per page", value: fmtMs(avgMs), icon: "⏱️", tint: "from-gold/30" },
-    { label: "Identified customers", value: customers.length, icon: "🙋", tint: "from-rose/30" },
-    { label: "All visitors (120 days)", value: visitors.length, icon: "🌍", tint: "from-amber-500/30" },
+    { label: "Live now", value: live.length, icon: "visitors", live: true },
+    { label: "Visitors today", value: todayVisitors, icon: "customers" },
+    { label: "Page views today", value: todayViews.length, icon: "views" },
+    { label: "Avg. time per page", value: fmtMs(avgMs), icon: "pending" },
+    { label: "Identified customers", value: customers.length, icon: "rsvp" },
+    { label: "All visitors (120 days)", value: visitors.length, icon: "catalogue" },
   ];
 
   return (
@@ -82,10 +85,17 @@ export default async function VisitorsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className={`rounded-2xl border border-white/5 bg-gradient-to-br ${s.tint} to-transparent p-5`}>
-            <div className="text-2xl">{s.icon}</div>
-            <div className="mt-3 text-2xl font-semibold text-white">{s.value}</div>
-            <div className="text-sm text-white/55">{s.label}</div>
+          <div key={s.label} className="rounded-xl border border-white/[0.08] bg-ink p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-white/50">
+                {s.live ? <span className="h-2 w-2 rounded-full bg-emerald-500" /> : null}
+                {s.label}
+              </div>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gold/[0.08] text-gold">
+                <AdminIcon name={s.icon} className="h-[18px] w-[18px]" />
+              </span>
+            </div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-white">{s.value}</div>
           </div>
         ))}
       </div>
@@ -123,7 +133,7 @@ export default async function VisitorsPage() {
         )}
       </div>
 
-      <VisitorsList rows={rows} />
+      <VisitorsList rows={rows} serverNow={now} />
     </div>
   );
 }
