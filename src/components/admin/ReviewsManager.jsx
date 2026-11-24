@@ -138,10 +138,10 @@ export function ReviewsManager({ reviews }) {
             </div>
             <div className="flex flex-wrap gap-5">
               <label className="flex items-center gap-2 text-sm text-white/80">
-                <input type="checkbox" className="accent-[#e7c36a]" checked={draft.approved} onChange={set("approved")} /> Approved (show on website)
+                <input type="checkbox" className="accent-[#556b2f]" checked={draft.approved} onChange={set("approved")} /> Approved (show on website)
               </label>
               <label className="flex items-center gap-2 text-sm text-white/80">
-                <input type="checkbox" className="accent-[#e7c36a]" checked={draft.featured} onChange={set("featured")} /> Featured (shown first)
+                <input type="checkbox" className="accent-[#556b2f]" checked={draft.featured} onChange={set("featured")} /> Featured (shown first)
               </label>
             </div>
             {err ? <p className="text-sm text-red-300">{err}</p> : null}

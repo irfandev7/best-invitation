@@ -49,7 +49,7 @@ export function ContactManager({ contact, messages, settingsWhatsapp }) {
           <h1 className="font-display text-3xl text-white">Contact page</h1>
           <p className="text-sm text-white/50">Everything shown on the website&apos;s Contact page, plus messages sent through its form.</p>
         </div>
-        <a href="/contact" target="_blank" className="btn-ghost rounded-xl px-5 py-2.5 text-sm text-white">🌐 View page</a>
+        <a href="/contact" target="_blank" className="btn-ghost rounded-xl px-5 py-2.5 text-sm text-white">View page ↗</a>
       </div>
 
       <form onSubmit={save} className="glass space-y-6 rounded-2xl p-6">
@@ -88,7 +88,7 @@ export function ContactManager({ contact, messages, settingsWhatsapp }) {
         </div>
 
         <label className="flex items-center gap-2 text-sm text-white/80">
-          <input type="checkbox" className="accent-[#e7c36a]" checked={c.formEnabled} onChange={set("formEnabled")} /> Show the contact form
+          <input type="checkbox" className="accent-[#556b2f]" checked={c.formEnabled} onChange={set("formEnabled")} /> Show the contact form
         </label>
 
         <div className="flex items-center gap-4">

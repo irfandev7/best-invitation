@@ -25,7 +25,7 @@ export function WordingLibrary({ categories }) {
             data-active={cat === c.id}
             className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${cat === c.id ? "btn-gold" : "btn-ghost text-white/75 hover:text-white"}`}
           >
-            <CategoryIcon id={c.id} emoji={c.icon} color={c.color ?? "#e7c36a"} className="h-5 w-5" /> {c.name}
+            <CategoryIcon id={c.id} emoji={c.icon} color={c.color ?? "#556b2f"} className="h-5 w-5" /> {c.name}
           </button>
         ))}
       </ChipScroller>

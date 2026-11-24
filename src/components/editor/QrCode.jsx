@@ -14,7 +14,7 @@ export function QrCode({ value, size = 220, filename = "invitation-qr.png" }) {
   return (
     <div className="flex flex-col items-center gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="QR code" width={size} height={size} className="rounded-xl bg-white p-2" />
+      <img src={src} alt="QR code" width={size} height={size} className="rounded-xl bg-snow p-2" />
       <a href={src} download={filename} className="btn-ghost rounded-full px-4 py-2 text-xs text-white">
         {t("Download QR (for printed cards)", "QR ڈاؤن لوڈ کریں (چھپے کارڈ کے لیے)")}
       </a>

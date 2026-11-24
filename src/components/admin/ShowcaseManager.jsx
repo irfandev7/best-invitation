@@ -42,7 +42,7 @@ export function ShowcaseManager({ showcase }) {
           <h1 className="font-display text-3xl text-white">Home showcase</h1>
           <p className="text-sm text-white/50">The sample &ldquo;Guest dashboard&rdquo; card in the home page&apos;s headcount section.</p>
         </div>
-        <a href="/" target="_blank" className="btn-ghost rounded-xl px-5 py-2.5 text-sm text-white">🌐 View home page</a>
+        <a href="/" target="_blank" className="btn-ghost rounded-xl px-5 py-2.5 text-sm text-white">View home page ↗</a>
       </div>
 
       <div className="grid items-start gap-8 xl:grid-cols-[1fr_440px]">
@@ -104,10 +104,10 @@ export function ShowcaseManager({ showcase }) {
 
           <div className="flex flex-wrap gap-5">
             <label className="flex items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" className="accent-[#e7c36a]" checked={s.live} onChange={set("live")} /> Show &ldquo;Live&rdquo; badge
+              <input type="checkbox" className="accent-[#556b2f]" checked={s.live} onChange={set("live")} /> Show &ldquo;Live&rdquo; badge
             </label>
             <label className="flex items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" className="accent-[#e7c36a]" checked={s.visible} onChange={set("visible")} /> Show this card on the home page
+              <input type="checkbox" className="accent-[#556b2f]" checked={s.visible} onChange={set("visible")} /> Show this card on the home page
             </label>
           </div>
 

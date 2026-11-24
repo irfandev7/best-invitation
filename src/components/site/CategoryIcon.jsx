@@ -548,7 +548,7 @@ const FEATURE_ICONS = {
 };
 
 export function FeatureIcon({ name, className = "h-10 w-10" }) {
-  return <GoldIcon gradId={`fig-${name}`} draw={FEATURE_ICONS[name]} fill="#e7c36a2e" className={className} />;
+  return <GoldIcon gradId={`fig-${name}`} draw={FEATURE_ICONS[name]} fill="#556b2f1f" className={className} />;
 }
 
 function GoldIcon({ gradId, draw, fill, className }) {
@@ -558,9 +558,9 @@ function GoldIcon({ gradId, draw, fill, className }) {
     <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
       <defs>
         <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48">
-          <stop offset="0%" stopColor="#fbe7a6" />
-          <stop offset="45%" stopColor="#e7c36a" />
-          <stop offset="100%" stopColor="#b8862b" />
+          <stop offset="0%" stopColor="#8a9a5b" />
+          <stop offset="45%" stopColor="#556b2f" />
+          <stop offset="100%" stopColor="#3b4a1f" />
         </linearGradient>
       </defs>
       <g fill="none" stroke={`url(#${grad})`} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">

@@ -11,7 +11,7 @@ const empty = {
   name: "",
   tagline: "",
   icon: "🎉",
-  color: "#e7c36a",
+  color: "#556b2f",
   active: true,
   order: 99,
   fields: {
@@ -194,7 +194,7 @@ export function CategoriesManager({ categories, counts }) {
             </div>
 
             <label className="flex items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" className="accent-[#e7c36a]" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} /> Show on website
+              <input type="checkbox" className="accent-[#556b2f]" checked={draft.active} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} /> Show on website
             </label>
             {err ? <p className="text-sm text-red-300">{err}</p> : null}
             <button disabled={saving || !draft.name} onClick={save} className="btn-gold w-full rounded-xl py-3 text-sm disabled:opacity-60">{saving ? "Saving…" : "Save category"}</button>

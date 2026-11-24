@@ -1,13 +1,39 @@
 @import "tailwindcss";
 
+/*
+ * Olive green + white theme. The site was first designed dark, so its classes speak in that
+ * language and the tokens below translate it:
+ *   white  = foreground (text, and faint tints like bg-white/5 or border-white/10) → dark olive-black
+ *   ink    = page background                                                       → white
+ *   gold   = accent (headings, buttons, highlights)                                → olive green
+ * `snow` is real white, for text on olive / coloured buttons. Light status shades (text-red-300…)
+ * are darkened so they stay readable on white. Invitation cards and the guest page keep their own
+ * colours via `.invite-card` / `.native-colors` below; `.on-olive` is for olive areas (footer).
+ */
 @theme {
-  --color-ink: #0c0714;
-  --color-ink-2: #160d22;
-  --color-ink-3: #22152f;
-  --color-gold: #e7c36a;
-  --color-gold-2: #f6dfa0;
-  --color-rose: #ff7aa8;
-  --color-violet: #8b5cf6;
+  --color-ink: #ffffff;
+  --color-ink-2: #f6f7f0;
+  --color-ink-3: #eceee3;
+  --color-white: #1e2417;
+  --color-snow: #ffffff;
+  --color-gold: #556b2f;
+  --color-gold-2: #8a9a5b;
+  --color-olive: #556b2f;
+  --color-olive-deep: #3b4a1f;
+  --color-rose: #be185d;
+  --color-violet: #6d28d9;
+  --color-red-200: #b91c1c;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-emerald-200: #047857;
+  --color-emerald-300: #047857;
+  --color-amber-200: #b45309;
+  --color-amber-300: #b45309;
+  --color-purple-100: #6b21a8;
+  --color-purple-200: #7e22ce;
+  --color-violet-200: #6d28d9;
+  --color-sky-300: #0369a1;
+  --color-rose-300: #be123c;
   /* Latin font first; Urdu mode below puts Nastaliq first. */
   --font-display: var(--font-serif), var(--font-urdu), serif;
   --font-body: var(--font-sans), var(--font-urdu), system-ui, sans-serif;
@@ -15,11 +41,12 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 body {
   background: var(--color-ink);
-  color: #f4eefc;
+  color: var(--color-white);
   font-family: var(--font-sans), var(--font-urdu), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -59,7 +86,7 @@ body {
 }
 
 .text-gradient-gold {
-  background: linear-gradient(100deg, #f6dfa0 0%, #e7c36a 35%, #fff4d1 50%, #c99a3b 75%, #f6dfa0 100%);
+  background: linear-gradient(100deg, #6b7f3a 0%, #556b2f 35%, #8fa05a 50%, #3b4a1f 75%, #6b7f3a 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -74,65 +101,72 @@ body {
 }
 
 .glass {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(30, 36, 23, 0.09);
+  box-shadow: 0 1px 2px rgba(30, 36, 23, 0.04), 0 12px 32px -18px rgba(30, 36, 23, 0.18);
   backdrop-filter: blur(14px);
 }
 
+/* Main (olive) button — the name is from the original gold theme. */
 .btn-gold {
-  background: linear-gradient(135deg, #f6dfa0, #e7c36a 50%, #c99a3b);
-  color: #1a1024;
+  background: linear-gradient(135deg, #6f8440, #556b2f 50%, #3b4a1f);
+  color: #fff;
   font-weight: 600;
-  box-shadow: 0 10px 30px -10px rgba(231, 195, 106, 0.6);
+  box-shadow: 0 10px 26px -12px rgba(59, 74, 31, 0.55);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .btn-gold:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 40px -10px rgba(231, 195, 106, 0.8);
+  box-shadow: 0 16px 34px -12px rgba(59, 74, 31, 0.7);
 }
 
 .btn-ghost {
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(30, 36, 23, 0.16);
+  background: rgba(255, 255, 255, 0.7);
   transition: background 0.2s, border-color 0.2s;
 }
 .btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(231, 195, 106, 0.6);
+  background: rgba(85, 107, 47, 0.07);
+  border-color: rgba(85, 107, 47, 0.55);
 }
 
-.input {
-  width: 100%;
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 0.65rem 0.9rem;
-  color: #fff;
-  outline: none;
-  transition: border-color 0.2s, background 0.2s;
-}
-.input:focus {
-  border-color: #e7c36a;
-  background: rgba(255, 255, 255, 0.08);
-}
-.input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
-}
-select.input option {
-  background: #160d22;
-}
-.label {
-  display: block;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 0.35rem;
+/* In the components layer so utilities on a field (e.g. icon padding !ps-11, py-2) win over these defaults. */
+@layer components {
+  .input {
+    width: 100%;
+    border-radius: 0.75rem;
+    background: #fff;
+    border: 1px solid rgba(30, 36, 23, 0.16);
+    padding: 0.65rem 0.9rem;
+    color: #1e2417;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus {
+    border-color: #556b2f;
+    box-shadow: 0 0 0 3px rgba(85, 107, 47, 0.14);
+  }
+  .input::placeholder {
+    color: rgba(30, 36, 23, 0.4);
+  }
+  select.input option {
+    background: #fff;
+    color: #1e2417;
+  }
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(30, 36, 23, 0.62);
+    margin-bottom: 0.35rem;
+  }
 }
 
 .card-shadow {
   box-shadow:
-    0 30px 60px -20px rgba(0, 0, 0, 0.7),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
+    0 24px 48px -22px rgba(30, 36, 23, 0.38),
+    0 0 0 1px rgba(30, 36, 23, 0.06);
 }
 
 /* 3D helpers */
@@ -166,15 +200,15 @@ select.input option {
 
 .bg-aurora {
   background:
-    radial-gradient(40% 50% at 15% 20%, rgba(139, 92, 246, 0.25), transparent 70%),
-    radial-gradient(35% 45% at 85% 10%, rgba(255, 122, 168, 0.18), transparent 70%),
-    radial-gradient(50% 50% at 50% 100%, rgba(231, 195, 106, 0.12), transparent 70%);
+    radial-gradient(40% 50% at 15% 20%, rgba(85, 107, 47, 0.12), transparent 70%),
+    radial-gradient(35% 45% at 85% 10%, rgba(138, 154, 91, 0.16), transparent 70%),
+    radial-gradient(50% 50% at 50% 100%, rgba(214, 205, 160, 0.22), transparent 70%);
 }
 
 .grid-lines {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(rgba(30, 36, 23, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 36, 23, 0.05) 1px, transparent 1px);
   background-size: 60px 60px;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
@@ -192,11 +226,49 @@ select.input option {
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(30, 36, 23, 0.18);
   border-radius: 99px;
 }
 
 /* Cards keep their own typography regardless of site language. */
 .invite-card {
   line-height: 1.3;
+}
+
+/* Invitation cards, the guest page and its cover animation keep the original colours. */
+.invite-card,
+.native-colors {
+  color-scheme: dark;
+  --color-ink: #0c0714;
+  --color-ink-2: #160d22;
+  --color-ink-3: #22152f;
+  --color-white: #ffffff;
+  --color-gold: #e7c36a;
+  --color-gold-2: #f6dfa0;
+  --color-rose: #ff7aa8;
+  --color-violet: #8b5cf6;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-purple-100: #f3e8ff;
+  --color-purple-200: #e9d5ff;
+  --color-violet-200: #ddd6fe;
+  --color-sky-300: #7dd3fc;
+  --color-rose-300: #fda4af;
+}
+
+/* Olive areas (footer): white text, light-olive accents. */
+.on-olive {
+  background: linear-gradient(180deg, #556b2f, #3b4a1f);
+  color: #fff;
+  --color-white: #ffffff;
+  --color-gold: #e4ebc6;
+  --color-gold-2: #f3f6e6;
+}
+.on-olive .text-gradient-gold {
+  background-image: linear-gradient(100deg, #f3f6e6 0%, #d3dcab 40%, #ffffff 55%, #d3dcab 75%, #f3f6e6 100%);
 }

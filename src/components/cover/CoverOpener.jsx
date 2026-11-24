@@ -17,7 +17,7 @@ export function CoverOpener(props) {
   const { cover, opening, thumb } = props;
   if (cover.kind === "envelope") return <Envelope {...props} />;
   return (
-    <div className="relative w-full" style={{ aspectRatio: "5 / 7", perspective: 1400, containerType: "inline-size" }}>
+    <div className="native-colors relative w-full" style={{ aspectRatio: "5 / 7", perspective: 1400, containerType: "inline-size" }}>
       <div className="absolute inset-0" style={{ animation: !thumb && !opening ? "cvfloat 4.5s ease-in-out infinite" : undefined, transformStyle: "preserve-3d" }}>
         <Card {...props} />
         <Kind {...props} />

@@ -15,7 +15,7 @@ export function cleanCategory(b, existing) {
     name,
     tagline: s(b.tagline, existing?.tagline),
     icon: s(b.icon, existing?.icon) || "🎉",
-    color: s(b.color, existing?.color) || "#e7c36a",
+    color: s(b.color, existing?.color) || "#556b2f",
     nameUr: s(b.nameUr, existing?.nameUr ?? ""),
     taglineUr: s(b.taglineUr, existing?.taglineUr ?? ""),
     active: typeof b.active === "boolean" ? b.active : existing?.active ?? true,

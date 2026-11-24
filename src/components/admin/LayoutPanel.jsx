@@ -115,7 +115,7 @@ export function LayoutPanel({
 
       {/* selected field */}
       {f ? (
-        <div className="space-y-3 rounded-lg bg-black/20 p-3">
+        <div className="space-y-3 rounded-lg bg-white/5 p-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Shows</label>

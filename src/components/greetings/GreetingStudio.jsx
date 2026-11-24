@@ -156,7 +156,7 @@ function Studio({ greeting, seed, onClose }) {
             <label className="label">{t("Message", "پیغام")}</label>
             <textarea dir="auto" className="input min-h-32" value={message} onChange={(e) => setMessage(e.target.value)} />
           </div>
-          <button disabled={busy} onClick={share} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} onClick={share} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-semibold text-snow disabled:opacity-60">
             <WhatsIcon /> {t("Share on WhatsApp", "واٹس ایپ پر بھیجیں")}
           </button>
           <button disabled={busy} onClick={download} className="btn-gold w-full rounded-xl py-3 disabled:opacity-60">

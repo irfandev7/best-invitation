@@ -49,7 +49,7 @@ export function CoverPicker({
               ▶ {t("Preview opening", "کھلنا دیکھیں")}
             </button>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-white/80">
-              <input type="checkbox" className="accent-[#e7c36a]" checked={sound} onChange={(e) => onSound(e.target.checked)} />
+              <input type="checkbox" className="accent-[#556b2f]" checked={sound} onChange={(e) => onSound(e.target.checked)} />
               🔊 {t("Opening sound", "کھلنے کی آواز")}
             </label>
           </div>
@@ -180,7 +180,7 @@ function LiveThumb({ cover, template, initials, names }) {
           card={<div className="h-full w-full" style={{ background: `radial-gradient(100% 70% at 50% 0%, ${template.palette.bg2}, ${template.palette.bg} 75%)` }} />}
         />
       </div>
-      {!playing ? <span className="pointer-events-none absolute bottom-1 right-1 z-[50] rounded-full bg-black/50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white/90 backdrop-blur-sm">▶ LIVE</span> : null}
+      {!playing ? <span className="pointer-events-none absolute bottom-1 right-1 z-[50] rounded-full bg-black/50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-snow/90 backdrop-blur-sm">▶ LIVE</span> : null}
     </div>
   );
 }

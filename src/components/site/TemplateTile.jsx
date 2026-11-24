@@ -23,7 +23,7 @@ export function TemplateTile({
             <span className="btn-gold rounded-full px-5 py-2 text-sm">{t("Customise this card", "یہ کارڈ اپنا بنائیں")}</span>
           </div>
           {template.featured ? (
-            <span className="absolute start-3 top-3 z-20 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold backdrop-blur">
+            <span className="absolute start-3 top-3 z-20 rounded-full bg-ink/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold shadow-sm backdrop-blur">
               ★ {t("Bestseller", "مقبول")}
             </span>
           ) : null}
