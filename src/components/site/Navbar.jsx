@@ -16,15 +16,21 @@ const links = (t) => [
   { href: "/contact", label: t("Contact", "رابطہ") },
 ];
 
+/**
+ * The Dastak logo (envelope + name, without the tagline, which is too small to read here).
+ * Used in the navbar and admin; the footer shows the full logo with its tagline.
+ */
 export function Logo({ className = "" }) {
   return (
-    <Link href="/" dir="ltr" className={cn("flex items-center gap-2", className)}>
-      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-gold-2 via-gold to-amber-700 text-lg shadow-lg shadow-gold/30">
-        <span className="font-[family-name:var(--font-script)] text-2xl leading-none text-ink">B</span>
-      </span>
-      <span className="whitespace-nowrap font-display text-lg tracking-wide text-white">
-        Best <span className="text-gradient-gold">Invitation</span>
-      </span>
+    <Link href="/" dir="ltr" aria-label="Dastak — home" className={cn("group flex shrink-0 items-center", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo/dastak-nav.webp"
+        alt="Dastak"
+        width={431}
+        height={120}
+        className="h-11 w-auto transition-transform duration-300 group-hover:-translate-y-0.5 sm:h-12"
+      />
     </Link>
   );
 }

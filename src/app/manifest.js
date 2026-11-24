@@ -7,11 +7,12 @@ export default function manifest() {
     description: DEFAULT_DESCRIPTION,
     start_url: "/",
     display: "standalone",
-    background_color: "#0c0714",
-    theme_color: "#0c0714",
+    background_color: "#ffffff",
+    theme_color: "#556b2f",
+    // The envelope from the Dastak logo (src/app/icon.png, src/app/apple-icon.png).
     icons: [
-      { src: "/icon", sizes: "512x512", type: "image/png" },
-      { src: "/apple-icon", sizes: "180x180", type: "image/png" },
+      { src: "/icon.png", sizes: "96x96", type: "image/png" },
+      { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
   };
 }

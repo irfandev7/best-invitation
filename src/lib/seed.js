@@ -647,7 +647,7 @@ export function buildSeed() {
     categories: SEED_CATEGORIES.map((c) => ({ ...c, fields: { ...c.fields } })),
     templates,
     invitations: [],
-    settings: { siteName: "Best Invitation", whatsappNumber: "923001234567", currency: "Rs" },
+    settings: { siteName: "Dastak", whatsappNumber: "923001234567", currency: "Rs" },
     customers: [],
     requests: [],
     seedVersion: SEED_VERSION,

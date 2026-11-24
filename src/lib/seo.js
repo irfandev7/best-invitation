@@ -2,7 +2,7 @@ import { siteUrl } from "./utils";
 
 /** Search engine / social sharing helpers. Set NEXT_PUBLIC_SITE_URL to the live domain. */
 
-export const SITE_NAME = "Best Invitation";
+export const SITE_NAME = "Dastak";
 export const SITE_TAGLINE = "Digital Invitation Cards for WhatsApp";
 export const DEFAULT_DESCRIPTION =
   "Create beautiful digital invitation cards for Shaadi, Mehndi, Nikah, Walima, birthdays, Aqiqah and more. Customise in minutes, share on WhatsApp, collect RSVPs and update anytime.";
@@ -59,7 +59,7 @@ export function organizationLd(contact) {
     "@id": absUrl("/#organization"),
     name: SITE_NAME,
     url: absUrl("/"),
-    logo: absUrl("/icon"),
+    logo: absUrl("/apple-icon.png"),
     description: DEFAULT_DESCRIPTION,
     ...(contact?.email ? { email: contact.email } : {}),
     ...(contact?.address ? { address: contact.address } : {}),

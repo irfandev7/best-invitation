@@ -42,7 +42,7 @@ export function ReviewsSection({ reviews, stats, t }) {
                 </figcaption>
                 {r.reply ? (
                   <div className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-white/60">
-                    <span className="font-semibold text-gold">{t("Best Invitation team:", "بیسٹ انویٹیشن ٹیم:")}</span> {r.reply}
+                    <span className="font-semibold text-gold">{t("Dastak team:", "دستک ٹیم:")}</span> {r.reply}
                   </div>
                 ) : null}
               </figure>
