@@ -1,15 +1,17 @@
 import { InvitationsManager } from "@/components/admin/InvitationsManager";
-import { readDB, toPublic } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getAllTemplates, getCategories, getSettings, listInvitations, toPublic } from "@/lib/db";
 
 export default async function AdminInvitations() {
-  const db = await readDB();
-  const list = [...db.invitations].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(toPublic);
+  await requireAdmin();
+  const [invitations, templates, categories, settings] = await Promise.all([listInvitations({ children: true }), getAllTemplates(), getCategories(true), getSettings()]);
   return (
     <InvitationsManager
-      invitations={list}
-      templates={db.templates.map((t) => ({ id: t.id, name: t.name }))}
-      categories={db.categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon }))}
-      currency={db.settings.currency}
+      // Photos and the password hash aren't needed in the list and would make the page huge.
+      invitations={invitations.map((i) => ({ ...toPublic(i), data: { ...i.data, photoUrl: "", gallery: [], passwordHash: "" } }))}
+      templates={templates.map((t) => ({ id: t.id, name: t.name }))}
+      categories={categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon }))}
+      currency={settings.currency}
     />
   );
 }

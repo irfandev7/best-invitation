@@ -1,13 +1,12 @@
 import { CategoriesManager } from "@/components/admin/CategoriesManager";
-import { readDB } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getAllTemplates, getCategories, invitationCountsBy } from "@/lib/db";
 
 export default async function AdminCategories() {
-  const db = await readDB();
+  await requireAdmin();
+  const [categories, templates, invitations] = await Promise.all([getCategories(true), getAllTemplates(), invitationCountsBy("category_id")]);
   const counts = Object.fromEntries(
-    db.categories.map((c) => [
-      c.id,
-      { templates: db.templates.filter((t) => t.categoryIds.includes(c.id)).length, invitations: db.invitations.filter((i) => i.categoryId === c.id).length },
-    ]),
+    categories.map((c) => [c.id, { templates: templates.filter((t) => t.categoryIds.includes(c.id)).length, invitations: invitations[c.id] ?? 0 }]),
   );
-  return <CategoriesManager categories={[...db.categories].sort((a, b) => a.order - b.order)} counts={counts} />;
+  return <CategoriesManager categories={categories} counts={counts} />;
 }

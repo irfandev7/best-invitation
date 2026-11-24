@@ -2,27 +2,36 @@ import Link from "next/link";
 import { DeleteCustomerButton } from "@/components/admin/DeleteCustomerButton";
 import { getAnalytics } from "@/lib/analytics";
 import { fmtDateTime, fmtMs, timeAgo } from "@/lib/analytics-format";
-import { readDB } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { getAllTemplates, getCategories, getSettings, listCustomers, listInvitations, listRequests } from "@/lib/db";
 import { formatPrice, whatsappShareUrl } from "@/lib/utils";
 
 export const metadata = { title: "Customers" };
 
 export default async function CustomersPage() {
-  const [db, a] = await Promise.all([readDB(), getAnalytics()]);
-  const cur = db.settings.currency;
+  await requireAdmin();
+  const [customers, invitations, requests, templates, categories, settings, a] = await Promise.all([
+    listCustomers(),
+    listInvitations(),
+    listRequests(),
+    getAllTemplates(),
+    getCategories(true),
+    getSettings(),
+    getAnalytics({ views: false }),
+  ]);
+  const cur = settings.currency;
   const now = Date.now();
 
-  const rows = [...db.customers]
-    .sort((x, y) => y.lastLoginAt.localeCompare(x.lastLoginAt))
+  const rows = customers
     .map((c) => {
-      const invs = db.invitations.filter((i) => i.customerId === c.id);
+      const invs = invitations.filter((i) => i.customerId === c.id);
       const visitor = Object.values(a.visitors).find((v) => v.slugs.some((s) => invs.some((i) => i.slug === s)) || (v.name === c.name && (v.phone === c.phone || v.phone === c.email)));
       return {
         c,
         invs,
         paid: invs.filter((i) => i.paid && i.price > 0).reduce((s, i) => s + i.price, 0),
         due: invs.filter((i) => !i.paid && i.price > 0).reduce((s, i) => s + i.price, 0),
-        openRequests: db.requests.filter((r) => r.customerId === c.id && r.status === "open").length,
+        openRequests: requests.filter((r) => r.customerId === c.id && r.status === "open").length,
         visitor,
       };
     });
@@ -32,7 +41,7 @@ export default async function CustomersPage() {
       <div>
         <h1 className="font-display text-3xl text-white">Customers</h1>
         <p className="text-sm text-white/50">
-          {db.customers.length} registered • {db.customers.filter((c) => c.googleId).length} via Google • which designs each customer booked
+          {customers.length} registered • {customers.filter((c) => c.googleId).length} via Google • which designs each customer booked
         </p>
       </div>
 
@@ -74,15 +83,15 @@ export default async function CustomersPage() {
                   ) : null}
                   {visitor ? (
                     <Link href={`/admin/visitors/${visitor.id}`} className="rounded-full bg-violet/20 px-3 py-1 text-violet-200">
-                      👥 {visitor.views} pages • {fmtMs(visitor.activeMs)}
+                      {visitor.views} pages • {fmtMs(visitor.activeMs)}
                     </Link>
                   ) : null}
                   {c.phone ? (
                     <a
-                      href={whatsappShareUrl(`Assalam o Alaikum ${c.name}! This is Best Invitation.`, c.phone.replace(/\D/g, "").replace(/^0/, "92"))}
+                      href={whatsappShareUrl(`Assalam o Alaikum ${c.name}! This is Dastak.`, c.phone.replace(/\D/g, "").replace(/^0/, "92"))}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white"
+                      className="rounded-full bg-[#25D366] px-3 py-1 font-semibold text-snow"
                     >
                       WhatsApp
                     </a>
@@ -93,8 +102,8 @@ export default async function CustomersPage() {
               {invs.length ? (
                 <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {invs.map((i) => {
-                    const t = db.templates.find((x) => x.id === i.templateId);
-                    const cat = db.categories.find((x) => x.id === i.categoryId);
+                    const t = templates.find((x) => x.id === i.templateId);
+                    const cat = categories.find((x) => x.id === i.categoryId);
                     return (
                       <a key={i.id} href={`/i/${i.slug}`} target="_blank" className="flex items-center gap-3 rounded-xl bg-white/5 p-3 hover:bg-white/10">
                         <span className="h-10 w-8 shrink-0 rounded" style={{ background: t ? `linear-gradient(135deg, ${t.palette.bg2}, ${t.palette.primary})` : "#333" }} />
