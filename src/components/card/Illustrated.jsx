@@ -1,4 +1,5 @@
 import { seeded } from "@/lib/utils";
+import { foilStops } from "./tone";
 
 /*
  * Illustrated card styles (catalogue v8). All draw in the same 500 x 700 viewBox as
@@ -9,10 +10,21 @@ import { seeded } from "@/lib/utils";
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const SVG = (props) => (
-  <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+  <svg viewBox="0 0 500 700" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
     {props.children}
   </svg>
 );
+
+/** Metallic sheen made from one colour (same as Decorations' Foil; kept local to avoid an import cycle). */
+function FoilDef({ id, c }) {
+  return (
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="170" y2="230" spreadMethod="reflect">
+      {foilStops(c).map(([o, col]) => (
+        <stop key={o} offset={o} stopColor={col} />
+      ))}
+    </linearGradient>
+  );
+}
 
 // ---------- shared pieces ----------
 
@@ -139,18 +151,21 @@ function GoldCorner({ color, t }) {
 
 // ---------- styles ----------
 
-export function Hydrangea({ p, seed }) {
+export function Hydrangea({ p, seed, uid }) {
+  const k = uid ?? seed;
   const colors = [p.accent, p.bg2, "#ffffff", p.primary];
   const leaf = "#7d9a86";
   return (
     <SVG>
       <defs>
-        <radialGradient id={`hw-${seed}`} cx="50%" cy="45%" r="70%">
+        <radialGradient id={`hw-${k}`} cx="50%" cy="45%" r="70%">
           <stop offset="60%" stopColor={p.bg} stopOpacity="0" />
           <stop offset="100%" stopColor={p.accent} stopOpacity="0.35" />
         </radialGradient>
       </defs>
-      <rect width="500" height="700" fill={`url(#hw-${seed})`} />
+      <rect width="500" height="700" fill={`url(#hw-${k})`} />
+      <rect x="24" y="24" width="452" height="652" rx="12" fill="none" stroke={p.primary} strokeOpacity="0.28" strokeWidth="1" />
+      <rect x="31" y="31" width="438" height="638" rx="9" fill="none" stroke={p.primary} strokeOpacity="0.14" strokeWidth="0.7" />
       <Cluster cx={40} cy={50} r={80} seed={seed + 1} colors={colors} leaf={leaf} />
       <Cluster cx={150} cy={-5} r={55} seed={seed + 2} colors={colors} leaf={leaf} />
       <Cluster cx={470} cy={60} r={75} seed={seed + 3} colors={colors} leaf={leaf} />
@@ -163,21 +178,22 @@ export function Hydrangea({ p, seed }) {
   );
 }
 
-export function Palace({ p, seed }) {
+export function Palace({ p, seed, uid }) {
+  const k = uid ?? seed;
   const drape = p.accent;
   return (
     <SVG>
       <defs>
-        <linearGradient id={`dr-${seed}`} x1="0" x2="1">
+        <linearGradient id={`dr-${k}`} x1="0" x2="1">
           {[0, 0.18, 0.32, 0.5, 0.66, 0.82, 1].map((o, i) => <stop key={o} offset={o} stopColor={drape} stopOpacity={i % 2 ? 0.7 : 1} />)}
         </linearGradient>
-        <linearGradient id={`sky-${seed}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`sky-${k}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.bg2} />
           <stop offset="1" stopColor={p.bg} />
         </linearGradient>
       </defs>
       {/* garden view through the arch */}
-      <rect width="500" height="700" fill={`url(#sky-${seed})`} />
+      <rect width="500" height="700" fill={`url(#sky-${k})`} />
       <path d="M0 520 C 120 500 380 500 500 520 V700 H0 Z" fill="#7da37a" opacity="0.18" />
       
       {/* pillars */}
@@ -189,8 +205,8 @@ export function Palace({ p, seed }) {
         </g>
       ))}
       {/* drapes */}
-      <path d="M0 0 H150 C130 120 100 230 118 330 C85 322 70 360 55 420 C45 520 25 620 0 700 Z" fill={`url(#dr-${seed})`} />
-      <path d="M500 0 H350 C370 120 400 230 382 330 C415 322 430 360 445 420 C455 520 475 620 500 700 Z" fill={`url(#dr-${seed})`} />
+      <path d="M0 0 H150 C130 120 100 230 118 330 C85 322 70 360 55 420 C45 520 25 620 0 700 Z" fill={`url(#dr-${k})`} />
+      <path d="M500 0 H350 C370 120 400 230 382 330 C415 322 430 360 445 420 C455 520 475 620 500 700 Z" fill={`url(#dr-${k})`} />
       {[30, 70, 110].map((x) => <path key={x} d={`M${x} 0 C ${x - 5} 150 ${x - 20} 300 ${x * 0.6} 420`} stroke={p.text} strokeOpacity="0.12" fill="none" />)}
       {[470, 430, 390].map((x) => <path key={x} d={`M${x} 0 C ${x + 5} 150 ${x + 20} 300 ${500 - (500 - x) * 0.6} 420`} stroke={p.text} strokeOpacity="0.12" fill="none" />)}
       {/* tie-backs */}
@@ -232,11 +248,15 @@ export function Palace({ p, seed }) {
   );
 }
 
-export function GoldRose({ p }) {
-  const c = p.accent;
+export function GoldRose({ p, uid = "gr" }) {
+  const c = `url(#f-${uid})`;
   return (
     <SVG>
-      <rect x="18" y="18" width="464" height="664" fill="none" stroke={c} strokeWidth="1.2" />
+      <defs>
+        <FoilDef id={`f-${uid}`} c={p.accent} />
+      </defs>
+      <rect x="18" y="18" width="464" height="664" fill="none" stroke={c} strokeWidth="1.4" />
+      <rect x="25" y="25" width="450" height="650" fill="none" stroke={p.accent} strokeOpacity="0.4" strokeWidth="0.6" />
       <GoldCorner color={c} t="" />
       <GoldCorner color={c} t="translate(500 0) scale(-1 1)" />
       <LineRose x={430} y={600} r={48} color={c} rot={-10} />
@@ -250,20 +270,22 @@ export function GoldRose({ p }) {
   );
 }
 
-export function Portrait({ p, seed, photo }) {
-  const c = p.accent;
-  const clip = `pt-${seed}`;
+export function Portrait({ p, seed, photo, uid }) {
+  const k = uid ?? seed;
+  const c = `url(#f-${k})`;
+  const clip = `pt-${k}`;
   return (
     <SVG>
       <defs>
         <clipPath id={clip}>
           <path d="M110 300 V140 C110 70 175 35 250 35 C325 35 390 70 390 140 V300 Z" />
         </clipPath>
-        <linearGradient id={`pf-${seed}`} x1="0" y1="0" x2="0" y2="1">
+        <FoilDef id={`f-${k}`} c={p.accent} />
+        <linearGradient id={`pf-${k}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.bg2} />
           <stop offset="1" stopColor={p.accent} stopOpacity="0.5" />
         </linearGradient>
-        <linearGradient id={`pfade-${seed}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`pfade-${k}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0.7" stopColor={p.bg} stopOpacity="0" />
           <stop offset="1" stopColor={p.bg} stopOpacity="0.9" />
         </linearGradient>
@@ -273,12 +295,12 @@ export function Portrait({ p, seed, photo }) {
           <image href={photo} x="110" y="35" width="280" height="265" preserveAspectRatio="xMidYMid slice" />
         ) : (
           <>
-            <rect x="110" y="35" width="280" height="265" fill={`url(#pf-${seed})`} />
+            <rect x="110" y="35" width="280" height="265" fill={`url(#pf-${k})`} />
             <circle cx="250" cy="150" r="70" fill={p.bg} opacity="0.35" />
             <Couple x={262} y={300} s={1.05} p={p} />
           </>
         )}
-        <rect x="110" y="35" width="280" height="265" fill={`url(#pfade-${seed})`} />
+        <rect x="110" y="35" width="280" height="265" fill={`url(#pfade-${k})`} />
       </g>
       <path d="M110 300 V140 C110 70 175 35 250 35 C325 35 390 70 390 140 V300" fill="none" stroke={c} strokeWidth="2" />
       <path d="M100 306 V140 C100 62 170 25 250 25 C330 25 400 62 400 140 V306" fill="none" stroke={c} strokeWidth="0.8" />
@@ -287,7 +309,8 @@ export function Portrait({ p, seed, photo }) {
       <LineRose x={70} y={630} r={34} color={c} rot={15} />
       <LineRose x={95} y={300} r={20} color={c} rot={-30} />
       <LineRose x={405} y={300} r={20} color={c} rot={30} />
-      <rect x="16" y="16" width="468" height="668" fill="none" stroke={c} strokeOpacity="0.5" />
+      <rect x="16" y="16" width="468" height="668" fill="none" stroke={c} strokeOpacity="0.75" />
+      <rect x="23" y="23" width="454" height="654" fill="none" stroke={p.accent} strokeOpacity="0.3" strokeWidth="0.6" />
     </SVG>
   );
 }
@@ -324,16 +347,19 @@ export function CoupleScene({ p, seed }) {
   );
 }
 
-export function PressedFoil({ p, seed }) {
+export function PressedFoil({ p, seed, uid }) {
+  const k = uid ?? seed;
+  const f = `url(#f-${k})`;
   return (
     <SVG>
       <defs>
-        <radialGradient id={`pv-${seed}`} cx="50%" cy="45%" r="75%">
+        <FoilDef id={`f-${k}`} c={p.primary} />
+        <radialGradient id={`pv-${k}`} cx="50%" cy="45%" r="75%">
           <stop offset="0" stopColor={p.bg2} />
           <stop offset="1" stopColor={p.bg} />
         </radialGradient>
       </defs>
-      <rect width="500" height="700" fill={`url(#pv-${seed})`} />
+      <rect width="500" height="700" fill={`url(#pv-${k})`} />
       {/* watercolour texture */}
       <circle cx="400" cy="200" r="160" fill={p.accent} opacity="0.06" />
       <circle cx="90" cy="520" r="180" fill={p.primary} opacity="0.05" />
@@ -343,9 +369,10 @@ export function PressedFoil({ p, seed }) {
       <Pressed cx={30} cy={660} r={70} seed={seed + 4} p={p} />
       <Pressed cx={500} cy={350} r={45} seed={seed + 5} p={p} />
       <Pressed cx={0} cy={330} r={45} seed={seed + 6} p={p} />
-      <GoldCorner color={p.primary} t="translate(500 0) scale(-1 1) translate(40 40) scale(0.9)" />
-      <GoldCorner color={p.primary} t="translate(0 700) scale(1 -1) translate(40 40) scale(0.9)" />
-      <rect x="34" y="34" width="432" height="632" fill="none" stroke={p.primary} strokeOpacity="0.55" />
+      <GoldCorner color={f} t="translate(500 0) scale(-1 1) translate(40 40) scale(0.9)" />
+      <GoldCorner color={f} t="translate(0 700) scale(1 -1) translate(40 40) scale(0.9)" />
+      <rect x="34" y="34" width="432" height="632" fill="none" stroke={f} strokeWidth="1.2" />
+      <rect x="41" y="41" width="418" height="618" fill="none" stroke={p.primary} strokeOpacity="0.3" strokeWidth="0.6" />
     </SVG>
   );
 }
