@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/adminApi";
-import { mutate } from "@/lib/db";
+import { deleteTemplate, updateTemplate } from "@/lib/db";
 import { cleanTemplate } from "@/lib/clean";
 
 export async function PUT(req, { params }) {
@@ -9,14 +9,7 @@ export async function PUT(req, { params }) {
   const { id } = await params;
   const body = await req.json().catch(() => ({}));
   try {
-    const t = await mutate((db) => {
-      const i = db.templates.findIndex((x) => x.id === id);
-      if (i < 0) throw new Error("Not found");
-      const tpl = cleanTemplate(body, db.templates[i]);
-      if (tpl.customerId && !db.customers.some((c) => c.id === tpl.customerId)) throw new Error("Customer not found");
-      db.templates[i] = tpl;
-      return tpl;
-    });
+    const t = await updateTemplate(id, (existing) => cleanTemplate(body, existing));
     return NextResponse.json(t);
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });
@@ -28,11 +21,7 @@ export async function DELETE(_req, { params }) {
   if (denied) return denied;
   const { id } = await params;
   try {
-    await mutate((db) => {
-      if (db.invitations.some((i) => i.templateId === id))
-        throw new Error("Invitations use this template. Deactivate it instead of deleting.");
-      db.templates = db.templates.filter((t) => t.id !== id);
-    });
+    await deleteTemplate(id);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });

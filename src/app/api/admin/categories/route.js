@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/adminApi";
 import { cleanCategory } from "@/lib/clean";
-import { mutate } from "@/lib/db";
+import { createCategory } from "@/lib/db";
 
 export async function POST(req) {
   const denied = await guard();
@@ -9,12 +9,7 @@ export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   if (!body.name) return NextResponse.json({ error: "Name is required" }, { status: 400 });
   try {
-    const cat = await mutate((db) => {
-      const c = cleanCategory(body);
-      if (db.categories.some((x) => x.id === c.id)) throw new Error("A category with this slug already exists");
-      db.categories.push(c);
-      return c;
-    });
+    const cat = await createCategory(cleanCategory(body));
     return NextResponse.json(cat);
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });

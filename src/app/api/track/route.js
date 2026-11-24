@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { identifyVisitor, recordTime, recordView } from "@/lib/analytics";
 import { isAdmin } from "@/lib/auth";
 import { getCustomer } from "@/lib/customerAuth";
-import { getInvitation, readDB } from "@/lib/db";
+import { getInvitation, listInvitations } from "@/lib/db";
 
 /**
  * Receives visitor tracking events. Accepts JSON sent by fetch or navigator.sendBeacon.
@@ -28,12 +28,11 @@ export async function POST(req) {
     // Logged-in customer: attach their account details and invitations to this visitor.
     const me = await getCustomer();
     if (me) {
-      const db = await readDB();
       await identifyVisitor(body.vid, { name: me.name, phone: me.phone || me.email });
-      for (const inv of db.invitations.filter((i) => i.customerId === me.id)) await identifyVisitor(body.vid, { slug: inv.slug });
+      for (const inv of await listInvitations({ customerId: me.id })) await identifyVisitor(body.vid, { slug: inv.slug });
     }
   } else if (body.type === "identify" && typeof body.slug === "string") {
-    const inv = await getInvitation(body.slug);
+    const inv = await getInvitation(body.slug, { children: false });
     if (inv && inv.editToken === body.token) {
       await identifyVisitor(body.vid, { name: inv.ownerName, phone: inv.ownerPhone, slug: inv.slug });
     }

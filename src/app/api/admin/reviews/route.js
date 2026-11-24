@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/adminApi";
 import { cleanReviewAdmin, reviewError } from "@/lib/content";
-import { mutate, newId } from "@/lib/db";
+import { createReview, newId } from "@/lib/db";
 
 /** Admin adds a review they received elsewhere (WhatsApp, Facebook…). */
 export async function POST(req) {
@@ -9,11 +9,7 @@ export async function POST(req) {
   if (denied) return denied;
   const body = await req.json().catch(() => ({}));
   try {
-    const review = await mutate((db) => {
-      const r = { ...cleanReviewAdmin(body), id: newId(), source: "admin", createdAt: new Date().toISOString() };
-      db.reviews.push(r);
-      return r;
-    });
+    const review = await createReview({ ...cleanReviewAdmin(body), id: newId(), source: "admin", createdAt: new Date().toISOString() });
     return NextResponse.json(review);
   } catch (e) {
     return NextResponse.json({ error: reviewError(e.message) }, { status: 400 });
