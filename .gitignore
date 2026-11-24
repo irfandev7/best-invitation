@@ -7,3 +7,7 @@ data/*.tmp
 .next-check
 *.tsbuildinfo
 data/analytics.json
+
+
+# Hero video preview frames (regenerate with: node scripts/hero-video/render.mjs --preview)
+scripts/hero-video/preview/
