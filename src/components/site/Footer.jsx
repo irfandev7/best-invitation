@@ -43,7 +43,7 @@ export async function Footer({ whatsapp }) {
             <li><Link href="/contact#faq" className="hover:text-gold">{t("FAQs", "عام سوالات")}</Link></li>
             <li><Link href="/#reviews" className="hover:text-gold">{t("Customer reviews", "صارفین کی رائے")}</Link></li>
             <li><Link href="/#pricing" className="hover:text-gold">{t("Pricing", "قیمتیں")}</Link></li>
-            <li><Link href="/admin" className="hover:text-gold">{t("Admin", "ایڈمن")}</Link></li>
+            {/* <li><Link href="/admin" className="hover:text-gold">{t("Admin", "ایڈمن")}</Link></li> */}
           </ul>
         </div>
         <div>
