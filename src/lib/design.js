@@ -339,6 +339,8 @@ export const DEFAULT_DESIGN = {
 
 /** Where the wizard hands its choices to the card editor. */
 export const DRAFT_KEY = "bi_design_draft";
+/** What the customer typed on the details page after the wizard, kept so they can go back and forth. */
+export const DETAILS_KEY = "bi_design_details";
 
 const pick = (list, v, d) => (list.some((x) => x.id === v) ? v : d);
 const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : d);
@@ -420,9 +422,21 @@ export function dataFromDraft(data, draft) {
       x.setDate(x.getDate() + offset);
       return x.toISOString().slice(0, 10);
     };
-    const template = data.functions?.[0] ?? { time: "19:30", venue: data.venue, address: data.address, mapUrl: "", dressCode: "" };
+    // Functions the customer already filled in (main one included) keep their date, venue etc.
+    const keys = ["date", "time", "venue", "address", "mapUrl", "dressCode"];
+    const known = new Map();
+    known.set((data.mainFunctionName || data.title || "").trim().toLowerCase(), Object.fromEntries(keys.map((k) => [k, data[k]])));
+    for (const fn of data.functions ?? []) known.set(fn.name.trim().toLowerCase(), fn);
+    const find = (name) => known.get(name.trim().toLowerCase());
+    const base = { time: data.time || "19:30", venue: data.venue, address: data.address, mapUrl: "", dressCode: "" };
+
     next.mainFunctionName = names[0];
-    next.functions = names.slice(1).map((name, i) => ({ ...template, id: `f${i + 1}`, name, date: day(i + 1), dressCode: "" }));
+    const main = find(names[0]);
+    if (main) for (const k of keys) next[k] = main[k] ?? next[k];
+    next.functions = names.slice(1).map((name, i) => {
+      const old = find(name);
+      return old ? { ...base, ...Object.fromEntries(keys.map((k) => [k, old[k] ?? base[k] ?? ""])), id: `f${i + 1}`, name } : { ...base, id: `f${i + 1}`, name, date: day(i + 1) };
+    });
   }
   return next;
 }

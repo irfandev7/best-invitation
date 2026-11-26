@@ -18,8 +18,10 @@ import {
   applyDesign,
   COLOR_ROLES,
   DATE_REVEALS,
+  cleanDesign,
   dataFromDraft,
   DEFAULT_DESIGN,
+  DETAILS_KEY,
   DRAFT_KEY,
   FRAMES,
   FUNCTION_GROUPS,
@@ -93,6 +95,47 @@ export function CardDesigner({ categories, bases }) {
   const id = STEPS[step][0];
 
   useEffect(() => () => player.current?.stop(), []);
+
+  // Coming back (from the details page, or a later visit): reopen the saved design.
+  const [restored, setRestored] = useState(null);
+  const ready = useRef(false);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      const c = d && categories.find((x) => x.id === d.categoryId);
+      if (c) {
+        const back = new URLSearchParams(window.location.search).get("back") === "1";
+        setCatId(c.id);
+        setDesign(cleanDesign(d.design) ?? DEFAULT_DESIGN);
+        if (typeof d.cover === "string") setCover(d.cover);
+        if (typeof d.coverSound === "boolean") setCoverSound(d.coverSound);
+        if (typeof d.music === "string") setMusic(d.music);
+        if (Array.isArray(d.functions) && d.functions.length) setFunctions(d.functions);
+        setSeen(STEPS.length - 1);
+        setStep(back ? STEPS.length - 1 : 0);
+        setRestored(back ? "back" : "later");
+      }
+    } catch {}
+    ready.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function startOver() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(DETAILS_KEY);
+    } catch {}
+    const c = categories.find((x) => x.id === "wedding") ?? categories[0];
+    setCatId(c.id);
+    setDesign(DEFAULT_DESIGN);
+    setCover("envelope-card");
+    setCoverSound(true);
+    setMusic("g-sitar-yaman");
+    setFunctions(startFunctions(c));
+    setStep(0);
+    setSeen(0);
+    setRestored(null);
+  }
   // Music only plays on the music step.
   useEffect(() => {
     if (id !== "music") stopMusic();
@@ -100,6 +143,17 @@ export function CardDesigner({ categories, bases }) {
   }, [id]);
 
   const draft = { categoryId: category?.id, design, cover, coverSound, music, functions };
+  // Every change is kept straight away, so nothing is lost if the customer leaves and comes back.
+  const firstSave = useRef(true);
+  useEffect(() => {
+    if (!ready.current || !category) return;
+    // Not on first load: a visitor who only looks around should not get a "saved design".
+    if (firstSave.current) return void (firstSave.current = false);
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category?.id, design, cover, coverSound, music, functions]);
   const data = useMemo(() => {
     if (!category) return null;
     const d = dataFromDraft({ ...defaultData(category), uiLang: lang }, draft);
@@ -189,6 +243,18 @@ export function CardDesigner({ categories, bases }) {
         </div>
         <h1 className="mt-2 font-display text-3xl text-white md:text-4xl">{t(title, titleUr)}</h1>
         <p className="mt-2 max-w-2xl text-sm text-white/60">{t(sub, subUr)}</p>
+        {restored ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-gold/10 px-4 py-3 text-sm text-white/80">
+            <span>
+              {restored === "back"
+                ? t("✓ Your design and everything you typed are saved. Change anything, then save again.", "✓ آپ کا ڈیزائن اور لکھی ہوئی تفصیلات محفوظ ہیں۔ جو چاہیں بدلیں، پھر دوبارہ محفوظ کریں۔")
+                : t("✓ We kept the design you started last time.", "✓ آپ کا پچھلی بار شروع کیا ڈیزائن محفوظ ہے۔")}
+            </span>
+            <button type="button" onClick={startOver} className="text-xs text-gold underline">
+              {t("Start a new design", "نیا ڈیزائن شروع کریں")}
+            </button>
+          </div>
+        ) : null}
 
         {/* progress */}
         <div className="scrollbar-thin mt-5 flex gap-1.5 overflow-x-auto pb-1" role="tablist">

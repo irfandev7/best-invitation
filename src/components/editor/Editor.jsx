@@ -14,7 +14,7 @@ import { WhatsIcon } from "@/components/site/WhatsIcon";
 import { createPlayer, MUSIC_LIBRARY, MUSIC_OPTIONS, musicLabel as trackLabel } from "@/lib/music";
 import { catName, price, word } from "@/lib/i18n";
 import { allFunctions, inviteShareText, whatsappShareUrl } from "@/lib/utils";
-import { applyDesign, dataFromDraft, DRAFT_KEY } from "@/lib/design";
+import { applyDesign, dataFromDraft, DETAILS_KEY, DRAFT_KEY } from "@/lib/design";
 import { FunctionsEditor } from "./FunctionsEditor";
 import { GuestManager } from "./GuestManager";
 import { QrCode } from "./QrCode";
@@ -85,15 +85,46 @@ export function Editor(props) {
   const designed = useMemo(() => applyDesign(template, data.design), [template, data.design]);
   const plainData = useMemo(() => (data.design ? { ...data, design: undefined } : data), [data]);
 
-  // Coming from the designer (/design): pick up the saved choices once.
+  // Coming from the designer (/design): pick up the saved choices once, plus anything the
+  // customer already typed here before going back to change the design.
+  const fromDesign = mode === "create" && !!props.fromDesign;
+  const restored = useRef(false);
   useEffect(() => {
-    if (mode !== "create" || !props.fromDesign) return;
+    if (!fromDesign) return;
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-      if (draft?.categoryId === category.id) setData((d) => dataFromDraft(d, draft));
+      const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) || "null");
+      const typed = saved?.categoryId === category.id ? saved : null;
+      if (typed?.ownerName) setOwnerName(typed.ownerName);
+      if (typed?.ownerPhone) setOwnerPhone(typed.ownerPhone);
+      if (draft?.categoryId === category.id) setData((d) => dataFromDraft(typed?.data ? { ...d, ...typed.data } : d, draft));
+      else if (typed?.data) setData((d) => ({ ...d, ...typed.data }));
     } catch {}
+    restored.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep what is typed on this page, so going back to the designer loses nothing.
+  useEffect(() => {
+    if (!fromDesign || !restored.current) return;
+    const id = setTimeout(() => {
+      const keep = { categoryId: category.id, ownerName, ownerPhone, data: { ...data, design: undefined, cover: undefined, music: undefined, coverSound: undefined } };
+      try {
+        localStorage.setItem(DETAILS_KEY, JSON.stringify(keep));
+      } catch {
+        // Photos can be too big for the browser's storage: keep the rest without them.
+        try {
+          localStorage.setItem(DETAILS_KEY, JSON.stringify({ ...keep, data: { ...keep.data, gallery: [], photoUrl: "" } }));
+        } catch {}
+      }
+    }, 400);
+    return () => clearTimeout(id);
+  }, [fromDesign, data, ownerName, ownerPhone, category.id]);
+
+  function backToDesign() {
+    setDirty(false);
+    router.push("/design?back=1");
+  }
   const f = category.fields;
   const link = props.slug ? `${props.siteUrl}/i/${props.slug}` : "";
   const needsPayment = mode === "edit" && template.price > 0 && !props.paid;
@@ -208,7 +239,10 @@ export function Editor(props) {
           createdAt: new Date().toISOString(),
         });
         try {
-          if (data.design) localStorage.removeItem(DRAFT_KEY);
+          if (data.design) {
+            localStorage.removeItem(DRAFT_KEY);
+            localStorage.removeItem(DETAILS_KEY);
+          }
         } catch {}
         setDirty(false);
         router.push(`/edit/${json.slug}?token=${json.editToken}&new=1`);
@@ -249,7 +283,8 @@ export function Editor(props) {
   const rsvps = props.rsvps ?? [];
   const fns = allFunctions(data);
   const pendingWishes = wishes.filter((w) => !w.approved).length;
-  const tabs = mode === "edit" ? ["share", "guests", "wishes", "details", "design", "cover"] : ["details", "design", "cover"];
+  // A custom design was made in the designer, so its design and cover are changed there, not here.
+  const tabs = mode === "edit" ? ["share", "guests", "wishes", "details", "design", "cover"] : fromDesign && data.design ? ["details"] : ["details", "design", "cover"];
   const tabLabel = {
     share: tx("Share", "شیئر"),
     guests: tx("Guests & RSVPs", "مہمان اور جوابات"),
@@ -277,6 +312,41 @@ export function Editor(props) {
           {mode === "edit" ? <AutoSaveStatus auto={auto} pendingDesign={templateId !== savedTemplate.current || !!password || clearPassword} /> : null}
         </div>
 
+        {fromDesign ? (
+          <button
+            type="button"
+            onClick={backToDesign}
+            className="group glass mb-5 flex w-full items-center gap-4 rounded-2xl p-3 pe-4 text-start transition hover:-translate-y-0.5 hover:border-gold/50"
+          >
+            {/* the arrow points back (left in English, right in Urdu) */}
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-snow">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 transition-transform group-hover:-translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-white">{tx("Back to your design", "اپنے ڈیزائن پر واپس جائیں")}</span>
+              <span className="mt-0.5 flex items-start gap-1.5 text-xs leading-snug text-white/55">
+                <svg viewBox="0 0 24 24" className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                <span>{tx("Change the look anytime. Everything you typed here stays saved.", "جب چاہیں ڈیزائن بدلیں۔ یہاں لکھا سب محفوظ رہے گا۔")}</span>
+              </span>
+            </span>
+            {data.design?.colors ? (
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-white/5 py-1.5 pe-3 ps-1.5 sm:flex" aria-hidden="true">
+                <span className="flex -space-x-1.5 rtl:space-x-reverse">
+                  {[data.design.colors.bg, data.design.colors.primary, data.design.colors.accent].map((c, i) => (
+                    <span key={i} className="h-5 w-5 rounded-full ring-2 ring-white" style={{ background: c }} />
+                  ))}
+                </span>
+                <span className="text-xs font-medium text-gold">{tx("Edit design", "ڈیزائن بدلیں")}</span>
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+
+        {tabs.length > 1 ? (
         <div className="scrollbar-thin mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white/5 p-1">
           {tabs.map((t) => (
             <button
@@ -288,6 +358,7 @@ export function Editor(props) {
             </button>
           ))}
         </div>
+        ) : null}
 
         {msg ? (
           <div className={`mb-5 rounded-xl px-4 py-3 text-sm ${msg.type === "ok" ? "bg-emerald-500/15 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>
