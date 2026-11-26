@@ -4,7 +4,7 @@ import { getT } from "@/lib/i18n-server";
 export async function Footer({ whatsapp }) {
   const { t } = await getT();
   return (
-    <footer className="on-olive relative mt-24">
+    <footer className="on-olive relative mt-0">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-3 lg:grid-cols-5">
         <div className="sm:col-span-3 lg:col-span-2">
           {/* The olive logo sits on a white plate so it shows on the olive footer. */}
