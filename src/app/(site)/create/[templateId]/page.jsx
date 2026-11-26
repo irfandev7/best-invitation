@@ -12,7 +12,7 @@ export default async function CreatePage({
   searchParams,
 }) {
   const { templateId } = await params;
-  const { category: catSlug } = await searchParams;
+  const { category: catSlug, design } = await searchParams;
   const template = await getTemplate(templateId);
   if (!template || !template.active) notFound();
   const me = await getCustomer();
@@ -37,6 +37,7 @@ export default async function CreatePage({
       adminWhatsapp={settings.whatsappNumber}
       siteUrl={siteUrl()}
       owner={me ? { name: me.name, phone: me.phone } : null}
+      fromDesign={design === "1"}
     />
   );
 }

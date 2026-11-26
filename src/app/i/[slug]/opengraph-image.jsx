@@ -10,7 +10,7 @@ export default async function OG({ params }) {
   const { slug } = await params;
   const inv = await getInvitation(slug);
   const t = inv ? await getTemplate(inv.templateId) : null;
-  const p = t?.palette ?? { bg: "#1a0f0a", bg2: "#3b2314", primary: "#d4af37", accent: "#f5e6b8", text: "#f8eedb" };
+  const p = inv?.data?.design?.colors ?? t?.palette ?? { bg: "#1a0f0a", bg2: "#3b2314", primary: "#d4af37", accent: "#f5e6b8", text: "#f8eedb" };
   const d = inv?.data;
   const names = d ? [d.name1, d.name2].filter(Boolean).join("  &  ") : "You're Invited";
   const locked = !!inv && (inv.data.privacy === "personal" || !!inv.data.passwordHash);

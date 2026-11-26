@@ -12,6 +12,7 @@ import { LangProvider } from "@/components/i18n/LangProvider";
 import { getLang } from "@/lib/i18n-server";
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, KEYWORDS, OG_BASE, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
 import { siteUrl } from "@/lib/utils";
+import { extraFontVars } from "./fonts";
 import "./globals.css";
 
 const script = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-script" });
@@ -61,7 +62,7 @@ export default async function RootLayout({ children }) {
     <html
       lang={lang}
       dir={lang === "ur" ? "rtl" : "ltr"}
-      className={`${script.variable} ${serif.variable} ${classic.variable} ${elegant.variable} ${round.variable} ${sans.variable} ${arabic.variable} ${urdu.variable}`}
+      className={`${script.variable} ${serif.variable} ${classic.variable} ${elegant.variable} ${round.variable} ${sans.variable} ${arabic.variable} ${urdu.variable} ${extraFontVars}`}
     >
       <body>
         <LangProvider lang={lang}>{children}</LangProvider>

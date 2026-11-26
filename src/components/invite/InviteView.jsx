@@ -16,6 +16,8 @@ import { WhatsIcon } from "@/components/site/WhatsIcon";
 import { makeT, word } from "@/lib/i18n";
 import { createPlayer } from "@/lib/music";
 import { allFunctions, hasUrdu, inviteShareText, whatsappShareUrl } from "@/lib/utils";
+import { applyDesign } from "@/lib/design";
+import { DateSurprise } from "./DateSurprise";
 
 function useCountdown(date, time) {
   const target = useMemo(() => new Date(`${date}T${time || "00:00"}:00`).getTime(), [date, time]);
@@ -38,7 +40,7 @@ function useCountdown(date, time) {
 
 export function InviteView({
   invitation,
-  template,
+  template: baseTemplate,
   categoryIcon,
   categoryId,
   categoryColor,
@@ -51,8 +53,11 @@ export function InviteView({
   const [lang, setLang] = useState(invitation.data.uiLang === "ur" ? "ur" : "en");
   const t = makeT(lang);
   const player = useRef(null);
-  const p = template.palette;
   const d = invitation.data;
+  // The page takes its colours from the customer's own design when there is one.
+  const template = useMemo(() => applyDesign(baseTemplate, d.design), [baseTemplate, d.design]);
+  const p = template.palette;
+  const reveal = d.design?.dateReveal ?? "plain";
   const fns = allFunctions(d).filter((f) => !guest || guest.functionIds.includes(f.id));
   const first = fns.find((f) => f.date) ?? fns[0];
   // The card front shows the guest's first invited function and lists only their functions.
@@ -268,7 +273,13 @@ export function InviteView({
 
             {/* 1. the main text writes itself in, 2. then the date has its own reveal, 3. then the card flips in */}
             <HeroReveal quote={d.quote} hostLine={d.hostLine} names={names} title={d.title} kicker={t("You are invited to celebrate", "آپ کو جشن میں مدعو کیا جاتا ہے")} p={p} />
-            <DateReveal date={first?.date ?? d.date} time={first?.time ?? d.time} p={p} lang={lang} t={t} delay={heroAt} />
+            {reveal === "plain" ? (
+              <DateReveal date={first?.date ?? d.date} time={first?.time ?? d.time} p={p} lang={lang} t={t} delay={heroAt} />
+            ) : (
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: heroAt, duration: 0.7 }}>
+                <DateSurprise date={first?.date ?? d.date} time={first?.time ?? d.time} p={p} t={t} mode={reveal} />
+              </motion.div>
+            )}
 
             <motion.div className="relative" initial={{ rotateY: -90, scale: 0.8, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ delay: heroAt + 1.6, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
               <Aura p={p} />
@@ -338,7 +349,7 @@ export function InviteView({
               </Block>
             ) : null}
 
-            {d.gallery.length ? (
+            {d.gallery.length && d.design?.show?.gallery !== false ? (
               <Block p={p} delay={0.55}>
                 <PhotoStory images={d.gallery} title={galleryTitle} names={names} p={p} t={t} />
               </Block>

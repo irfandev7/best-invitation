@@ -1,4 +1,6 @@
 import { isCoverId } from "./covers";
+import { cleanDesign } from "./design";
+import { isMusicId } from "./music";
 
 const str = (v, max = 300) => (typeof v === "string" ? v.slice(0, max).trim() : "");
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v, 10)) ? str(v, 10) : "");
@@ -70,7 +72,7 @@ export function cleanData(input, passwordHash = "") {
     mainFunctionName: str(d.mainFunctionName, 60),
     dressCode: str(d.dressCode, 80),
     functions,
-    music: MUSIC_TRACKS.includes(music) ? music : url(music) || "none",
+    music: isMusicId(music) ? music : url(music) || "none",
     gallery: (Array.isArray(d.gallery) ? d.gallery : [])
       .slice(0, MAX_GALLERY)
       .map((g) => image(g, 400_000))
@@ -83,6 +85,8 @@ export function cleanData(input, passwordHash = "") {
     coverSound: d.coverSound !== false,
     galleryTitle: str(d.galleryTitle, 60),
     showMap: d.showMap !== false,
+    // The customer's own design from "Design your own card" (undefined = the template as it is).
+    design: cleanDesign(d.design),
   };
 }
 

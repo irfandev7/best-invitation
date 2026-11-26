@@ -11,9 +11,10 @@ import { useLang } from "@/components/i18n/LangProvider";
 import { TiltCard } from "@/components/site/TiltCard";
 import { getVisitorId } from "@/components/site/Tracker";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
-import { createPlayer, MUSIC_OPTIONS } from "@/lib/music";
+import { createPlayer, MUSIC_LIBRARY, MUSIC_OPTIONS, musicLabel as trackLabel } from "@/lib/music";
 import { catName, price, word } from "@/lib/i18n";
 import { allFunctions, inviteShareText, whatsappShareUrl } from "@/lib/utils";
+import { applyDesign, dataFromDraft, DRAFT_KEY } from "@/lib/design";
 import { FunctionsEditor } from "./FunctionsEditor";
 import { GuestManager } from "./GuestManager";
 import { QrCode } from "./QrCode";
@@ -80,6 +81,19 @@ export function Editor(props) {
   const musicLabel = useMusicLabel();
 
   const template = useMemo(() => templates.find((t) => t.id === templateId) ?? templates[0], [templates, templateId]);
+  // With "Design your own card" the customer's design is drawn over the base template.
+  const designed = useMemo(() => applyDesign(template, data.design), [template, data.design]);
+  const plainData = useMemo(() => (data.design ? { ...data, design: undefined } : data), [data]);
+
+  // Coming from the designer (/design): pick up the saved choices once.
+  useEffect(() => {
+    if (mode !== "create" || !props.fromDesign) return;
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (draft?.categoryId === category.id) setData((d) => dataFromDraft(d, draft));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const f = category.fields;
   const link = props.slug ? `${props.siteUrl}/i/${props.slug}` : "";
   const needsPayment = mode === "edit" && template.price > 0 && !props.paid;
@@ -193,6 +207,9 @@ export function Editor(props) {
           names: [data.name1, data.name2].filter(Boolean).join(" & "),
           createdAt: new Date().toISOString(),
         });
+        try {
+          if (data.design) localStorage.removeItem(DRAFT_KEY);
+        } catch {}
         setDirty(false);
         router.push(`/edit/${json.slug}?token=${json.editToken}&new=1`);
       } else {
@@ -252,7 +269,7 @@ export function Editor(props) {
           </div>
           <h1 className="mt-2 font-display text-3xl text-white md:text-4xl">
             <CategoryIcon id={category.id} emoji={category.icon} color={category.color} className="me-2 inline-block h-[1em] w-[1em] align-[-0.12em]" />
-            {template.name}
+            {data.design ? tx("Your own design", "آپ کا اپنا ڈیزائن") : template.name}
           </h1>
           <div className="mt-1 text-sm text-white/50">
             {catName(lang, category)} • {price(lang, template.price, currency)} • {tx(`${fns.length} function${fns.length > 1 ? "s" : ""}`, `${fns.length} فنکشن`)}
@@ -508,6 +525,11 @@ export function Editor(props) {
                   else if (/^https:\/\/\S+$/.test(url)) set("music", url);
                 }}
               />
+              {MUSIC_LIBRARY.some((m) => m.id === data.music) ? (
+                <div className="rounded-xl bg-gold px-4 py-3 text-sm font-semibold text-ink">
+                  ♪ {trackLabel(data.music, lang)} <span className="font-normal opacity-70">— {tx("from your design", "آپ کے ڈیزائن سے")}</span>
+                </div>
+              ) : null}
               {data.music !== "none" ? (
                 <button type="button" onClick={togglePreview} className="btn-ghost rounded-full px-4 py-2 text-sm text-white">
                   {previewing ? tx("⏸ Stop preview", "⏸ روکیں") : tx("▶ Preview music", "▶ موسیقی سنیں")}
@@ -606,17 +628,32 @@ export function Editor(props) {
         {/* ---------------- DESIGN ---------------- */}
         {tab === "design" ? (
           <>
+            {data.design ? (
+              <div className="mb-5 rounded-2xl border border-gold/40 bg-gold/10 p-5">
+                <div className="font-semibold text-gold">{tx("✨ You are using your own design", "✨ آپ اپنا ڈیزائن استعمال کر رہے ہیں")}</div>
+                <p className="mt-1 text-sm text-white/70">
+                  {tx(
+                    "Made in “Design your own card”. To change it, start a new design; picking a ready-made design below replaces it.",
+                    "یہ ’اپنا کارڈ خود ڈیزائن کریں‘ میں بنا ہے۔ بدلنے کے لیے نیا ڈیزائن بنائیں؛ نیچے سے تیار ڈیزائن چننے پر یہ ہٹ جائے گا۔",
+                  )}
+                </p>
+                <Link href="/design" className="btn-ghost mt-3 inline-block rounded-full px-4 py-2 text-sm text-white">
+                  {tx("Open the designer", "ڈیزائنر کھولیں")}
+                </Link>
+              </div>
+            ) : null}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {designs.visible.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => {
                     setTemplateId(t.id);
+                    if (data.design) set("design", undefined);
                     setDirty(true);
                   }}
-                  className={`overflow-hidden rounded-xl text-left ring-2 transition ${t.id === templateId ? "ring-gold" : "ring-transparent hover:ring-white/30"}`}
+                  className={`overflow-hidden rounded-xl text-left ring-2 transition ${t.id === templateId && !data.design ? "ring-gold" : "ring-transparent hover:ring-white/30"}`}
                 >
-                  <InvitationCard template={t} data={data} />
+                  <InvitationCard template={t} data={plainData} />
                   <div className="flex items-center justify-between bg-white/5 px-3 py-2 text-xs">
                     <span className="truncate text-white">{t.name}</span>
                     <span className="shrink-0 text-gold">{price(lang, t.price, currency)}</span>
@@ -635,7 +672,7 @@ export function Editor(props) {
         ) : null}
 
         {/* ---------------- COVER ---------------- */}
-        {tab === "cover" ? <CoverPicker value={data.cover} onChange={(id) => set("cover", id)} sound={data.coverSound !== false} onSound={(on) => set("coverSound", on)} template={template} data={data} /> : null}
+        {tab === "cover" ? <CoverPicker value={data.cover} onChange={(id) => set("cover", id)} sound={data.coverSound !== false} onSound={(on) => set("coverSound", on)} template={designed} data={data} /> : null}
 
         {tab === "details" || tab === "design" || tab === "cover" || dirty ? (
           <div className="sticky bottom-4 z-20 mt-8">

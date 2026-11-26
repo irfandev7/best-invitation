@@ -3,15 +3,16 @@ import { formatDateParts, formatTime } from "@/lib/utils";
 import { Decorations } from "./Decorations";
 import { DIVIDER_FOR, Divider } from "./Ornaments";
 import { alpha, isDark, mix } from "./tone";
+import { applyDesign, ornamentOf, shapeOf, shownData } from "@/lib/design";
+import { FONT_LIST, fontInfo } from "@/lib/fonts";
+import { DesignOrnament } from "./DesignOrnaments";
+import { LuxeLayer, LuxeRoot } from "./LuxeRoot";
+import { paperStyle } from "./paper";
 
-export const FONT_VARS = {
-  script: "var(--font-script)",
-  serif: "var(--font-serif)",
-  classic: "var(--font-classic)",
-  elegant: "var(--font-elegant)",
-  round: "var(--font-round)",
-  sans: "var(--font-sans)",
-};
+/** CSS for a "Choose the layout" outline (border-radius or clip-path), also used by the frame layers. */
+const outline = (shape) => (shape?.clip ? { clipPath: shape.clip } : shape?.radius ? { borderRadius: shape.radius } : {});
+
+export const FONT_VARS = Object.fromEntries(FONT_LIST.map((f) => [f.id, `var(--font-${f.id})`]));
 
 /**
  * Where the text block may sit for each style: [top, right, bottom, left] in % of the
@@ -67,7 +68,7 @@ function TextBox({ box, children }) {
 const hasArabic = (s) => /[؀-ۿ]/.test(s || "");
 
 /** Rough average glyph width (in em) per heading font, used to size names so they fit. */
-const CHAR_W = { script: 0.4, classic: 0.74, serif: 0.56, elegant: 0.47, round: 0.56, sans: 0.66 };
+const CHAR_W = Object.fromEntries(FONT_LIST.map((f) => [f.id, f.cw]));
 
 /** How many lines `text` needs at `size` (cqw) in a column `width` cqw wide. */
 function lineCount(text, size, cw, width) {
@@ -92,18 +93,25 @@ const track = (em) => ({ textTransform: "uppercase", letterSpacing: `${em}em` })
 const caps = (em) => ({ ...track(em), paddingLeft: `${em}em` });
 
 export function InvitationCard({
-  template,
-  data,
+  template: baseTemplate,
+  data: rawData,
   watermark = false,
   className = "",
   style,
   editor,
 }) {
+  // A customer's own design ("Design your own card") is applied over the base template.
+  const design = rawData?.design && typeof rawData.design === "object" ? rawData.design : null;
+  const template = design ? applyDesign(baseTemplate, design) : baseTemplate;
+  const data = design ? shownData(rawData, design) : rawData;
+  const orn = design ? ornamentOf(design.ornament) : null;
+  const { shape, frame, luxe } = design ? shapeOf(design) : { shape: null, frame: null, luxe: false };
   const p = template.palette;
   const st = template.style;
   const font = FONT_VARS[template.headingFont] ? template.headingFont : "elegant";
   const heading = FONT_VARS[font];
-  const isScript = font === "script";
+  const isScript = fontInfo(font)?.kind === "script";
+  const letterFx = design?.letterFx ?? "plain";
   const isModern = st === "modern";
   const isRound = font === "round";
   const dp = formatDateParts(data.date);
@@ -111,8 +119,11 @@ export function InvitationCard({
   const bodyFont = isRound ? "var(--font-round)" : isModern ? "var(--font-sans)" : "var(--font-elegant)";
   const serifBody = !isRound && !isModern;
   const dark = isDark(p.bg);
+  const paper = design ? paperStyle(design.paper, p, dark) : null;
   const box = TEXT_BOX[st];
-  const pad = PAD[st] ?? DEFAULT_PAD;
+  const cardBg = `radial-gradient(120% 75% at 50% 0%, ${p.bg2} 0%, ${alpha(p.bg2, 0)} 64%), radial-gradient(110% 55% at 50% 108%, ${alpha(p.bg2, 0.55)} 0%, ${alpha(p.bg2, 0)} 70%), ${p.bg}`;
+  const basePad = orn?.pad ?? PAD[st] ?? DEFAULT_PAD;
+  const pad = basePad.map((v, i) => v + (shape?.pad?.[i] ?? 0) + (frame?.pad ?? 0));
 
   // ---- size the text block to the space it has (all values in cqw of the text area) ----
   const W = box ? 100 : 100 - pad[1] - pad[3];
@@ -188,6 +199,22 @@ export function InvitationCard({
   // Flexible space between the text groups: grows up to SPACER when there is room, else 0.
   const spacer = <div aria-hidden="true" style={{ flex: "1 1 0", minHeight: 0, maxHeight: z(SPACER) }} />;
 
+  // "Choose the lettering" finish for the names.
+  const nameFx =
+    letterFx === "foil"
+      ? {
+          backgroundImage: `linear-gradient(100deg, ${mix(p.primary, "#000000", 0.25)} 0%, ${mix(p.primary, "#ffffff", 0.55)} 28%, ${p.primary} 45%, ${mix(p.primary, "#000000", 0.2)} 62%, ${mix(p.primary, "#ffffff", 0.45)} 82%, ${p.primary} 100%)`,
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+          textShadow: "none",
+          filter: `drop-shadow(0 ${z(0.25)} ${z(0.3)} ${alpha("#000000", dark ? 0.5 : 0.25)})`,
+          paddingInline: "0.08em",
+        }
+      : letterFx === "emboss"
+        ? { textShadow: `0 ${z(0.18)} 0 ${alpha(dark ? "#000000" : "#ffffff", dark ? 0.8 : 0.9)}, 0 ${z(-0.12)} 0 ${alpha(dark ? "#ffffff" : "#000000", dark ? 0.25 : 0.22)}, 0 ${z(0.6)} ${z(1.2)} ${alpha("#000000", dark ? 0.45 : 0.18)}` }
+        : {};
+
   const nameStyle = (n) =>
     hasArabic(n)
       ? { fontFamily: "var(--font-urdu)", fontSize: z(nameSize), lineHeight: 1.75 }
@@ -198,6 +225,7 @@ export function InvitationCard({
           textTransform: isModern ? "uppercase" : "none",
           fontWeight: isModern ? 800 : font === "classic" ? 500 : 400,
           letterSpacing: isModern ? "0.04em" : font === "classic" ? "0.02em" : 0,
+          ...nameFx,
         };
 
   const amp = isScript
@@ -227,250 +255,290 @@ export function InvitationCard({
       style={{
         aspectRatio: "5 / 7",
         containerType: "inline-size",
-        background: `radial-gradient(120% 75% at 50% 0%, ${p.bg2} 0%, ${alpha(p.bg2, 0)} 64%), radial-gradient(110% 55% at 50% 108%, ${alpha(p.bg2, 0.55)} 0%, ${alpha(p.bg2, 0)} 70%), ${p.bg}`,
+        background: cardBg,
         color: p.text,
         fontFamily: bodyFont,
+        ...outline(shape),
         ...style,
       }}
     >
-      {template.bgImage ? (
-        // Custom artwork replaces the built-in decorations.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={template.bgImage} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <>
-          <Decorations style={st} p={p} seed={seed} photo={data.photoUrl} />
-          {/* Paper finish: a gentle vignette and a faint diagonal sheen. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: `linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,${dark ? 0.07 : 0.16}) 47%, rgba(255,255,255,0) 62%), radial-gradient(135% 100% at 50% 45%, rgba(0,0,0,0) 58%, ${dark ? "rgba(0,0,0,0.34)" : alpha(mix(p.bg2, p.primary, 0.35), 0.22)} 100%)`,
-            }}
-          />
-        </>
-      )}
-
-      {template.layout?.length ? (
-        <PlacedFields fields={template.layout} data={data} p={p} editor={editor} />
-      ) : (
-        <TextBox box={box}>
-          <div
-            className="relative z-10 flex h-full flex-col items-center justify-center text-center"
-            style={{ padding: box ? 0 : pad.map((v) => `${v}%`).join(" "), gap: z(GAP), textShadow: halo }}
-          >
-            {/* The portrait style shows the photo large in its arch instead. */}
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.photoUrl}
-                alt=""
+      {(() => {
+        const art = (
+          <>
+          {template.bgImage ? (
+            // Custom artwork replaces the built-in decorations.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={template.bgImage} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <>
+              {/* Frame: stacked copies of the outline, each a little smaller, in gold / mat / card colour. */}
+              {frame?.layers.map(([role, inset], i) => (
+                <div
+                  key={i}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute"
+                  style={{ inset: `${inset}cqw`, background: role === "bg" ? cardBg : role === "mat" ? mix(p.bg2, p.primary, dark ? 0.18 : 0.3) : p.primary, ...outline(shape) }}
+                />
+              ))}
+              {paper ? <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={paper} /> : null}
+              {orn?.own ? <DesignOrnament kind={orn.gen ? "gen" : orn.id} gen={orn.gen} p={p} /> : <Decorations style={st} p={p} seed={seed} photo={data.photoUrl} />}
+              {/* Paper finish: a gentle vignette and a faint diagonal sheen. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
                 style={{
-                  width: z(22),
-                  height: z(22),
-                  flexShrink: 0,
-                  borderRadius: "999px",
-                  objectFit: "cover",
-                  border: `${z(0.6)} solid ${p.bg}`,
-                  boxShadow: `0 0 0 ${z(0.4)} ${p.primary}, 0 ${z(0.8)} ${z(2.4)} ${alpha("#000000", dark ? 0.45 : 0.18)}`,
-                  marginBottom: z(0.6),
+                  background: `linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,${dark ? 0.07 : 0.16}) 47%, rgba(255,255,255,0) 62%), radial-gradient(135% 100% at 50% 45%, rgba(0,0,0,0) 58%, ${dark ? "rgba(0,0,0,0.34)" : alpha(mix(p.bg2, p.primary, 0.35), 0.22)} 100%)`,
                 }}
               />
-            ) : null}
-
-            {data.quote ? (
+            </>
+          )}
+          </>
+        );
+        const text = (
+          <>
+          {template.layout?.length ? (
+            <PlacedFields fields={template.layout} data={data} p={p} editor={editor} />
+          ) : (
+            <TextBox box={box}>
               <div
-                dir={quoteAr ? "rtl" : undefined}
-                style={
-                  quoteAr
-                    ? { fontFamily: "var(--font-arabic)", fontSize: z(4.6), color: p.primary, lineHeight: 1.6 }
-                    : isScript
-                      ? { fontFamily: heading, fontSize: z(5.2), color: p.primary, lineHeight: 1.25 }
-                      : { fontFamily: heading, fontSize: z(3), color: p.primary, lineHeight: 1.45, fontWeight: isModern ? 600 : strong, ...caps(0.3) }
-                }
+                className="relative z-10 flex h-full flex-col items-center justify-center text-center"
+                style={{ padding: box ? 0 : pad.map((v) => `${v}%`).join(" "), gap: z(GAP), textShadow: halo }}
               >
-                {data.quote}
-              </div>
-            ) : null}
-
-            {data.hostLine ? (
-              <div
-                dir={hostAr ? "rtl" : undefined}
-                style={
-                  hostAr
-                    ? { fontFamily: "var(--font-urdu)", fontSize: z(3.4), opacity: 0.92, lineHeight: 2 }
-                    : { fontSize: z(2.6), fontWeight: strong, opacity: 0.85, lineHeight: 1.5, maxWidth: z(76), textWrap: "balance", ...caps(0.22) }
-                }
-              >
-                {data.hostLine}
-              </div>
-            ) : null}
-
-            {spacer}
-
-            <div style={{ color: p.primary, margin: `${z(0.4)} 0`, maxWidth: "100%", textShadow: nameShadow, textWrap: "balance", overflowWrap: "break-word" }}>
-              <div style={nameStyle(names[0])} dir={hasArabic(names[0]) ? "rtl" : undefined}>
-                {names[0]}
-              </div>
-              {couple ? (
-                <>
-                  <div
-                    className="flex items-center justify-center"
-                    style={{ ...amp, color: p.accent, gap: z(2.2), margin: isScript ? `${z(0.2)} 0 ${z(0.6)}` : `${z(0.6)} 0` }}
-                  >
-                    {isScript || isRound ? null : <span style={{ width: z(7), height: "1px", background: alpha(p.accent, 0.6) }} />}
-                    <span>&amp;</span>
-                    {isScript || isRound ? null : <span style={{ width: z(7), height: "1px", background: alpha(p.accent, 0.6) }} />}
-                  </div>
-                  <div style={nameStyle(names[1])} dir={hasArabic(names[1]) ? "rtl" : undefined}>
-                    {names[1]}
-                  </div>
-                </>
-              ) : null}
-            </div>
-
-            {spacer}
-
-            {data.title ? (
-              <div
-                style={{
-                  fontSize: z(isModern ? 2.8 : 3.1),
-                  fontWeight: isModern ? 700 : serifBody ? 700 : 600,
-                  lineHeight: 1.4,
-                  color: isModern ? p.bg : p.text,
-                  background: isModern ? p.primary : "transparent",
-                  padding: isModern ? `${z(1)} ${z(3)} ${z(1)} calc(${z(3)} + 0.28em)` : "0 0 0 0.32em",
-                  textShadow: isModern ? "none" : undefined,
-                  maxWidth: "100%",
-                  textWrap: "balance",
-                  ...track(isModern ? 0.28 : 0.32),
-                }}
-              >
-                {data.title}
-              </div>
-            ) : null}
-
-            <Divider kind={DIVIDER_FOR[st] ?? "classic"} color={p.primary} accent={p.accent} bg={p.bg} width={z(38)} />
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", columnGap: z(2.6), width: z(66), maxWidth: "100%" }}>
-              <div style={dateSide}>{dp.weekday}</div>
-              <div
-                style={{
-                  fontFamily: heading,
-                  fontSize: z(isScript ? 10.5 : 8.8),
-                  color: p.primary,
-                  lineHeight: 1,
-                  fontWeight: isModern ? 800 : font === "classic" ? 500 : 400,
-                  minWidth: z(isScript ? 10 : 12),
-                  padding: isScript ? `0 ${z(0.6)}` : 0,
-                  textShadow: nameShadow,
-                }}
-              >
-                {dp.day}
-              </div>
-              <div style={dateSide}>{dp.month}</div>
-            </div>
-
-            <div style={{ fontSize: z(2.6), fontWeight: strong, lineHeight: 1.4, ...caps(0.26) }}>
-              {dp.year}
-              {time ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    style={{ display: "inline-block", width: "0.36em", height: "0.36em", background: p.primary, transform: "rotate(45deg)", margin: "0 0.75em 0 0.55em", verticalAlign: "0.14em" }}
-                  />
-                  {time}
-                </>
-              ) : null}
-            </div>
-
-            {spacer}
-
-            {data.venue ? (
-              <div style={{ maxWidth: "100%" }}>
-                <div
-                  dir={venueAr ? "rtl" : undefined}
-                  style={
-                    venueAr
-                      ? { fontFamily: "var(--font-urdu)", fontSize: z(3.4), lineHeight: 1.9, color: p.primary, fontWeight: 700 }
-                      : serifBody
-                        ? { fontSize: z(3.3), fontWeight: 700, color: p.primary, lineHeight: 1.3, textWrap: "balance", ...caps(0.12) }
-                        : { fontSize: z(3.5), fontWeight: 700, color: p.primary, lineHeight: 1.3, letterSpacing: "0.02em", textWrap: "balance" }
-                  }
-                >
-                  {data.venue}
-                </div>
-                {data.address ? (
-                  <div
-                    dir={hasArabic(data.address) ? "rtl" : undefined}
+                {/* The portrait style shows the photo large in its arch instead. */}
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.photoUrl}
+                    alt=""
                     style={{
-                      fontSize: z(2.7),
-                      opacity: 0.86,
-                      lineHeight: 1.35,
-                      marginTop: z(0.4),
-                      maxWidth: z(66),
-                      marginInline: "auto",
+                      width: z(22),
+                      height: z(22),
+                      flexShrink: 0,
+                      borderRadius: "999px",
+                      objectFit: "cover",
+                      border: `${z(0.6)} solid ${p.bg}`,
+                      boxShadow: `0 0 0 ${z(0.4)} ${p.primary}, 0 ${z(0.8)} ${z(2.4)} ${alpha("#000000", dark ? 0.45 : 0.18)}`,
+                      marginBottom: z(0.6),
+                    }}
+                  />
+                ) : null}
+
+                {data.quote ? (
+                  <div
+                    dir={quoteAr ? "rtl" : undefined}
+                    style={
+                      quoteAr
+                        ? { fontFamily: "var(--font-arabic)", fontSize: z(4.6), color: p.primary, lineHeight: 1.6 }
+                        : isScript
+                          ? { fontFamily: heading, fontSize: z(5.2), color: p.primary, lineHeight: 1.25 }
+                          : { fontFamily: heading, fontSize: z(3), color: p.primary, lineHeight: 1.45, fontWeight: isModern ? 600 : strong, ...caps(0.3) }
+                    }
+                  >
+                    {data.quote}
+                  </div>
+                ) : null}
+
+                {data.hostLine ? (
+                  <div
+                    dir={hostAr ? "rtl" : undefined}
+                    style={
+                      hostAr
+                        ? { fontFamily: "var(--font-urdu)", fontSize: z(3.4), opacity: 0.92, lineHeight: 2 }
+                        : { fontSize: z(2.6), fontWeight: strong, opacity: 0.85, lineHeight: 1.5, maxWidth: z(76), textWrap: "balance", ...caps(0.22) }
+                    }
+                  >
+                    {data.hostLine}
+                  </div>
+                ) : null}
+
+                {spacer}
+
+                <div style={{ color: p.primary, margin: `${z(0.4)} 0`, maxWidth: "100%", textShadow: nameShadow, textWrap: "balance", overflowWrap: "break-word" }}>
+                  <div style={nameStyle(names[0])} dir={hasArabic(names[0]) ? "rtl" : undefined}>
+                    {names[0]}
+                  </div>
+                  {couple ? (
+                    <>
+                      <div
+                        className="flex items-center justify-center"
+                        style={{ ...amp, color: p.accent, gap: z(2.2), margin: isScript ? `${z(0.2)} 0 ${z(0.6)}` : `${z(0.6)} 0` }}
+                      >
+                        {isScript || isRound ? null : <span style={{ width: z(7), height: "1px", background: alpha(p.accent, 0.6) }} />}
+                        <span>&amp;</span>
+                        {isScript || isRound ? null : <span style={{ width: z(7), height: "1px", background: alpha(p.accent, 0.6) }} />}
+                      </div>
+                      <div style={nameStyle(names[1])} dir={hasArabic(names[1]) ? "rtl" : undefined}>
+                        {names[1]}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+
+                {spacer}
+
+                {data.title ? (
+                  <div
+                    style={{
+                      fontSize: z(isModern ? 2.8 : 3.1),
+                      fontWeight: isModern ? 700 : serifBody ? 700 : 600,
+                      lineHeight: 1.4,
+                      color: isModern ? p.bg : p.text,
+                      background: isModern ? p.primary : "transparent",
+                      padding: isModern ? `${z(1)} ${z(3)} ${z(1)} calc(${z(3)} + 0.28em)` : "0 0 0 0.32em",
+                      textShadow: isModern ? "none" : undefined,
+                      maxWidth: "100%",
                       textWrap: "balance",
-                      fontStyle: serifBody ? "italic" : "normal",
-                      fontWeight: serifBody ? 500 : 400,
+                      ...track(isModern ? 0.28 : 0.32),
                     }}
                   >
-                    {data.address}
+                    {data.title}
+                  </div>
+                ) : null}
+
+                <Divider kind={DIVIDER_FOR[st] ?? "classic"} color={p.primary} accent={p.accent} bg={p.bg} width={z(38)} />
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", columnGap: z(2.6), width: z(66), maxWidth: "100%" }}>
+                  <div style={dateSide}>{dp.weekday}</div>
+                  <div
+                    style={{
+                      fontFamily: heading,
+                      fontSize: z(isScript ? 10.5 : 8.8),
+                      color: p.primary,
+                      lineHeight: 1,
+                      fontWeight: isModern ? 800 : font === "classic" ? 500 : 400,
+                      minWidth: z(isScript ? 10 : 12),
+                      padding: isScript ? `0 ${z(0.6)}` : 0,
+                      textShadow: nameShadow,
+                    }}
+                  >
+                    {dp.day}
+                  </div>
+                  <div style={dateSide}>{dp.month}</div>
+                </div>
+
+                <div style={{ fontSize: z(2.6), fontWeight: strong, lineHeight: 1.4, ...caps(0.26) }}>
+                  {dp.year}
+                  {time ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        style={{ display: "inline-block", width: "0.36em", height: "0.36em", background: p.primary, transform: "rotate(45deg)", margin: "0 0.75em 0 0.55em", verticalAlign: "0.14em" }}
+                      />
+                      {time}
+                    </>
+                  ) : null}
+                </div>
+
+                {spacer}
+
+                {data.venue ? (
+                  <div style={{ maxWidth: "100%" }}>
+                    <div
+                      dir={venueAr ? "rtl" : undefined}
+                      style={
+                        venueAr
+                          ? { fontFamily: "var(--font-urdu)", fontSize: z(3.4), lineHeight: 1.9, color: p.primary, fontWeight: 700 }
+                          : serifBody
+                            ? { fontSize: z(3.3), fontWeight: 700, color: p.primary, lineHeight: 1.3, textWrap: "balance", ...caps(0.12) }
+                            : { fontSize: z(3.5), fontWeight: 700, color: p.primary, lineHeight: 1.3, letterSpacing: "0.02em", textWrap: "balance" }
+                      }
+                    >
+                      {data.venue}
+                    </div>
+                    {data.address ? (
+                      <div
+                        dir={hasArabic(data.address) ? "rtl" : undefined}
+                        style={{
+                          fontSize: z(2.7),
+                          opacity: 0.86,
+                          lineHeight: 1.35,
+                          marginTop: z(0.4),
+                          maxWidth: z(66),
+                          marginInline: "auto",
+                          textWrap: "balance",
+                          fontStyle: serifBody ? "italic" : "normal",
+                          fontWeight: serifBody ? 500 : 400,
+                        }}
+                      >
+                        {data.address}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {data.dressCode ? (
+                  <div style={{ fontSize: z(2.3), fontWeight: strong, opacity: 0.82, lineHeight: 1.5, ...caps(0.18) }}>
+                    Dress code <span style={{ color: p.primary }}>·</span> {data.dressCode}
+                  </div>
+                ) : null}
+
+                {fnList ? (
+                  <div
+                    style={{
+                      fontSize: z(2.3),
+                      fontWeight: strong,
+                      lineHeight: 1.5,
+                      color: p.primary,
+                      border: `1px solid ${alpha(p.primary, 0.5)}`,
+                      background: alpha(p.primary, dark ? 0.1 : 0.07),
+                      borderRadius: z(3),
+                      padding: `${z(0.8)} ${z(3)} ${z(0.8)} calc(${z(3)} + 0.14em)`,
+                      maxWidth: "100%",
+                      textWrap: "balance",
+                      ...track(0.14),
+                    }}
+                  >
+                    {fnList}
+                  </div>
+                ) : null}
+
+                {data.message ? (
+                  <div
+                    dir={msgAr ? "rtl" : undefined}
+                    style={{
+                      ...(msgAr
+                        ? { fontFamily: "var(--font-urdu)", lineHeight: 1.95, fontSize: z(2.8) }
+                        : { fontStyle: serifBody || isRound ? "italic" : "normal", lineHeight: 1.45, fontSize: z(2.9), fontWeight: serifBody ? 500 : 400 }),
+                      opacity: 0.9,
+                      maxWidth: z(64),
+                      marginTop: z(0.4),
+                      flexShrink: 0,
+                      textWrap: "pretty",
+                      display: "-webkit-box",
+                      WebkitLineClamp: msgAr ? 2 : 3,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {data.message}
                   </div>
                 ) : null}
               </div>
-            ) : null}
-
-            {data.dressCode ? (
-              <div style={{ fontSize: z(2.3), fontWeight: strong, opacity: 0.82, lineHeight: 1.5, ...caps(0.18) }}>
-                Dress code <span style={{ color: p.primary }}>·</span> {data.dressCode}
-              </div>
-            ) : null}
-
-            {fnList ? (
-              <div
-                style={{
-                  fontSize: z(2.3),
-                  fontWeight: strong,
-                  lineHeight: 1.5,
-                  color: p.primary,
-                  border: `1px solid ${alpha(p.primary, 0.5)}`,
-                  background: alpha(p.primary, dark ? 0.1 : 0.07),
-                  borderRadius: z(3),
-                  padding: `${z(0.8)} ${z(3)} ${z(0.8)} calc(${z(3)} + 0.14em)`,
-                  maxWidth: "100%",
-                  textWrap: "balance",
-                  ...track(0.14),
-                }}
-              >
-                {fnList}
-              </div>
-            ) : null}
-
-            {data.message ? (
-              <div
-                dir={msgAr ? "rtl" : undefined}
-                style={{
-                  ...(msgAr
-                    ? { fontFamily: "var(--font-urdu)", lineHeight: 1.95, fontSize: z(2.8) }
-                    : { fontStyle: serifBody || isRound ? "italic" : "normal", lineHeight: 1.45, fontSize: z(2.9), fontWeight: serifBody ? 500 : 400 }),
-                  opacity: 0.9,
-                  maxWidth: z(64),
-                  marginTop: z(0.4),
-                  flexShrink: 0,
-                  textWrap: "pretty",
-                  display: "-webkit-box",
-                  WebkitLineClamp: msgAr ? 2 : 3,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
-                {data.message}
-              </div>
-            ) : null}
-          </div>
-        </TextBox>
-      )}
+            </TextBox>
+          )}
+          </>
+        );
+        if (!luxe) return (
+          <>
+            {art}
+            {text}
+          </>
+        );
+        // 3D Luxe: artwork, a sparkle layer and the text move by different amounts as the card tilts.
+        return (
+          <LuxeRoot>
+            <LuxeLayer depth={-1.6} className="scale-[1.05]">{art}</LuxeLayer>
+            <LuxeLayer depth={-0.6} className="pointer-events-none">
+              <svg viewBox="0 0 100 140" className="absolute inset-0 h-full w-full" aria-hidden="true">
+                {[[14, 30, 1.2], [86, 26, 0.9], [22, 108, 0.8], [80, 112, 1.3], [50, 12, 0.7], [8, 70, 0.6], [93, 74, 0.8]].map(([x, y, r], i) => (
+                  <path key={i} d={`M${x} ${y - r * 2.4} Q${x} ${y} ${x + r * 2.4} ${y} Q${x} ${y} ${x} ${y + r * 2.4} Q${x} ${y} ${x - r * 2.4} ${y} Q${x} ${y} ${x} ${y - r * 2.4}Z`} fill={i % 2 ? p.accent : p.primary} opacity="0.85" />
+                ))}
+              </svg>
+            </LuxeLayer>
+            <LuxeLayer depth={1.2} className="z-10">{text}</LuxeLayer>
+          </LuxeRoot>
+        );
+      })()}
 
       {watermark ? (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">

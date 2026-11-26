@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const links = (t) => [
   { href: "/categories", label: t("Events", "تقریبات") },
   { href: "/templates", label: t("Templates", "ڈیزائن") },
+  { href: "/design", label: t("Design your own", "اپنا ڈیزائن بنائیں") },
   { href: "/wording", label: t("Card wording", "کارڈ کی عبارت") },
   { href: "/greetings", label: t("Free cards", "مفت کارڈ") },
   { href: "/#pricing", label: t("Pricing", "قیمتیں") },

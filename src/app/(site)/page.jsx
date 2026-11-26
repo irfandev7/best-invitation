@@ -65,6 +65,9 @@ export default async function HomePage() {
               <Link href="/templates" className="btn-ghost rounded-full px-7 py-3.5 text-white">
                 {t("Browse templates", "ڈیزائن دیکھیں")}
               </Link>
+              <Link href="/design" className="btn-ghost rounded-full px-7 py-3.5 text-white">
+                {t("✨ Design your own card", "✨ اپنا کارڈ خود ڈیزائن کریں")}
+              </Link>
             </div>
           </div>
         </div>
