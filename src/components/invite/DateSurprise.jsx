@@ -100,6 +100,7 @@ function ScratchCover({ skin, label, onDone }) {
   const [gone, setGone] = useState(false);
   const drawing = useRef(false);
   const done = useRef(false);
+  const last = useRef(null);
 
   useEffect(() => {
     const c = ref.current;
@@ -126,17 +127,27 @@ function ScratchCover({ skin, label, onDone }) {
     ctx.textAlign = "center";
     ctx.fillText(`✦  ${label}  ✦`, r.width / 2, r.height / 2 + 5);
     ctx.globalAlpha = 1;
-  }, [skin, label]);
+    // Paint once per finish: `skin` is a fresh object on every render, so depend on its look only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skin.bg, label]);
 
   function scratch(e) {
     if (!drawing.current || done.current) return;
     const c = ref.current;
     const r = c.getBoundingClientRect();
     const ctx = c.getContext("2d");
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    // Clear a continuous stroke from the last point, so a quick swipe clears a whole strip.
+    const from = last.current ?? { x, y };
     ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 60;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(e.clientX - r.left, e.clientY - r.top, 22, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(x + 0.1, y);
+    ctx.stroke();
+    last.current = { x, y };
     const { data } = ctx.getImageData(0, 0, c.width, c.height);
     let clear = 0;
     let n = 0;
@@ -144,7 +155,8 @@ function ScratchCover({ skin, label, onDone }) {
       n++;
       if (data[i] === 0) clear++;
     }
-    if (clear / n > 0.45) {
+    // A little scratching is enough: the rest of the panel then fades away by itself.
+    if (clear / n > 0.15) {
       done.current = true;
       setGone(true);
       onDone();
@@ -158,6 +170,7 @@ function ScratchCover({ skin, label, onDone }) {
       style={{ opacity: gone ? 0 : 1, pointerEvents: gone ? "none" : "auto" }}
       onPointerDown={(e) => {
         drawing.current = true;
+        last.current = null;
         e.currentTarget.setPointerCapture(e.pointerId);
         scratch(e);
       }}
