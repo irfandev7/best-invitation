@@ -4,7 +4,7 @@ import { HeroVideo } from "@/components/site/HeroVideo";
 import { EventDirectory, eventOverview } from "@/components/site/EventDirectory";
 import { FeaturedEvents } from "@/components/site/FeaturedEvents";
 import { Reveal } from "@/components/site/Reveal";
-import { FaqList } from "@/components/site/FaqList";
+import { FaqSection } from "@/components/site/FaqSection";
 import { GuestPreview } from "@/components/site/GuestPreview";
 import { defaultData } from "@/lib/utils";
 import { ReviewsSection, reviewStats } from "@/components/site/ReviewsSection";
@@ -135,6 +135,7 @@ export default async function HomePage() {
       </section>
 
       {/* HOW */}
+      <div className="band-img band-jaali">
       <section id="how" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-20">
         <Reveal>
           <SectionTitle kicker={t("Ready in 2 minutes", "دو منٹ میں تیار")} title={t("How it works", "یہ کیسے کام کرتا ہے")} />
@@ -167,6 +168,7 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+      </div>
 
       {/* WHAT YOUR GUESTS SEE: a live invitation on a phone */}
       {demoTemplate && demoData ? (
@@ -176,16 +178,16 @@ export default async function HomePage() {
               <GuestPreview template={{ id: demoTemplate.id, name: demoTemplate.name, style: demoTemplate.style, headingFont: demoTemplate.headingFont, palette: demoTemplate.palette }} data={demoData} />
             </Reveal>
             <Reveal delay={0.1}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-xs font-semibold text-gold">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-gold">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
                 </span>
-                {t("Live demo · try it on the phone", "لائیو ڈیمو · فون پر آزما کر دیکھیں")}
-              </span>
-              <h2 className="mt-5 font-display text-4xl leading-tight text-white md:text-[3.4rem]">
-                {t("What your guests see", "آپ کے مہمان کیا دیکھتے ہیں")}
-                <span className="mt-1 block text-gradient-gold italic text-3xl md:text-4xl">{t("the moment they tap your link", "جیسے ہی وہ آپ کا لنک کھولیں")}</span>
+                {t("Live demo · try it", "لائیو ڈیمو · آزما کر دیکھیں")}
+              </div>
+              <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">
+                {t("What your guests see — ", "آپ کے مہمان کیا دیکھتے ہیں — ")}
+                <span className="text-gradient-gold italic">{t("the moment they tap your link", "جیسے ہی وہ لنک کھولیں")}</span>
               </h2>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/65 md:text-lg">
                 {t(
@@ -236,11 +238,12 @@ export default async function HomePage() {
       ) : null}
 
       {/* HEADCOUNT SHOWCASE */}
+      <div className="band-img band-marigold">
       <section className="relative mx-auto max-w-7xl px-5 py-20">
         <div className={`grid items-center gap-12 ${showcase.visible ? "lg:grid-cols-2" : "max-w-3xl"}`}>
           <Reveal>
             <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{t("Shaadi made simple", "شادی کا انتظام آسان")}</div>
-            <h2 className="mt-3 font-display text-3xl text-white md:text-5xl">
+            <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">
               {t("Every function in one link — ", "ہر فنکشن ایک لنک میں — ")}
               <span className="text-gradient-gold italic">{t("and the real headcount", "اور مہمانوں کی صحیح تعداد")}</span>
             </h2>
@@ -276,6 +279,7 @@ export default async function HomePage() {
           ) : null}
         </div>
       </section>
+      </div>
 
       {/* FEATURES GRID */}
       <section id="features" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-16">
@@ -303,18 +307,20 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
-          <Link href="/wording" className="group text-gold">
-            {t("Browse card wording", "کارڈ کی عبارت دیکھیں")} <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/wording" className="btn-gold group inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm">
+            {t("Browse card wording", "کارڈ کی عبارت دیکھیں")}
+            <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
           </Link>
-          <span className="hidden h-4 w-px bg-white/15 sm:block" />
-          <Link href="/greetings" className="group text-gold">
-            {t("Free greeting cards", "مفت مبارکباد کارڈ")} <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
+          <Link href="/greetings" className="btn-ghost group inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-white">
+            {t("Free greeting cards", "مفت مبارکباد کارڈ")}
+            <span className="inline-block transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1">{lang === "ur" ? "←" : "→"}</span>
           </Link>
         </div>
       </section>
 
       {/* PRICING */}
+      <div className="band-img band-mandala">
       <section id="pricing" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-20">
         <Reveal>
           <SectionTitle kicker={t("Pricing", "قیمتیں")} title={t("Simple, one-time pricing", "سادہ، ایک بار کی قیمت")} sub={t("Pay once per invitation. Unlimited edits and unlimited guests.", "ہر کارڈ کی ایک بار ادائیگی۔ لامحدود تبدیلیاں اور لامحدود مہمان۔")} />
@@ -343,32 +349,20 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      </div>
 
       {/* REVIEWS — Admin → Reviews */}
       <ReviewsSection reviews={reviews.slice(0, 9)} stats={reviewStats(reviews)} t={t} />
 
       {/* FAQ — Admin → FAQs */}
-      {faqs.length ? (
-        <section className="relative mx-auto max-w-3xl px-5 py-16">
-          <Reveal>
-            <SectionTitle kicker={t("FAQ", "سوالات")} title={t("Questions families ask", "عام پوچھے جانے والے سوالات")} />
-          </Reveal>
-          <div className="mt-10">
-            <FaqList faqs={faqs} lang={lang} />
-          </div>
-          <div className="mt-8 text-center text-sm text-white/55">
-            {t("Still have a question? ", "مزید سوال ہے؟ ")}
-            <Link href="/contact" className="text-gold hover:underline">{t("Contact us →", "ہم سے رابطہ کریں ←")}</Link>
-          </div>
-        </section>
-      ) : null}
+      <FaqSection faqs={faqs} lang={lang} t={t} />
 
       {/* CTA */}
       <section className="mx-auto max-w-7xl px-5 py-16">
         <Reveal>
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet/40 via-ink-3 to-rose/30 p-10 text-center md:p-16">
             <div className="absolute inset-0 grid-lines opacity-60" />
-            <h2 className="relative font-display text-3xl text-white md:text-5xl">
+            <h2 className="relative font-display text-3xl leading-tight text-white md:text-5xl">
               {t("Your celebration deserves the ", "آپ کی خوشی کا حق ہے ")}
               <span className="text-gradient-gold italic">{t("best invitation", "بہترین دعوت نامہ")}</span>
             </h2>
@@ -386,7 +380,7 @@ function SectionTitle({ kicker, title, sub }) {
   return (
     <div className="text-center">
       <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{kicker}</div>
-      <h2 className="mt-3 font-display text-3xl text-white md:text-5xl">{title}</h2>
+      <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">{title}</h2>
       {sub ? <p className="mx-auto mt-4 max-w-xl text-white/55">{sub}</p> : null}
     </div>
   );

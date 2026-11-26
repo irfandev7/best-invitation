@@ -272,3 +272,61 @@ body {
 .on-olive .text-gradient-gold {
   background-image: linear-gradient(100deg, #f3f6e6 0%, #d3dcab 40%, #ffffff 55%, #d3dcab 75%, #f3f6e6 100%);
 }
+
+/*
+ * Home page bands: sections alternate between plain white and a full-width picture band.
+ * Each band has its own picture, fixed to the screen (parallax: the page scrolls over it),
+ * under a light wash so the text stays easy to read. Phones scroll the picture normally.
+ */
+.band-img {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.band-img::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: var(--band-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.band-img::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Each band's own colour over its picture: deeper where the text sits, lighter at the edges. */
+  background:
+    radial-gradient(ellipse 62% 72% at 50% 50%, rgb(var(--band-rgb) / 0.9) 0%, rgb(var(--band-rgb) / 0.86) 55%, rgb(var(--band-rgb) / 0) 100%),
+    linear-gradient(180deg, rgb(var(--band-rgb) / 0.95), rgb(var(--band-rgb) / 0.72) 25%, rgb(var(--band-rgb) / 0.72) 75%, rgb(var(--band-rgb) / 0.95));
+}
+/* sage green */
+.band-jaali {
+  --band-image: url("/bands/jaali.svg");
+  --band-rgb: 233 239 219;
+}
+/* warm marigold cream */
+.band-marigold {
+  --band-image: url("/bands/marigold.svg");
+  --band-rgb: 255 241 214;
+}
+/* soft gold */
+.band-mandala {
+  --band-image: url("/bands/mandala.svg");
+  --band-rgb: 244 238 218;
+}
+/* blush */
+.band-cards {
+  --band-image: url("/hero/hero-poster.jpg");
+  --band-rgb: 248 234 230;
+}
+@media (hover: none), (max-width: 767px) {
+  /* iOS / phones don't support fixed backgrounds well */
+  .band-img::before {
+    background-attachment: scroll;
+  }
+}

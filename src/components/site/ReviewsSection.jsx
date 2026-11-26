@@ -9,7 +9,7 @@ export function ReviewsSection({ reviews, stats, t }) {
       <Reveal>
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{t("Reviews", "رائے")}</div>
-          <h2 className="mt-3 font-display text-3xl text-white md:text-5xl">{t("What families say", "خاندان کیا کہتے ہیں")}</h2>
+          <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">{t("What families say", "خاندان کیا کہتے ہیں")}</h2>
           {stats.count ? (
             <div className="mt-4 flex items-center justify-center gap-3 text-white/60">
               <Stars value={Math.round(stats.average)} size="text-xl" />

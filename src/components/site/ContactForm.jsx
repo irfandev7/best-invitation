@@ -42,7 +42,7 @@ export function ContactForm() {
 
   if (state === "done") {
     return (
-      <div className="glass grid h-full place-items-center rounded-3xl p-10 text-center">
+      <div className="grid h-full place-items-center rounded-3xl border border-white/10 bg-snow p-10 text-center shadow-[0_30px_60px_-40px_rgba(30,36,23,0.55)]">
         <div>
           <div className="text-5xl">✅</div>
           <div className="mt-4 font-display text-2xl text-white">{t("Message sent!", "پیغام بھیج دیا گیا!")}</div>
@@ -54,8 +54,18 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} className="glass space-y-4 rounded-3xl p-6 md:p-8">
-      <div className="font-display text-2xl text-white">{t("Send us a message", "ہمیں پیغام بھیجیں")}</div>
+    <form onSubmit={submit} className="space-y-4 rounded-3xl border border-white/10 bg-snow p-6 shadow-[0_30px_60px_-40px_rgba(30,36,23,0.55)] md:p-10">
+      <div className="mb-2 flex items-start gap-4">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/10 text-gold">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" />
+          </svg>
+        </span>
+        <div>
+          <div className="font-display text-3xl text-white">{t("Send us a message", "ہمیں پیغام بھیجیں")}</div>
+          <p className="mt-1 text-sm text-white/55">{t("Tell us about your event. We usually reply within an hour.", "اپنی تقریب کے بارے میں بتائیں۔ ہم عموماً ایک گھنٹے میں جواب دیتے ہیں۔")}</p>
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-field-1" className="label">{t("Your name *", "آپ کا نام *")}</label>
