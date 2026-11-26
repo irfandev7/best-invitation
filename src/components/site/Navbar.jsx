@@ -82,7 +82,7 @@ export function Navbar({ user = null }) {
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
         <Logo />
-        <div className="hidden items-center gap-5 xl:flex">
+        <div className="hidden items-center gap-4 xl:flex 2xl:gap-5">
           {links(t).map((l) => (
             <Link key={l.href} href={l.href} className="whitespace-nowrap text-sm text-white/70 transition hover:text-gold">
               {l.label}

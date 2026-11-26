@@ -5,6 +5,8 @@ import { EventDirectory, eventOverview } from "@/components/site/EventDirectory"
 import { FeaturedEvents } from "@/components/site/FeaturedEvents";
 import { Reveal } from "@/components/site/Reveal";
 import { FaqList } from "@/components/site/FaqList";
+import { GuestPreview } from "@/components/site/GuestPreview";
+import { defaultData } from "@/lib/utils";
 import { ReviewsSection, reviewStats } from "@/components/site/ReviewsSection";
 import { ShowcaseCard } from "@/components/site/ShowcaseCard";
 import { TemplateTile } from "@/components/site/TemplateTile";
@@ -28,6 +30,28 @@ export default async function HomePage() {
   ]);
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
   const events = eventOverview(categories, templates);
+  // "What your guests see": a real invitation on a soft, light card (blush first), as a sample wedding.
+  const wedding = catById["full-wedding"] ?? catById.wedding ?? categories[0];
+  const light = (t) => !t.bgImage && !t.layout?.length && parseInt(t.palette.bg.slice(1, 3), 16) > 220;
+  const demoTemplate =
+    templates.find((t) => light(t) && /blush|rose|pearl/i.test(t.name)) ?? templates.find((t) => light(t) && t.featured) ?? templates.find(light) ?? templates[0];
+  const demoData = wedding
+    ? {
+        ...defaultData(wedding),
+        name1: "Eman",
+        name2: "Saad",
+        music: "g-sitar-romantic",
+        mainFunctionName: "Mehndi",
+        venue: "Gulberg Lawn",
+        address: "Gulberg III, Lahore",
+        time: "20:00",
+        dressCode: "Yellow & green",
+        functions: [
+          ["Barat", "Grand Marquee", "Main Boulevard, Lahore", "19:30", "Red & gold"],
+          ["Walima", "Royal Palm", "Canal Road, Lahore", "20:30", "Pastels"],
+        ].map(([name, venue, address, time, dressCode], i) => ({ id: `f${i + 1}`, name, date: shiftDays(defaultData(wedding).date, i + 1), time, venue, address, mapUrl: "", dressCode })),
+      }
+    : null;
   const featured = templates
     .filter((t) => t.featured && t.categoryIds.some((id) => catById[id]))
     .slice(0, 8);
@@ -143,6 +167,73 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+
+      {/* WHAT YOUR GUESTS SEE: a live invitation on a phone */}
+      {demoTemplate && demoData ? (
+        <section className="relative mx-auto max-w-7xl px-5 py-20">
+          <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-20">
+            <Reveal>
+              <GuestPreview template={{ id: demoTemplate.id, name: demoTemplate.name, style: demoTemplate.style, headingFont: demoTemplate.headingFont, palette: demoTemplate.palette }} data={demoData} />
+            </Reveal>
+            <Reveal delay={0.1}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-xs font-semibold text-gold">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
+                </span>
+                {t("Live demo · try it on the phone", "لائیو ڈیمو · فون پر آزما کر دیکھیں")}
+              </span>
+              <h2 className="mt-5 font-display text-4xl leading-tight text-white md:text-[3.4rem]">
+                {t("What your guests see", "آپ کے مہمان کیا دیکھتے ہیں")}
+                <span className="mt-1 block text-gradient-gold italic text-3xl md:text-4xl">{t("the moment they tap your link", "جیسے ہی وہ آپ کا لنک کھولیں")}</span>
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/65 md:text-lg">
+                {t(
+                  "The phone shows a real invitation, made with our designer. Tap the envelope, scratch the gold to find the date, send an RSVP. Your guests get exactly this: one WhatsApp link, no app to install.",
+                  "فون پر ہمارے ڈیزائنر سے بنا ایک اصلی دعوت نامہ ہے۔ لفافہ کھولیں، سنہری پرت کھرچ کر تاریخ دیکھیں، جواب بھیجیں۔ آپ کے مہمانوں کو بالکل یہی ملتا ہے: واٹس ایپ پر ایک لنک، کوئی ایپ انسٹال نہیں کرنی۔",
+                )}
+              </p>
+
+              <div className="mt-9 grid gap-3 sm:grid-cols-2">
+                {[
+                  ["envelope", t("Opens like a real card", "اصلی کارڈ کی طرح کھلتا ہے"), t("Envelope, wax seal and your music. 510 openings to choose from.", "لفافہ، مہر اور آپ کی موسیقی۔ 510 انداز میں سے چنیں۔")],
+                  ["sparkle", t("Scratch to see the date", "کھرچ کر تاریخ دیکھیں"), t("A little surprise guests love, with 100+ reveal styles.", "مہمانوں کا پسندیدہ چھوٹا سا سرپرائز، 100 سے زیادہ انداز۔")],
+                  ["calendar", t("Every function in one link", "ہر فنکشن ایک لنک میں"), t("Mayun to Walima, each with its date, venue, map and dress code.", "مایوں سے ولیمہ تک، ہر ایک کی تاریخ، جگہ، نقشہ اور ڈریس کوڈ۔")],
+                  ["user", t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("“Khalid Sahab & Family” sees their own name and only their functions.", "”خالد صاحب و فیملی“ کو اپنا نام اور صرف اپنے فنکشن نظر آتے ہیں۔")],
+                  ["check", t("One-tap RSVP", "ایک ٹیپ میں جواب"), t("Families say who is coming to which function: a real headcount.", "خاندان بتاتے ہیں کون کس فنکشن میں آ رہا ہے: صحیح تعداد۔")],
+                  ["refresh", t("Change it any time", "جب چاہیں بدلیں"), t("Move a time or venue after sending; every link updates at once.", "بھیجنے کے بعد وقت یا جگہ بدلیں؛ ہر لنک فوراً اپ ڈیٹ۔")],
+                ].map(([icon, title, text]) => (
+                  <div key={title} className="group flex gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:-translate-y-0.5 hover:border-gold/40 hover:bg-gold/5">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-snow">
+                      <DemoIcon name={icon} />
+                    </span>
+                    <div>
+                      <div className="font-semibold text-white">{title}</div>
+                      <p className="mt-1 text-[13px] leading-relaxed text-white/55">{text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link href="/design" className="btn-gold rounded-full px-7 py-3.5">
+                  {t("✨ Design your own card", "✨ اپنا کارڈ خود ڈیزائن کریں")}
+                </Link>
+                <Link href="/templates" className="btn-ghost rounded-full px-7 py-3.5 text-white">
+                  {t("Browse templates", "ڈیزائن دیکھیں")}
+                </Link>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/50">
+                {[t("No app needed", "کوئی ایپ نہیں چاہیے"), t("Works on every phone", "ہر فون پر چلتا ہے"), t("English & اردو", "اردو اور English")].map((x) => (
+                  <span key={x} className="flex items-center gap-1.5">
+                    <span className="text-gold">✓</span> {x}
+                  </span>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
 
       {/* HEADCOUNT SHOWCASE */}
       <section className="relative mx-auto max-w-7xl px-5 py-20">
@@ -298,5 +389,29 @@ function SectionTitle({ kicker, title, sub }) {
       <h2 className="mt-3 font-display text-3xl text-white md:text-5xl">{title}</h2>
       {sub ? <p className="mx-auto mt-4 max-w-xl text-white/55">{sub}</p> : null}
     </div>
+  );
+}
+
+/** ISO date `days` after `iso`. */
+function shiftDays(iso, days) {
+  const d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Line icons for the "What your guests see" points. */
+function DemoIcon({ name }) {
+  const d = {
+    envelope: "M3 7l9 6 9-6M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1z",
+    sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z",
+    calendar: "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zM8 12h3v3H8z",
+    user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5",
+    check: "M9 12l2 2 4-4M12 21a9 9 0 100-18 9 9 0 000 18z",
+    refresh: "M20 11a8 8 0 00-14.6-4.5M4 4v4h4M4 13a8 8 0 0014.6 4.5M20 20v-4h-4",
+  }[name];
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   );
 }
