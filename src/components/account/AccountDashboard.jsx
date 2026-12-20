@@ -699,6 +699,125 @@ function Requests({ invitations, requests, initialSlug }) {
 
 // ---------- profile ----------
 
+/** Crops the middle square of a photo and shrinks it to size × size JPEG (small enough to store with the account). */
+async function squarePhoto(file, size = 256) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return c.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function ProfilePicture({ me }) {
+  const { t } = useLang();
+  const router = useRouter();
+  const [preview, setPreview] = useState(me.avatar);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const [drag, setDrag] = useState(false);
+  useEffect(() => setPreview(me.avatar), [me.avatar]);
+
+  async function upload(file) {
+    if (!file) return;
+    setErr("");
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)) {
+      setErr(t("Please choose a photo (JPG, PNG or WebP).", "براہ کرم تصویر منتخب کریں (JPG، PNG یا WebP)۔"));
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setErr(t("That photo is too large (up to 15 MB).", "یہ تصویر بہت بڑی ہے (15 MB تک)۔"));
+      return;
+    }
+    setBusy("save");
+    try {
+      const avatar = await squarePhoto(file);
+      setPreview(avatar);
+      const res = await fetch("/api/account/avatar", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar }) });
+      if (!res.ok) throw new Error();
+      router.refresh();
+    } catch {
+      setPreview(me.avatar);
+      setErr(t("Couldn't use that photo. Please try another one.", "یہ تصویر استعمال نہیں ہو سکی۔ کوئی اور آزمائیں۔"));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function remove() {
+    if (!confirm(t("Remove your profile picture?", "پروفائل تصویر ہٹا دیں؟"))) return;
+    setBusy("remove");
+    setErr("");
+    const res = await fetch("/api/account/avatar", { method: "DELETE" });
+    setBusy("");
+    if (res.ok) {
+      setPreview("");
+      router.refresh();
+    } else setErr(t("Couldn't remove it. Please try again.", "ہٹایا نہیں جا سکا۔ دوبارہ کوشش کریں۔"));
+  }
+
+  return (
+    <section
+      onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+      onDragLeave={() => setDrag(false)}
+      onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files?.[0]); }}
+      className={`glass flex flex-col items-center gap-5 rounded-3xl p-6 text-center transition sm:flex-row sm:text-start lg:col-span-2 ${drag ? "ring-2 ring-gold" : ""}`}
+    >
+      <label className="group relative shrink-0 cursor-pointer" title={t("Change photo", "تصویر بدلیں")}>
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="" referrerPolicy="no-referrer" className="h-28 w-28 rounded-full object-cover ring-4 ring-gold/20" />
+        ) : (
+          <span className="grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-[#6f8440] to-[#3b4a1f] font-display text-5xl text-snow ring-4 ring-gold/20">{me.name.trim()[0]?.toUpperCase()}</span>
+        )}
+        <span className={`absolute inset-0 grid place-items-center rounded-full bg-black/45 text-snow transition ${busy ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+          {busy ? (
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-snow border-t-transparent" />
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-7 w-7" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9ZM12 16a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" /></svg>
+          )}
+        </span>
+        <span className="absolute bottom-1 end-1 grid h-8 w-8 place-items-center rounded-full bg-gold text-snow shadow-md ring-2 ring-snow">
+          <AccountIcon name="edit" className="h-4 w-4" />
+        </span>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="sr-only" disabled={!!busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold text-white">{t("Profile picture", "پروفائل تصویر")}</div>
+        <p className="mt-1 text-sm text-white/55">
+          {t("Shown on your account and next to your name at the top of the site. Drop a photo here or choose one.", "آپ کے اکاؤنٹ اور سائٹ کے اوپر آپ کے نام کے ساتھ نظر آتی ہے۔ تصویر یہاں چھوڑیں یا منتخب کریں۔")}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+          <label className={`btn-gold inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            {busy === "save" ? t("Saving…", "محفوظ ہو رہا ہے…") : preview ? t("Change photo", "تصویر بدلیں") : t("Upload photo", "تصویر لگائیں")}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="sr-only" disabled={!!busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          {preview ? (
+            <button type="button" disabled={!!busy} onClick={remove} className="rounded-full px-4 py-2.5 text-sm text-red-300 hover:bg-red-400/10 disabled:opacity-60">
+              {busy === "remove" ? t("Removing…", "ہٹایا جا رہا ہے…") : t("Remove", "ہٹائیں")}
+            </button>
+          ) : null}
+        </div>
+        {err ? <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</p> : null}
+        <p className="mt-2 text-[11px] text-white/40">{t("JPG, PNG or WebP. We crop it to a square.", "JPG، PNG یا WebP۔ ہم اسے چوکور کر دیتے ہیں۔")}</p>
+      </div>
+    </section>
+  );
+}
+
 function Profile({ me }) {
   const { t } = useLang();
   const router = useRouter();
@@ -735,7 +854,9 @@ function Profile({ me }) {
   }
 
   return (
-    <form onSubmit={save} className="grid max-w-4xl gap-6 lg:grid-cols-2">
+    <div className="grid max-w-4xl gap-6 lg:grid-cols-2">
+    <ProfilePicture me={me} />
+    <form onSubmit={save} className="contents">
       <section className="glass space-y-4 rounded-3xl p-6">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold/10 text-gold"><AccountIcon name="user" /></span>
@@ -781,6 +902,7 @@ function Profile({ me }) {
         {msg ? <p className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-500/15 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>{msg.text}</p> : null}
       </div>
     </form>
+    </div>
   );
 }
 

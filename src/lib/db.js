@@ -505,7 +505,8 @@ export async function upsertGoogleCustomer(info) {
     }
     if (c) {
       c.googleId = info.sub;
-      c.avatar = info.picture ?? c.avatar;
+      // A picture the customer uploaded themself (a data: URL) is kept; otherwise Google's is used.
+      if (!c.avatar?.startsWith("data:")) c.avatar = info.picture ?? c.avatar;
       c.lastLoginAt = now;
       if (!c.name) c.name = info.name ?? "";
       await updateRow(T.customers, c, conn);

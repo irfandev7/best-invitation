@@ -59,6 +59,7 @@ export const LIMITS = {
   wish: [10, 10 * MINUTE],
   printOrder: [10, 60 * MINUTE],
   printPayment: [10, 60 * MINUTE],
+  avatar: [10, 10 * MINUTE],
 };
 
 /** Counts a hit for `action` from this request's IP; returns true when over the limit. */
