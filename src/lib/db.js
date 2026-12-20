@@ -1,6 +1,9 @@
 import "server-only";
 import { customAlphabet } from "nanoid";
 import { DEFAULT_CONTACT } from "./content";
+import { DEFAULT_FOOTER, DEFAULT_HEADER } from "./headerFooter";
+import { DEFAULT_PRINT_SETTINGS } from "./print";
+import { mergeCategories } from "./printCategories";
 import { insertTemplates, ready } from "./dbSetup";
 import { T } from "./schema";
 import { fromRow, insertRows, isDuplicate, query, selectRows, tx, updateFields, updateRow } from "./sql";
@@ -216,7 +219,16 @@ export async function getShowcase() {
   return (await loadSite()).showcase;
 }
 
-/** Saves one of "settings" | "contact" | "showcase". `fn` gets the current value and returns the new one. */
+/** Website header (navbar) and footer, falling back to the built-in ones until the admin saves. */
+export async function getHeaderFooter() {
+  const s = await loadSite();
+  return {
+    header: { ...DEFAULT_HEADER, ...s.header },
+    footer: { ...DEFAULT_FOOTER, ...s.footer },
+  };
+}
+
+/** Saves one of "settings" | "contact" | "showcase" | "header" | "footer". `fn` gets the current value and returns the new one. */
 export async function updateSiteContent(name, fn) {
   const value = await transaction(async (conn) => {
     const [cur] = await selectRows(T.settings, "WHERE name = ? FOR UPDATE", [name], conn);
@@ -227,6 +239,143 @@ export async function updateSiteContent(name, fn) {
   });
   invalidate("site");
   return value;
+}
+
+/** Print shop categories (built-in ones with the admin's changes, plus the admin's own). */
+export async function getPrintCategories({ includeHidden = false } = {}) {
+  const list = mergeCategories((await loadSite()).printCategories);
+  return includeHidden ? list : list.filter((c) => c.visible);
+}
+
+/** Bulk printing page texts, delivery fee and payment accounts. */
+export async function getPrintSettings() {
+  const s = await loadSite();
+  return { ...DEFAULT_PRINT_SETTINGS, ...s.print };
+}
+
+// ---------- print products & orders (physical cards and boxes, bulk) ----------
+
+const toProduct = (p) => ({ ...p, tiers: p.tiers ?? [] });
+
+export async function listPrintProducts({ includeHidden = false } = {}) {
+  const list = await rows(T.printProducts, `${includeHidden ? "" : "WHERE active = 1"} ORDER BY sort_order, created_at`);
+  return list.map(toProduct);
+}
+
+export async function getPrintProduct(id) {
+  const [p] = await rows(T.printProducts, "WHERE id = ?", [id]);
+  return p ? toProduct(p) : null;
+}
+
+export async function createPrintProduct(p) {
+  const product = { ...p, id: `pp${newId()}` };
+  await insert(T.printProducts, [product]);
+  return product;
+}
+
+export async function updatePrintProduct(id, fn) {
+  try {
+    return toProduct(await modify(T.printProducts, id, (cur) => fn(toProduct(cur))));
+  } catch (e) {
+    if (e.message === "Not found") return null;
+    throw e;
+  }
+}
+
+export async function setPrintProductsActive(ids, active) {
+  const r = await run("UPDATE print_products SET active = ? WHERE id IN (?)", [active ? 1 : 0, ids]);
+  return r.affectedRows;
+}
+
+export async function deletePrintProduct(id) {
+  await run("DELETE FROM print_products WHERE id = ?", [id]);
+}
+
+// ---------- uploaded design files (print_media) ----------
+
+const MEDIA_CHUNK = 256 * 1024;
+
+/** Stores a file in pieces and returns its id ("m" + 10 chars). */
+export async function saveMedia({ type, mime, name, data }) {
+  const id = `m${newId()}`;
+  await transaction(async (conn) => {
+    await query(
+      "INSERT INTO print_media (id, type, mime, name, size, chunk_size, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW(3))",
+      [id, type, mime, name.slice(0, 255), data.length, MEDIA_CHUNK],
+      conn,
+    );
+    for (let i = 0, seq = 0; i < data.length; i += MEDIA_CHUNK, seq++) {
+      await query("INSERT INTO print_media_chunks (media_id, seq, data) VALUES (?, ?, ?)", [id, seq, data.subarray(i, i + MEDIA_CHUNK)], conn);
+    }
+  });
+  return { id, type, name, size: data.length };
+}
+
+export async function getMediaInfo(id) {
+  const [m] = await run("SELECT id, type, mime, name, size, chunk_size AS chunkSize FROM print_media WHERE id = ?", [id]);
+  return m ?? null;
+}
+
+/** Bytes start..end (inclusive) of a stored file, reading only the pieces needed. */
+export async function readMedia(info, start, end) {
+  const first = Math.floor(start / info.chunkSize);
+  const last = Math.floor(end / info.chunkSize);
+  const parts = await run("SELECT data FROM print_media_chunks WHERE media_id = ? AND seq BETWEEN ? AND ? ORDER BY seq", [info.id, first, last]);
+  const buf = Buffer.concat(parts.map((r) => r.data));
+  const offset = start - first * info.chunkSize;
+  return buf.subarray(offset, offset + (end - start + 1));
+}
+
+export async function deleteMedia(ids) {
+  if (ids.length) await run("DELETE FROM print_media WHERE id IN (?)", [ids]);
+}
+
+const newOrderNo = customAlphabet("23456789ABCDEFGHJKLMNPQRSTUVWXYZ", 6);
+const toOrder = (o) => ({ ...o, designFiles: o.designFiles ?? [] });
+
+/** Saves a new order and gives it a short order number (e.g. "P-7KD2QX"). Throws "limit" past `maxOpen` unpaid orders. */
+export async function createPrintOrder(o, maxOpen) {
+  return transaction(async (conn) => {
+    if (o.customerId && (await count("SELECT COUNT(*) AS n FROM print_orders WHERE customer_id = ? AND status = 'awaiting_payment'", [o.customerId], conn)) >= maxOpen)
+      throw new Error("limit");
+    for (let tries = 0; ; tries++) {
+      const order = { ...o, id: newId(), orderNo: `P-${newOrderNo()}` };
+      try {
+        await insertRows(T.printOrders, [order], conn, 1);
+        return order;
+      } catch (e) {
+        if (!isDuplicate(e) || tries > 4) throw e;
+      }
+    }
+  });
+}
+
+export async function listPrintOrders({ customerId } = {}) {
+  const list = await rows(T.printOrders, `${customerId ? "WHERE customer_id = ?" : ""} ORDER BY created_at DESC`, customerId ? [customerId] : []);
+  return list.map(toOrder);
+}
+
+export async function getPrintOrder(id) {
+  const [o] = await rows(T.printOrders, "WHERE id = ?", [id]);
+  return o ? toOrder(o) : null;
+}
+
+export async function updatePrintOrder(id, fn) {
+  try {
+    return toOrder(await modify(T.printOrders, id, (cur) => fn(toOrder(cur))));
+  } catch (e) {
+    if (e.message === "Not found") return null;
+    throw e;
+  }
+}
+
+export async function deletePrintOrder(id) {
+  await run("DELETE FROM print_orders WHERE id = ?", [id]);
+}
+
+export async function printOrderCounts() {
+  const list = await run("SELECT status, COUNT(*) AS n FROM print_orders GROUP BY status");
+  return Object.fromEntries(list.map((r) => [r.status, Number(r.n)]));
 }
 
 // ---------- FAQs ----------

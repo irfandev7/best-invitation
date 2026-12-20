@@ -1,11 +1,11 @@
 "use client";
 
-export function Modal({ open, onClose, title, children, wide }) {
+export function Modal({ open, onClose, title, children, wide, xl }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
       <div
-        className={`my-8 w-full ${wide ? "max-w-5xl" : "max-w-xl"} rounded-3xl border border-white/10 bg-ink-2 p-6 shadow-2xl`}
+        className={`my-8 w-full ${xl ? "max-w-6xl" : wide ? "max-w-5xl" : "max-w-xl"} rounded-3xl border border-white/10 bg-ink-2 p-6 shadow-2xl`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">

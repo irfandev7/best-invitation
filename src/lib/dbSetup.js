@@ -2,6 +2,8 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 import { DEFAULT_CONTACT, DEFAULT_FAQS, DEFAULT_SHOWCASE } from "./content";
+import { SAMPLE_PRODUCTS } from "./print";
+import { buildDesignCatalog, buildExtraCatalog } from "./printArt";
 import { DDL, T } from "./schema";
 import { buildSeed, CATEGORY_UR, SEED_VERSION, V5_CATEGORY_IDS, V6_CATEGORY_IDS } from "./seed";
 import { insertRows, pool, query, tx } from "./sql";
@@ -45,10 +47,106 @@ async function setup() {
     const [[row]] = await conn.query("SELECT value FROM settings WHERE name = 'seedVersion'");
     if (!row) await firstRun();
     else if (Number(JSON.parse(row.value)) < SEED_VERSION) await upgradeCatalogue(Number(JSON.parse(row.value)));
+    await addMissingColumns(conn);
+    await seedPrintProducts();
+    await seedPrintDesigns();
+    await seedExtraDesigns();
+    await removeUnusedMedia(conn);
   } finally {
     await conn.query("SELECT RELEASE_LOCK('best_invitation_setup')").catch(() => undefined);
     conn.release();
   }
+}
+
+/**
+ * Adds the sample print products once. They are saved hidden: the admin checks the prices and
+ * switches them on (Admin → Print orders → Products).
+ */
+async function seedPrintProducts() {
+  const [[done]] = await pool().query("SELECT value FROM settings WHERE name = 'printSeeded'");
+  if (done) return;
+  await tx(async (conn) => {
+    const [[n]] = await conn.query("SELECT COUNT(*) AS n FROM print_products");
+    if (!Number(n.n)) {
+      const now = Date.now();
+      const products = SAMPLE_PRODUCTS.map((p, i) => ({
+        ...p,
+        id: `pp${i + 1}`,
+        image: "",
+        active: false,
+        order: i + 1,
+        createdAt: new Date(now + i).toISOString(),
+      }));
+      await insertRows(T.printProducts, products, conn);
+    }
+    await insertRows(T.settings, [{ name: "printSeeded", value: true }], conn);
+  });
+}
+
+/** Columns added after a table first shipped: CREATE TABLE IF NOT EXISTS doesn't add them to existing tables. */
+const LATER_COLUMNS = [
+  ["print_products", "art", "VARCHAR(255) NULL AFTER image"],
+  ["print_products", "media", "VARCHAR(500) NULL AFTER art"],
+];
+
+/** Uploads from a product form that was never saved, or that a product no longer uses (kept a day for safety). */
+async function removeUnusedMedia(conn) {
+  const [products] = await conn.query("SELECT media FROM print_products WHERE media IS NOT NULL");
+  const used = new Set();
+  for (const { media } of products) {
+    try {
+      const m = JSON.parse(media);
+      if (m?.id) used.add(m.id);
+      if (m?.cover) used.add(m.cover);
+    } catch {}
+  }
+  const [old] = await conn.query("SELECT id FROM print_media WHERE created_at < NOW(3) - INTERVAL 1 DAY");
+  const unused = old.map((r) => r.id).filter((id) => !used.has(id));
+  if (unused.length) await conn.query("DELETE FROM print_media WHERE id IN (?)", [unused]);
+}
+
+async function addMissingColumns(conn) {
+  for (const [table, column, def] of LATER_COLUMNS) {
+    const [rows] = await conn.query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", [table, column]);
+    if (!rows.length) await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${def}`);
+  }
+}
+
+/**
+ * Adds the built-in catalogue of 100 drawn designs (50 cards, 50 boxes) once. Like the samples they
+ * start hidden: the admin checks prices and shows them (Admin → Print orders → Products → Show all).
+ */
+async function seedPrintDesigns() {
+  const [[done]] = await pool().query("SELECT value FROM settings WHERE name = 'printDesigns'");
+  if (done) return;
+  await tx(async (conn) => {
+    const [have] = await conn.query("SELECT id FROM print_products");
+    const ids = new Set(have.map((r) => r.id));
+    const now = Date.now();
+    const designs = buildDesignCatalog()
+      .filter((d) => !ids.has(d.id))
+      .map((d, i) => ({ ...d, active: true, createdAt: new Date(now + i).toISOString() }));
+    if (designs.length) await insertRows(T.printProducts, designs, conn);
+    await insertRows(T.settings, [{ name: "printDesigns", value: 1 }], conn);
+    console.log(`[db] Added ${designs.length} print designs (hidden until shown in the admin panel).`);
+  });
+}
+
+/** Designs for visiting cards, banners, flyers, stickers, stationery and envelopes; added once, shown on the site. */
+async function seedExtraDesigns() {
+  const [[done]] = await pool().query("SELECT value FROM settings WHERE name = 'printDesigns2'");
+  if (done) return;
+  await tx(async (conn) => {
+    const [have] = await conn.query("SELECT id FROM print_products");
+    const ids = new Set(have.map((r) => r.id));
+    const now = Date.now();
+    const designs = buildExtraCatalog()
+      .filter((d) => !ids.has(d.id))
+      .map((d, i) => ({ ...d, active: true, createdAt: new Date(now + i).toISOString() }));
+    if (designs.length) await insertRows(T.printProducts, designs, conn);
+    await insertRows(T.settings, [{ name: "printDesigns2", value: 1 }], conn);
+    console.log(`[db] Added ${designs.length} print designs for banners, visiting cards and more.`);
+  });
 }
 
 async function readJson(file) {

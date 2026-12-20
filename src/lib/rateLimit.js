@@ -57,6 +57,8 @@ export const LIMITS = {
   review: [3, 10 * MINUTE],
   rsvp: [20, 10 * MINUTE],
   wish: [10, 10 * MINUTE],
+  printOrder: [10, 60 * MINUTE],
+  printPayment: [10, 60 * MINUTE],
 };
 
 /** Counts a hit for `action` from this request's IP; returns true when over the limit. */

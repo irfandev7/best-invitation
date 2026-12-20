@@ -1,20 +1,24 @@
 import { redirect } from "next/navigation";
 import { AccountDashboard } from "@/components/account/AccountDashboard";
 import { getCustomer, publicCustomer } from "@/lib/customerAuth";
-import { getAllTemplates, getCategories, getSettings, invitationStats, listInvitations, listRequests } from "@/lib/db";
+import { getAllTemplates, getCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPrintOrders, listRequests } from "@/lib/db";
+import { publicOrder } from "@/lib/printServer";
 import { defaultData, siteUrl } from "@/lib/utils";
 
 export const metadata = { title: "My account", robots: { index: false } };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }) {
+  const { tab } = await searchParams;
   const me = await getCustomer();
   if (!me) redirect("/login?next=/account");
-  const [mine, templates, allCategories, myRequests, settings] = await Promise.all([
+  const [mine, templates, allCategories, myRequests, settings, myPrintOrders, printSettings] = await Promise.all([
     listInvitations({ customerId: me.id }),
     getAllTemplates(),
     getCategories(true),
     listRequests({ customerId: me.id }),
     getSettings(),
+    listPrintOrders({ customerId: me.id }),
+    getPrintSettings(),
   ]);
   const stats = await invitationStats(mine.map((i) => i.id));
 
@@ -83,6 +87,10 @@ export default async function AccountPage() {
       siteUrl={siteUrl()}
       currency={settings.currency}
       adminWhatsapp={settings.whatsappNumber}
+      printOrders={myPrintOrders.map(publicOrder)}
+      printAccounts={printSettings.accounts}
+      printTemplateNames={Object.fromEntries(templates.filter((t) => myPrintOrders.some((o) => o.templateId === t.id)).map((t) => [t.id, t.name]))}
+      initialTab={tab === "print" ? "print" : undefined}
     />
   );
 }

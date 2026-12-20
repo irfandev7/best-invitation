@@ -14,6 +14,7 @@ import { longDate, price } from "@/lib/i18n";
 import { inviteShareText, whatsappShareUrl } from "@/lib/utils";
 import { claimDeviceInvitations } from "./AuthForm";
 import { CustomDesigns } from "./CustomDesigns";
+import { PrintOrders } from "./PrintOrders";
 
 export function AccountDashboard({
   me,
@@ -24,10 +25,14 @@ export function AccountDashboard({
   siteUrl,
   currency,
   adminWhatsapp,
+  printOrders = [],
+  printAccounts = [],
+  printTemplateNames = {},
+  initialTab,
 }) {
   const { lang, t } = useLang();
   const router = useRouter();
-  const [tab, setTab] = useState("designs");
+  const [tab, setTab] = useState(initialTab ?? "designs");
   const [requestFor, setRequestFor] = useState(null);
   const [unclaimed, setUnclaimed] = useState(0);
 
@@ -81,6 +86,7 @@ export function AccountDashboard({
           [
             ["designs", `${t("My designs", "میرے ڈیزائن")} (${invitations.length})`],
             ["custom", `🎨 ${t("Custom designs", "خصوصی ڈیزائن")}${customDesigns.length ? ` (${customDesigns.length})` : ""}`],
+            ["print", `📦 ${t("Print orders", "پرنٹ آرڈر")}${printOrders.length ? ` (${printOrders.length})` : ""}`],
             ["requests", `${t("Change requests", "تبدیلی کی درخواستیں")}${openRequests ? ` (${openRequests})` : ""}`],
             ["profile", t("Profile", "پروفائل")],
           ]
@@ -212,6 +218,8 @@ export function AccountDashboard({
       {tab === "requests" ? <Requests invitations={invitations} requests={requests} initialSlug={requestFor} unreadReplies={unreadReplies} /> : null}
 
       {/* ---------- profile ---------- */}
+      {tab === "print" ? <PrintOrders orders={printOrders} accounts={printAccounts} currency={currency} templateNames={printTemplateNames} /> : null}
+
       {tab === "profile" ? <Profile me={me} /> : null}
     </div>
   );

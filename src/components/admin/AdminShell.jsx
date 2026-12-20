@@ -21,6 +21,7 @@ const NAV = [
       { href: "/admin/invitations", label: "Invitations", icon: "invitations" },
       { href: "/admin/customers", label: "Customers", icon: "customers" },
       { href: "/admin/requests", label: "Requests", icon: "requests" },
+      { href: "/admin/print", label: "Print orders", icon: "print" },
     ],
   },
   {
@@ -33,6 +34,7 @@ const NAV = [
   {
     title: "Website",
     items: [
+      { href: "/admin/header-footer", label: "Header & footer", icon: "layout" },
       { href: "/admin/showcase", label: "Home showcase", icon: "showcase" },
       { href: "/admin/contact", label: "Contact page", icon: "contact" },
       { href: "/admin/faqs", label: "FAQs", icon: "faqs" },

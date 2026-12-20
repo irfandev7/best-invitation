@@ -50,6 +50,19 @@ export const T = {
     ["id"], ["question"], ["questionUr"], ["answer"], ["answerUr"], ["active", "", "bool"],
     ["showOnHome", "", "bool"], ["order", "sort_order", "num"],
   ]),
+  printProducts: table("print_products", [
+    ["id"], ["kind"], ["name"], ["nameUr"], ["description"], ["descriptionUr"], ["image"], ["art", "", "json"], ["media", "", "json"], ["price", "", "num"],
+    ["minQty", "", "num"], ["deliveryDays", "", "num"], ["tiers", "", "json"], ["active", "", "bool"],
+    ["order", "sort_order", "num"], ["createdAt", "", "date"],
+  ]),
+  printOrders: table("print_orders", [
+    ["id"], ["orderNo"], ["customerId", "", "opt"], ["productId"], ["productName"], ["productKind"],
+    ["quantity", "", "num"], ["unitPrice", "", "num"], ["deliveryFee", "", "num"], ["total", "", "num"],
+    ["deliveryDays", "", "num"], ["designSource"], ["templateId", "", "opt"], ["designFiles", "", "json"],
+    ["designLink"], ["cardText"], ["name"], ["phone"], ["city"], ["address"], ["notes"],
+    ["paymentMethod"], ["paymentRef"], ["paymentProof"], ["paid", "", "bool"], ["status"], ["adminNote"],
+    ["dueDate"], ["tracking"], ["createdAt", "", "date"], ["updatedAt", "", "date"],
+  ]),
   visitors: table("visitors", [
     ["id"], ["firstSeen", "", "date"], ["lastSeen", "", "date"], ["device"], ["browser"], ["os"], ["source"],
     ["landing"], ["name"], ["phone"], ["slugs", "", "json"], ["views", "", "num"], ["activeMs", "", "num"],
@@ -250,6 +263,82 @@ export const DDL = [
     active TINYINT(1) NOT NULL DEFAULT 1,
     show_on_home TINYINT(1) NOT NULL DEFAULT 1,
     sort_order INT NOT NULL DEFAULT 99
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS print_products (
+    id ${ID} NOT NULL PRIMARY KEY,
+    kind VARCHAR(20) NOT NULL DEFAULT 'card' COMMENT 'card | box',
+    name VARCHAR(255) NOT NULL DEFAULT '',
+    name_ur VARCHAR(255) NOT NULL DEFAULT '',
+    description TEXT NULL,
+    description_ur TEXT NULL,
+    image LONGTEXT NULL,
+    art VARCHAR(255) NULL COMMENT 'drawn design when there is no photo: shape, palette, motif (JSON)',
+    media VARCHAR(500) NULL COMMENT 'uploaded design: image, video, pdf or html in print_media (JSON)',
+    price INT NOT NULL DEFAULT 0 COMMENT 'per piece at the minimum quantity',
+    min_qty INT NOT NULL DEFAULT 1,
+    delivery_days SMALLINT NOT NULL DEFAULT 7,
+    tiers LONGTEXT NULL COMMENT 'cheaper price per piece from a larger quantity (JSON)',
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    sort_order INT NOT NULL DEFAULT 99,
+    created_at DATETIME(3) NOT NULL
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS print_media (
+    id ${ID} NOT NULL PRIMARY KEY,
+    type VARCHAR(10) NOT NULL COMMENT 'image | video | pdf | html',
+    mime VARCHAR(100) NOT NULL,
+    name VARCHAR(255) NOT NULL DEFAULT '',
+    size INT NOT NULL DEFAULT 0,
+    chunk_size INT NOT NULL,
+    created_at DATETIME(3) NOT NULL
+  ) ${OPTIONS}`,
+
+  // Files are kept in small pieces so no single query passes MySQL's max_allowed_packet.
+  `CREATE TABLE IF NOT EXISTS print_media_chunks (
+    media_id ${ID} NOT NULL,
+    seq INT NOT NULL,
+    data MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (media_id, seq),
+    CONSTRAINT fk_print_media_chunk FOREIGN KEY (media_id) REFERENCES print_media (id) ON DELETE CASCADE
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS print_orders (
+    id ${ID} NOT NULL PRIMARY KEY,
+    order_no VARCHAR(20) COLLATE utf8mb4_bin NOT NULL,
+    customer_id ${ID} NULL,
+    product_id ${ID} NOT NULL,
+    product_name VARCHAR(255) NOT NULL DEFAULT '',
+    product_kind VARCHAR(20) NOT NULL DEFAULT '',
+    quantity INT NOT NULL DEFAULT 0,
+    unit_price INT NOT NULL DEFAULT 0,
+    delivery_fee INT NOT NULL DEFAULT 0,
+    total BIGINT NOT NULL DEFAULT 0,
+    delivery_days SMALLINT NOT NULL DEFAULT 7,
+    design_source VARCHAR(20) NOT NULL DEFAULT 'own' COMMENT 'own | template',
+    template_id ${ID} NULL,
+    design_files LONGTEXT NULL COMMENT 'customer design images (JSON)',
+    design_link VARCHAR(600) NOT NULL DEFAULT '',
+    card_text TEXT NULL COMMENT 'names, date, wording to print',
+    name VARCHAR(255) NOT NULL DEFAULT '',
+    phone VARCHAR(40) NOT NULL DEFAULT '',
+    city VARCHAR(120) NOT NULL DEFAULT '',
+    address VARCHAR(600) NOT NULL DEFAULT '',
+    notes TEXT NULL,
+    payment_method VARCHAR(20) NOT NULL DEFAULT '',
+    payment_ref VARCHAR(120) NOT NULL DEFAULT '',
+    payment_proof LONGTEXT NULL,
+    paid TINYINT(1) NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'awaiting_payment',
+    admin_note TEXT NULL COMMENT 'shown to the customer',
+    due_date VARCHAR(10) NOT NULL DEFAULT '' COMMENT 'promised delivery date (YYYY-MM-DD)',
+    tracking VARCHAR(255) NOT NULL DEFAULT '',
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    UNIQUE KEY uq_print_orders_no (order_no),
+    KEY idx_print_orders_customer (customer_id),
+    KEY idx_print_orders_status (status, created_at),
+    CONSTRAINT fk_print_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL
   ) ${OPTIONS}`,
 
   `CREATE TABLE IF NOT EXISTS visitors (
