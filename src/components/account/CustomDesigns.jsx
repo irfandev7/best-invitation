@@ -64,7 +64,7 @@ export function CustomDesigns({
   }
 
   return (
-    <div className="mt-6 space-y-8">
+    <div className="space-y-8">
       {/* invitation designs made for this customer (left out when only print designs were made) */}
       {designs.length || !printDesigns.length ? (
       <div>

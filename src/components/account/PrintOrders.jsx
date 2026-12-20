@@ -21,7 +21,10 @@ export function PrintOrders({ orders, accounts, currency, templateNames }) {
   const { t } = useLang();
   if (!orders.length) {
     return (
-      <div className="glass mt-6 rounded-3xl p-10 text-center">
+      <div className="glass rounded-3xl p-10 text-center">
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gold/10 text-gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true"><path d="M4 8 12 4l8 4v8l-8 4-8-4V8Zm0 0 8 4 8-4M12 12v8" /></svg>
+        </div>
         <div className="font-display text-2xl text-white">{t("No print orders yet", "ابھی کوئی پرنٹ آرڈر نہیں")}</div>
         <p className="mt-2 text-sm text-white/55">{t("Order printed cards and boxes in bulk — your own design or one of ours.", "چھپے ہوئے کارڈ اور ڈبے تھوک میں منگوائیں — اپنا ڈیزائن یا ہمارا۔")}</p>
         <Link href="/print" className="btn-gold mt-6 inline-block rounded-full px-6 py-3 text-sm">{t("See products", "مصنوعات دیکھیں")}</Link>
@@ -29,8 +32,9 @@ export function PrintOrders({ orders, accounts, currency, templateNames }) {
     );
   }
   return (
-    <div className="mt-6 space-y-4">
-      <div className="flex justify-end">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm text-white/55">{t(`${orders.length} order(s)`, `${orders.length} آرڈر`)}</div>
         <Link href="/print/order" className="btn-gold rounded-full px-5 py-2.5 text-sm">+ {t("New print order", "نیا پرنٹ آرڈر")}</Link>
       </div>
       {orders.map((o) => <OrderCard key={o.id} o={o} accounts={accounts} currency={currency} templateName={templateNames[o.templateId]} />)}
@@ -99,13 +103,21 @@ function OrderCard({ o, accounts, currency, templateName }) {
         </div>
       </div>
 
-      {/* progress */}
+      {/* progress: a dot for each step, joined by a line that fills as the order moves on */}
       {o.status !== "cancelled" ? (
-        <ol className="mt-5 grid grid-cols-6 gap-1.5">
+        <ol className="mt-6 grid grid-cols-6">
           {ORDER_TRACK.map((k, i) => (
-            <li key={k}>
-              <div className={cn("h-1.5 rounded-full", i <= step ? "bg-gold" : "bg-white/10")} />
-              <div className={cn("mt-1.5 hidden text-[11px] sm:block", i === step ? "font-semibold text-white" : i < step ? "text-gold" : "text-white/35")}>{labels[k]}</div>
+            <li key={k} className="relative flex flex-col items-center text-center">
+              {i ? <span aria-hidden="true" className={cn("absolute end-1/2 top-[9px] h-0.5 w-full", i <= step ? "bg-gold" : "bg-white/10")} /> : null}
+              <span
+                className={cn(
+                  "relative grid h-5 w-5 place-items-center rounded-full border-2 text-[10px] font-bold",
+                  i < step ? "border-gold bg-gold text-snow" : i === step ? "border-gold bg-snow text-gold ring-4 ring-gold/15" : "border-white/15 bg-snow text-white/30",
+                )}
+              >
+                {i < step ? "✓" : ""}
+              </span>
+              <span className={cn("mt-1.5 hidden text-[11px] leading-tight sm:block", i === step ? "font-semibold text-white" : i < step ? "text-gold" : "text-white/35")}>{labels[k]}</span>
             </li>
           ))}
         </ol>
