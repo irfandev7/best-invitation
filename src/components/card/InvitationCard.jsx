@@ -8,6 +8,7 @@ import { FONT_LIST, fontInfo } from "@/lib/fonts";
 import { DesignOrnament } from "./DesignOrnaments";
 import { LuxeLayer, LuxeRoot } from "./LuxeRoot";
 import { paperStyle } from "./paper";
+import { HtmlCard } from "./HtmlCard";
 
 /** CSS for a "Choose the layout" outline (border-radius or clip-path), also used by the frame layers. */
 const outline = (shape) => (shape?.clip ? { clipPath: shape.clip } : shape?.radius ? { borderRadius: shape.radius } : {});
@@ -100,6 +101,9 @@ export function InvitationCard({
   style,
   editor,
 }) {
+  // Made from the admin's own HTML / CSS / JS files: that page draws the whole card.
+  // (A customer's own "Design your own card" design still uses the built-in drawing.)
+  if (baseTemplate?.html?.id && !rawData?.design) return <HtmlCard template={baseTemplate} data={rawData ?? {}} watermark={watermark} className={className} style={style} />;
   // A customer's own design ("Design your own card") is applied over the base template.
   const design = rawData?.design && typeof rawData.design === "object" ? rawData.design : null;
   const template = design ? applyDesign(baseTemplate, design) : baseTemplate;

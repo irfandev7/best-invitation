@@ -1,4 +1,5 @@
 import "server-only";
+import { cleanHtmlRef } from "./htmlTemplate";
 import { slugify } from "./adminApi";
 import { newId } from "./db";
 import { cleanLayout } from "./layout";
@@ -73,6 +74,8 @@ export function cleanTemplate(b, existing) {
     bgImage: typeof b.bgImage === "string" ? cleanImage(b.bgImage) || undefined : existing?.bgImage,
     requestId: existing?.requestId,
     layout: Array.isArray(b.layout) ? (cleanLayout(b.layout).length ? cleanLayout(b.layout) : undefined) : existing?.layout,
+    // An uploaded HTML / CSS / JS design. null or "" removes it; undefined keeps the existing one.
+    html: b.html === null || b.html === "" ? undefined : b.html !== undefined ? cleanHtmlRef(b.html) : existing?.html,
   };
 }
 

@@ -15,7 +15,7 @@ export const T = {
   templates: table("templates", [
     ["id"], ["name"], ["style"], ["headingFont"], ["palette", "", "json"], ["price", "", "num"],
     ["featured", "", "bool"], ["active", "", "bool"], ["customerId", "", "opt"], ["requestId", "", "opt"],
-    ["bgImage", "", "opt"], ["layout", "", "json"], ["position", "", "num"], ["createdAt", "", "date"],
+    ["bgImage", "", "opt"], ["layout", "", "json"], ["html", "", "json"], ["position", "", "num"], ["createdAt", "", "date"],
   ]),
   customers: table("customers", [
     ["id"], ["name"], ["email", "", "optstr"], ["phone"], ["passwordHash"], ["googleId", "", "optstr"], ["avatar"],
@@ -126,6 +126,7 @@ export const DDL = [
     request_id ${ID} NULL,
     bg_image LONGTEXT NULL,
     layout LONGTEXT NULL,
+    html VARCHAR(255) NULL COMMENT 'uploaded HTML/CSS/JS design: {id, name} in print_media',
     position INT NOT NULL DEFAULT 0 COMMENT 'listing order (new designs first)',
     created_at DATETIME(3) NOT NULL,
     KEY idx_templates_customer (customer_id),

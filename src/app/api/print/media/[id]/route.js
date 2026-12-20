@@ -1,4 +1,5 @@
 import { getMediaInfo, readMedia } from "@/lib/db";
+import { withCardRuntime } from "@/lib/htmlTemplate";
 
 /** Serves an uploaded design file, with byte ranges so videos can stream and seek. */
 export async function GET(req, { params }) {
@@ -20,6 +21,16 @@ export async function GET(req, { params }) {
   // PDFs are left alone: browsers won't show a PDF inside a sandbox.
   if (info.type === "html") headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups allow-modals";
   else if (info.type !== "pdf") headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline'; media-src 'self'";
+
+  // An invitation template shown as a card: the script that fills in the details is added,
+  // and the page can't send anything out (the details it gets stay in the frame).
+  if (info.type === "html" && new URL(req.url).searchParams.has("card")) {
+    const html = withCardRuntime((await readMedia(info, 0, info.size - 1)).toString("utf8"));
+    const body = Buffer.from(html, "utf8");
+    headers["Content-Security-Policy"] = "sandbox allow-scripts; connect-src 'none'; form-action 'none'";
+    delete headers["Accept-Ranges"];
+    return new Response(body, { headers: { ...headers, "Content-Length": String(body.length) } });
+  }
 
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
   if (range && (range[1] || range[2])) {

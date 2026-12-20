@@ -15,7 +15,8 @@ export default async function DesignPage() {
   // (it decides the price; the customer's design replaces how it looks).
   const bases = {};
   for (const c of categories) {
-    const list = templates.filter((t) => t.categoryIds.includes(c.id) && !t.customerId);
+    // HTML templates draw themselves, so a custom design can't be laid over them.
+    const list = templates.filter((t) => t.categoryIds.includes(c.id) && !t.customerId && !t.html);
     const best = list.reduce((a, t) => (!a || t.price < a.price ? t : a), null);
     // The design replaces the artwork, so the (large) uploaded artwork is not sent to the browser.
     if (best) bases[c.id] = { id: best.id, name: best.name, price: best.price, style: best.style, headingFont: best.headingFont, palette: best.palette };

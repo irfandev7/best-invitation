@@ -11,6 +11,8 @@ import { defaultData, formatPrice } from "@/lib/utils";
 import { defaultLayout } from "@/lib/layout";
 import { LayoutPanel, useFieldDrag } from "./LayoutPanel";
 import { api, Modal } from "./Modal";
+import { HTML_FIELDS, STARTER_HTML } from "@/lib/htmlTemplate";
+import { MEDIA_TYPES } from "@/lib/printMedia";
 
 const STYLES = TEMPLATE_STYLES;
 const FONTS = ["script", "serif", "classic", "elegant", "round", "sans"];
@@ -78,7 +80,13 @@ export function TemplatesManager({
     setErr("");
     try {
       // Send "" so clearing the customer / artwork is saved.
-      const body = { ...draft, customerId: draft.customerId ?? "", bgImage: draft.bgImage ?? "", layout: draft.layout ?? [] };
+      if (draft.mode === "html" && !draft.html) {
+        setErr("Upload the template's HTML file first (or switch to the built-in layout).");
+        return;
+      }
+      const { mode, ...rest } = draft;
+      const html = mode === "html" ? draft.html : null;
+      const body = { ...rest, customerId: draft.customerId ?? "", bgImage: html ? "" : draft.bgImage ?? "", layout: html ? [] : draft.layout ?? [], html };
       if (draft.id) await api(`/api/admin/templates/${draft.id}`, "PUT", body);
       else await api(`/api/admin/templates`, "POST", { ...body, requestId: request?.requestId });
       close();
@@ -120,6 +128,7 @@ export function TemplatesManager({
             <option value="custom">Custom designs (private)</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
           </select>
+          <button onClick={() => { setErr(""); setDraft({ ...blank(cat !== "all" && cat !== "custom" ? cat : undefined), mode: "html" }); }} className="btn-ghost shrink-0 rounded-xl px-4 py-2.5 text-sm text-white">&lt;/&gt; Upload HTML template</button>
           <button onClick={() => { setErr(""); setDraft(blank(cat !== "all" && cat !== "custom" ? cat : undefined)); }} className="btn-gold shrink-0 rounded-xl px-5 py-2.5 text-sm">+ New template</button>
         </div>
       </div>
@@ -129,8 +138,9 @@ export function TemplatesManager({
           const c = catMap[cat !== "all" && cat !== "custom" ? cat : t.categoryIds[0]] ?? categories[0];
           return (
             <div key={t.id} className={`glass overflow-hidden rounded-2xl ${t.active ? "" : "opacity-50"}`}>
-              <button onClick={() => { setErr(""); setDraft({ ...t, palette: { ...t.palette } }); }} className="block w-full">
+              <button onClick={() => { setErr(""); setDraft({ ...t, palette: { ...t.palette }, mode: t.html ? "html" : "built" }); }} className="relative block w-full">
                 <InvitationCard template={t} data={defaultData(c)} />
+                {t.html ? <span className="absolute start-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">&lt;/&gt; HTML</span> : null}
               </button>
               <div className="space-y-2 p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -205,6 +215,24 @@ export function TemplatesManager({
                   })}
                 </div>
               </div>
+              <div>
+                <label className="label">How is this card designed?</label>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1">
+                  {[["built", "Built-in layout", "Pick a style, font and colours"], ["html", "My HTML / CSS / JS", "Upload your own files"]].map(([k, label, hint]) => {
+                    const on = (draft.mode ?? (draft.html ? "html" : "built")) === k;
+                    return (
+                      <button key={k} type="button" onClick={() => { setSelField(null); setDraft({ ...draft, mode: k }); }} className={`rounded-lg px-3 py-2 text-left transition ${on ? "bg-snow shadow-sm" : "hover:bg-white/5"}`}>
+                        <div className={`text-sm font-semibold ${on ? "text-gold" : "text-white/75"}`}>{label}</div>
+                        <div className="text-[11px] text-white/45">{hint}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {(draft.mode ?? (draft.html ? "html" : "built")) === "html" ? (
+                <HtmlTemplateField value={draft.html} onChange={(html) => setDraft({ ...draft, html })} />
+              ) : (
+              <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label">Layout style</label>
@@ -219,8 +247,10 @@ export function TemplatesManager({
                   </select>
                 </div>
               </div>
+              </>
+              )}
               <div>
-                <label className="label">Palette presets</label>
+                <label className="label">{(draft.mode ?? (draft.html ? "html" : "built")) === "html" ? "Colours (around the card and in WhatsApp link previews)" : "Palette presets"}</label>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(PALETTES).map(([k, p]) => (
                     <button key={k} type="button" title={k} onClick={() => setDraft({ ...draft, palette: { ...p } })} className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-white/20 hover:ring-gold">
@@ -249,6 +279,8 @@ export function TemplatesManager({
                 </select>
                 {draft.customerId ? <p className="mt-1 text-[11px] text-white/45">Private custom design: hidden from the site; only this customer sees it in their account.</p> : null}
               </div>
+              {(draft.mode ?? (draft.html ? "html" : "built")) !== "html" ? (
+              <>
               <div>
                 <label className="label">Custom artwork (optional, replaces the layout decorations)</label>
                 <div className="flex items-center gap-3">
@@ -295,6 +327,8 @@ export function TemplatesManager({
               {draft.layout?.length ? (
                 <LayoutPanel layout={draft.layout} palette={draft.palette} selected={selField} onSelect={setSelField} onChange={(layout) => setDraft({ ...draft, layout })} />
               ) : null}
+              </>
+              ) : null}
               <div className="grid grid-cols-3 items-end gap-4">
                 <div>
                   <label className="label">Price ({currency})</label>
@@ -317,17 +351,131 @@ export function TemplatesManager({
               <div className="label">Live preview{draft.layout?.length ? " — drag the text to place it" : ""}</div>
               <div className="overflow-hidden rounded-2xl card-shadow">
                 {previewCat ? (
-                  <InvitationCard
-                    template={{ ...draft, id: draft.id ?? "t999" }}
-                    data={defaultData(previewCat)}
-                    editor={draft.layout?.length ? { selected: selField, onPointerDown: dragField } : undefined}
-                  />
+                  (draft.mode ?? (draft.html ? "html" : "built")) === "html" ? (
+                    draft.html ? (
+                      <InvitationCard template={{ ...draft, id: draft.id ?? "t999" }} data={defaultData(previewCat)} />
+                    ) : (
+                      <div className="grid aspect-[5/7] place-items-center bg-white/5 p-6 text-center text-sm text-white/45">Upload your HTML file to see it here, filled with sample details.</div>
+                    )
+                  ) : (
+                    <InvitationCard
+                      template={{ ...draft, html: undefined, id: draft.id ?? "t999" }}
+                      data={defaultData(previewCat)}
+                      editor={draft.layout?.length ? { selected: selField, onPointerDown: dragField } : undefined}
+                    />
+                  )
                 ) : null}
               </div>
             </div>
           </div>
         ) : null}
       </Modal>
+    </div>
+  );
+}
+
+// ---------- HTML / CSS / JS templates ----------
+
+/** Upload of a template's own .html (+ .css, .js, images, fonts), with the list of details it can show. */
+function HtmlTemplateField({ value, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [drag, setDrag] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [showFields, setShowFields] = useState(!value);
+
+  async function upload(list) {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    const tooBig = files.reduce((n, f) => n + f.size, 0) > MEDIA_TYPES.html.maxMb * 1024 * 1024;
+    if (tooBig) return setErr(`Too large — up to ${Math.round(MEDIA_TYPES.html.maxMb)} MB in total.`);
+    setErr("");
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("type", "html");
+      for (const f of files) fd.append("files", f, f.webkitRelativePath || f.name);
+      const res = await fetch("/api/admin/print/media", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Upload failed");
+      onChange({ id: json.id, name: json.name });
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function downloadStarter() {
+    const url = URL.createObjectURL(new Blob([STARTER_HTML], { type: "text/html" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "invitation-template.html" });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const copy = (text) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(text);
+    setTimeout(() => setCopied(""), 1200);
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <label
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
+        className={`block cursor-pointer rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${drag ? "border-gold bg-gold/5" : "border-white/15 hover:border-gold/60"}`}
+      >
+        <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-gold/10 text-gold">
+          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-gold border-t-transparent" /> : <span className="text-sm font-bold">&lt;/&gt;</span>}
+        </div>
+        <div className="mt-2 text-sm font-semibold text-white">{busy ? "Uploading…" : value ? "Replace the template files" : "Upload the template files"}</div>
+        <div className="mt-0.5 text-xs text-white/50">Select the .html with its .css, .js, images and fonts together — or drop them here</div>
+        <div className="mt-1 text-[11px] text-white/40">The card is 500 × 700 px · up to {Math.round(MEDIA_TYPES.html.maxMb)} MB</div>
+        <input type="file" multiple className="sr-only" accept={MEDIA_TYPES.html.accept} disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+      </label>
+
+      {value ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-400/10 px-3 py-2 text-xs">
+          <span className="truncate text-emerald-300">✓ {value.name}</span>
+          <a href={`/api/print/media/${value.id}?card=1`} target="_blank" rel="noopener noreferrer" className="shrink-0 font-semibold text-gold hover:underline">Open ↗</a>
+        </div>
+      ) : null}
+      {err ? <p className="rounded-xl bg-red-400/10 px-3 py-2 text-xs text-red-300">{err}</p> : null}
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onClick={downloadStarter} className="rounded-lg bg-white/5 px-3 py-1.5 font-medium text-white/80 hover:bg-white/10">⬇ Download a starter template</button>
+        <button type="button" onClick={() => setShowFields((v) => !v)} className="rounded-lg px-3 py-1.5 text-white/60 hover:bg-white/5">
+          {showFields ? "Hide" : "Show"} the details you can use
+        </button>
+      </div>
+
+      {showFields ? (
+        <div className="rounded-xl bg-ink-2 p-3 text-xs">
+          <p className="leading-relaxed text-white/60">
+            Write <code className="rounded bg-white/10 px-1 text-gold">{"{{name1}}"}</code> anywhere in your HTML, or add{" "}
+            <code className="rounded bg-white/10 px-1 text-gold">data-field=&quot;name1&quot;</code> to an element — each customer&apos;s own details replace it.{" "}
+            <code className="rounded bg-white/10 px-1 text-gold">data-show-if=&quot;name2&quot;</code> hides an element when that detail is empty. Your JavaScript gets everything in a{" "}
+            <code className="rounded bg-white/10 px-1 text-gold">dastak</code> event (<code className="text-gold">e.detail</code>) and in <code className="text-gold">window.dastak</code>.
+          </p>
+          <div className="mt-3 grid max-h-60 gap-0.5 overflow-y-auto pe-1">
+            {HTML_FIELDS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => copy(`{{${key}}}`)}
+                title="Copy"
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/5"
+              >
+                <code className="w-32 shrink-0 text-gold">{copied === `{{${key}}}` ? "Copied ✓" : `{{${key}}}`}</code>
+                <span className="truncate text-white/50">{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-white/40">The template runs in a sandbox, separate from the website, and can&apos;t send the details anywhere.</p>
+        </div>
+      ) : null}
     </div>
   );
 }

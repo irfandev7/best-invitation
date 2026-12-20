@@ -32,7 +32,7 @@ export function TemplateTile({
       <div className="mt-3 flex items-center justify-between px-1">
         <div>
           <div className="font-medium text-white">{template.name}</div>
-          <div className="text-xs capitalize text-white/50">{t(`${template.style} style`, `${word(lang, template.style)} انداز`)}</div>
+          <div className="text-xs capitalize text-white/50">{template.html ? t("Animated design", "اینیمیٹڈ ڈیزائن") : t(`${template.style} style`, `${word(lang, template.style)} انداز`)}</div>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${

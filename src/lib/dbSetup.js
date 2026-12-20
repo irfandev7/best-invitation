@@ -87,6 +87,7 @@ async function seedPrintProducts() {
 const LATER_COLUMNS = [
   ["print_products", "art", "VARCHAR(255) NULL AFTER image"],
   ["print_products", "media", "VARCHAR(500) NULL AFTER art"],
+  ["templates", "html", "VARCHAR(255) NULL AFTER layout"],
 ];
 
 /** Uploads from a product form that was never saved, or that a product no longer uses (kept a day for safety). */
@@ -98,6 +99,14 @@ async function removeUnusedMedia(conn) {
       const m = JSON.parse(media);
       if (m?.id) used.add(m.id);
       if (m?.cover) used.add(m.cover);
+    } catch {}
+  }
+  // Invitation templates made from HTML files keep theirs too.
+  const [templates] = await conn.query("SELECT html FROM templates WHERE html IS NOT NULL");
+  for (const { html } of templates) {
+    try {
+      const h = JSON.parse(html);
+      if (h?.id) used.add(h.id);
     } catch {}
   }
   const [old] = await conn.query("SELECT id FROM print_media WHERE created_at < NOW(3) - INTERVAL 1 DAY");
