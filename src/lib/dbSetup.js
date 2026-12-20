@@ -88,6 +88,7 @@ const LATER_COLUMNS = [
   ["print_products", "art", "VARCHAR(255) NULL AFTER image"],
   ["print_products", "media", "VARCHAR(500) NULL AFTER art"],
   ["templates", "html", "VARCHAR(255) NULL AFTER layout"],
+  ["print_products", "customer_id", "VARCHAR(64) COLLATE utf8mb4_bin NULL AFTER active"],
 ];
 
 /** Uploads from a product form that was never saved, or that a product no longer uses (kept a day for safety). */

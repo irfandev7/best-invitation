@@ -257,8 +257,17 @@ export async function getPrintSettings() {
 
 const toProduct = (p) => ({ ...p, tiers: p.tiers ?? [] });
 
-export async function listPrintProducts({ includeHidden = false } = {}) {
-  const list = await rows(T.printProducts, `${includeHidden ? "" : "WHERE active = 1"} ORDER BY sort_order, created_at`);
+/**
+ * Print products. The shop shows live, public ones; `forCustomer` adds that customer's own
+ * private designs; `includeHidden` (admin) returns everything.
+ */
+export async function listPrintProducts({ includeHidden = false, forCustomer } = {}) {
+  const where = includeHidden
+    ? ""
+    : forCustomer
+      ? "WHERE active = 1 AND (customer_id IS NULL OR customer_id = ?)"
+      : "WHERE active = 1 AND customer_id IS NULL";
+  const list = await rows(T.printProducts, `${where} ORDER BY sort_order, created_at`, forCustomer && !includeHidden ? [forCustomer] : []);
   return list.map(toProduct);
 }
 

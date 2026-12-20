@@ -37,6 +37,8 @@ function Field({ label, hint, children, className = "" }) {
 /** All print categories (hidden ones too), for labels and pickers anywhere in the manager. */
 const CatsCtx = createContext([]);
 const useCats = () => useContext(CatsCtx);
+/** Customers a design can be made privately for: { id, name, email }. */
+const CustomersCtx = createContext([]);
 const catName = (cats, id) => cats.find((c) => c.id === id)?.name ?? id;
 
 function CategoryOptions() {
@@ -49,13 +51,14 @@ function CategoryOptions() {
   ));
 }
 
-export function PrintManager({ orders, products, settings, currency, templateNames, categories }) {
+export function PrintManager({ orders, products, settings, currency, templateNames, categories, customers = [] }) {
   const [tab, setTab] = useState("orders");
   const toCheck = orders.filter((o) => o.status === "payment_review").length;
   const active = orders.filter((o) => ["confirmed", "printing", "shipped"].includes(o.status)).length;
 
   return (
     <CatsCtx.Provider value={categories}>
+    <CustomersCtx.Provider value={customers}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -90,6 +93,7 @@ export function PrintManager({ orders, products, settings, currency, templateNam
       {tab === "categories" ? <Categories categories={categories} products={products} /> : null}
       {tab === "settings" ? <Settings settings={settings} /> : null}
     </div>
+    </CustomersCtx.Provider>
     </CatsCtx.Provider>
   );
 }
@@ -355,6 +359,8 @@ const EMPTY_PRODUCT = { kind: "card", name: "", nameUr: "", description: "", des
 function Products({ products, currency }) {
   const router = useRouter();
   const cats = useCats();
+  const customers = useContext(CustomersCtx);
+  const customerName = (id) => customers.find((c) => c.id === id)?.name ?? "a deleted customer";
   const [editing, setEditing] = useState(null);
   const [bulk, setBulk] = useState(false);
   const [kind, setKind] = useState("all");
@@ -363,7 +369,10 @@ function Products({ products, currency }) {
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState(24);
   const list = products.filter(
-    (p) => (kind === "all" || p.kind === kind) && (state === "all" || (state === "live") === p.active) && (!q || p.name.toLowerCase().includes(q.toLowerCase())),
+    (p) =>
+      (kind === "all" || p.kind === kind) &&
+      (state === "all" || (state === "private" ? !!p.customerId : (state === "live") === p.active)) &&
+      (!q || p.name.toLowerCase().includes(q.toLowerCase())),
   );
 
   async function toggle(p) {
@@ -406,6 +415,7 @@ function Products({ products, currency }) {
           <option value="all">Live & hidden</option>
           <option value="live">Live only</option>
           <option value="hidden">Hidden only</option>
+          <option value="private">Private (for a customer)</option>
         </select>
         <span className="text-sm text-white/50 lg:ms-auto">{list.length} shown · {products.filter((p) => p.active).length} live</span>
         <button disabled={busy} onClick={() => setAll(true)} className="rounded-xl bg-emerald-500/15 px-4 py-2 text-sm text-emerald-300 disabled:opacity-50">Show all</button>
@@ -423,6 +433,9 @@ function Products({ products, currency }) {
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.active ? "bg-emerald-300/15 text-emerald-300" : "bg-white/10 text-white/60"}`}>{p.active ? "Live" : "Hidden"}</span>
               </div>
+              {p.customerId ? (
+                <div className="truncate rounded-md bg-purple-500/15 px-2 py-1 text-[11px] text-purple-300">🔒 Private · made for {customerName(p.customerId)}</div>
+              ) : null}
               <div className="text-sm text-white/80">
                 {money(p.price, currency)} / pc
                 {p.tiers.length ? <span className="text-xs text-white/50"> · {p.tiers.map((t) => `${t.minQty}+: ${money(t.price, currency)}`).join(" · ")}</span> : null}
@@ -481,6 +494,7 @@ const affixInput = "w-full min-w-0 bg-transparent px-3 py-2.5 text-white outline
 function ProductModal({ product, onClose }) {
   const router = useRouter();
   const cats = useCats();
+  const customers = useContext(CustomersCtx);
   const [p, setP] = useState(product);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -507,8 +521,9 @@ function ProductModal({ product, onClose }) {
     setBusy(true);
     setMsg("");
     try {
-      if (p.id) await api(`/api/admin/print/products/${p.id}`, "PUT", p);
-      else await api("/api/admin/print/products", "POST", p);
+      const body = { ...p, customerId: p.customerId ?? "" };
+      if (p.id) await api(`/api/admin/print/products/${p.id}`, "PUT", body);
+      else await api("/api/admin/print/products", "POST", body);
       router.refresh();
       onClose();
     } catch (err) {
@@ -533,7 +548,10 @@ function ProductModal({ product, onClose }) {
             <span className={`h-1.5 w-1.5 rounded-full ${p.active ? "bg-emerald-300" : "bg-white/40"}`} />
             {p.active ? "Live on website" : "Hidden"}
           </span>
-          {cat ? <span>in <b className="font-semibold text-white/80">{cat.icon} {cat.name}</b> · /print/{cat.slug}</span> : null}
+          {p.customerId ? (
+            <span className="rounded-full bg-purple-500/15 px-2.5 py-1 font-semibold text-purple-300">🔒 Only {customers.find((c) => c.id === p.customerId)?.name ?? "a deleted customer"}</span>
+          ) : null}
+          {cat ? <span>in <b className="font-semibold text-white/80">{cat.icon} {cat.name}</b>{p.customerId ? "" : ` · /print/${cat.slug}`}</span> : null}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -624,6 +642,18 @@ function ProductModal({ product, onClose }) {
             </Section>
 
             <Section n={4} title="Visibility">
+              <Field
+                label="Who can see it"
+                className="mb-4"
+                hint={p.customerId ? "Private design: it never appears in the shop. Only this customer sees it — in My account → Custom designs — and can order it." : "Shown in the shop to everyone."}
+              >
+                <select className="input" value={p.customerId ?? ""} onChange={(e) => setP({ ...p, customerId: e.target.value || undefined })}>
+                  <option value="">Everyone (the shop)</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>🔒 Only {c.name}{c.email ? ` (${c.email})` : ""}</option>
+                  ))}
+                </select>
+              </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex items-start gap-3 self-start rounded-xl bg-ink-2 p-4">
                   <button

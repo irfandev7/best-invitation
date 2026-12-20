@@ -53,7 +53,7 @@ export const T = {
   printProducts: table("print_products", [
     ["id"], ["kind"], ["name"], ["nameUr"], ["description"], ["descriptionUr"], ["image"], ["art", "", "json"], ["media", "", "json"], ["price", "", "num"],
     ["minQty", "", "num"], ["deliveryDays", "", "num"], ["tiers", "", "json"], ["active", "", "bool"],
-    ["order", "sort_order", "num"], ["createdAt", "", "date"],
+    ["customerId", "", "opt"], ["order", "sort_order", "num"], ["createdAt", "", "date"],
   ]),
   printOrders: table("print_orders", [
     ["id"], ["orderNo"], ["customerId", "", "opt"], ["productId"], ["productName"], ["productKind"],
@@ -281,6 +281,7 @@ export const DDL = [
     delivery_days SMALLINT NOT NULL DEFAULT 7,
     tiers LONGTEXT NULL COMMENT 'cheaper price per piece from a larger quantity (JSON)',
     active TINYINT(1) NOT NULL DEFAULT 1,
+    customer_id ${ID} NULL COMMENT 'private design made for this customer only',
     sort_order INT NOT NULL DEFAULT 99,
     created_at DATETIME(3) NOT NULL
   ) ${OPTIONS}`,

@@ -8,12 +8,25 @@ import { InvitationCard } from "@/components/card/InvitationCard";
 import { fileToDataUrl } from "@/components/editor/Editor";
 import { useLang } from "@/components/i18n/LangProvider";
 import { price } from "@/lib/i18n";
+import { ProductArt } from "@/components/print/ProductArt";
+import { ORDER_STATUSES } from "@/lib/print";
+import { unitPlural } from "@/lib/printCategories";
+
+const TONES = {
+  amber: "bg-amber-300/15 text-amber-300",
+  sky: "bg-sky-300/15 text-sky-300",
+  emerald: "bg-emerald-300/15 text-emerald-300",
+  violet: "bg-violet-200/15 text-violet-200",
+  red: "bg-red-300/15 text-red-300",
+};
 
 const MAX_REFS = 3;
 
 /** Customer's private custom designs + the form to request a new one. */
 export function CustomDesigns({
   designs,
+  printDesigns = [],
+  onOpenOrders,
   categories,
   requests,
   currency,
@@ -52,7 +65,8 @@ export function CustomDesigns({
 
   return (
     <div className="mt-6 space-y-8">
-      {/* designs made for this customer */}
+      {/* invitation designs made for this customer (left out when only print designs were made) */}
+      {designs.length || !printDesigns.length ? (
       <div>
         <div className="font-semibold text-white">{t("Designs made just for you", "صرف آپ کے لیے بنائے گئے ڈیزائن")}</div>
         <p className="mb-4 mt-1 text-xs text-white/50">{t("Only you can see and use these designs.", "یہ ڈیزائن صرف آپ دیکھ اور استعمال کر سکتے ہیں۔")}</p>
@@ -86,6 +100,56 @@ export function CustomDesigns({
           </div>
         )}
       </div>
+      ) : null}
+
+      {/* printed cards / boxes designed for this customer */}
+      {printDesigns.length ? (
+        <div>
+          <div className="font-semibold text-white">{t("Printed cards & boxes made for you", "آپ کے لیے بنائے گئے پرنٹ کارڈ اور ڈبے")}</div>
+          <p className="mb-4 mt-1 text-xs text-white/50">{t("Our team designed these for you. Only you can see and order them.", "یہ ہماری ٹیم نے آپ کے لیے بنائے ہیں۔ انہیں صرف آپ دیکھ اور آرڈر کر سکتے ہیں۔")}</p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {printDesigns.map((d) => {
+              const s = d.lastStatus ? ORDER_STATUSES[d.lastStatus] : null;
+              const unit = lang === "ur" && d.unitUr ? d.unitUr : d.unit;
+              const name = lang === "ur" && d.product.nameUr ? d.product.nameUr : d.product.name;
+              const desc = lang === "ur" && d.product.descriptionUr ? d.product.descriptionUr : d.product.description;
+              return (
+                <div key={d.product.id} className="glass flex flex-col overflow-hidden rounded-2xl">
+                  <Link href={`/print/order?product=${d.product.id}`} className="relative block aspect-[4/3] bg-ink-2">
+                    <ProductArt product={d.product} />
+                    <span className="absolute start-3 top-3 rounded-full bg-snow/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">🔒 {t("Made for you", "آپ کے لیے")}</span>
+                  </Link>
+                  <div className="flex flex-1 flex-col gap-2 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[11px] text-white/50">{d.categoryIcon} {lang === "ur" && d.categoryNameUr ? d.categoryNameUr : d.categoryName}</div>
+                        <div dir="auto" className="font-semibold text-white">{name}</div>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${s ? TONES[s.tone] : "bg-gold/15 text-gold"}`}>
+                        {s ? (lang === "ur" ? s.ur : s.en) : t("Ready to order", "آرڈر کے لیے تیار")}
+                      </span>
+                    </div>
+                    {desc ? <p dir="auto" className="line-clamp-2 text-xs text-white/55">{desc}</p> : null}
+                    <div className="text-xs text-white/60">
+                      {t("From", "صرف")} <b className="text-white">{price(lang, d.price, currency)}</b> / {unit} · {t("Min.", "کم از کم")} {d.minQty.toLocaleString("en-US")} {lang === "ur" ? unit : unitPlural(d.unit, d.minQty)} · {t(`${d.deliveryDays} days`, `${d.deliveryDays} دن`)}
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                      <Link href={`/print/order?product=${d.product.id}`} className="btn-gold rounded-full px-4 py-2 text-sm">
+                        {d.orders ? t("Order again", "دوبارہ آرڈر کریں") : t("Order now", "ابھی آرڈر کریں")}
+                      </Link>
+                      {d.orders ? (
+                        <button type="button" onClick={onOpenOrders} className="btn-ghost rounded-full px-4 py-2 text-sm text-white">
+                          {t(`My orders (${d.orders})`, `میرے آرڈر (${d.orders})`)}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* request form */}

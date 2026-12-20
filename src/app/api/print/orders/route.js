@@ -19,7 +19,8 @@ export async function POST(req) {
   const settings = await getPrintSettings();
   const product = await getPrintProduct(str(b.productId, 64));
   const category = product ? (await getPrintCategories()).find((c) => c.id === product.kind) : null;
-  if (!settings.enabled || !product?.active || !category) return NextResponse.json({ error: "This product is not available." }, { status: 400 });
+  // A private design can only be ordered by the customer it was made for.
+  if (!settings.enabled || !product?.active || !category || (product.customerId && product.customerId !== me.id)) return NextResponse.json({ error: "This product is not available." }, { status: 400 });
 
   const quantity = Math.round(Number(b.quantity));
   if (!Number.isFinite(quantity) || quantity < product.minQty || quantity > MAX_QTY)

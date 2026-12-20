@@ -10,7 +10,7 @@ export default async function PrintOrderPage({ searchParams }) {
   const me = await getCustomer();
   if (!me) redirect(`/login?next=${encodeURIComponent(`/print/order${product ? `?product=${product}${design ? `&design=${design}` : ""}` : ""}`)}`);
 
-  const [settings, all, site, contact, printCategories] = await Promise.all([getPrintSettings(), listPrintProducts(), getSettings(), getContact(), getPrintCategories()]);
+  const [settings, all, site, contact, printCategories] = await Promise.all([getPrintSettings(), listPrintProducts({ forCustomer: me.id }), getSettings(), getContact(), getPrintCategories()]);
   // Only products of categories shown on the site can be ordered.
   const products = all.filter((p) => printCategories.some((c) => c.id === p.kind));
   if (!settings.enabled || !products.length) redirect("/print");

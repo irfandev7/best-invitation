@@ -185,6 +185,8 @@ export function cleanProduct(b, existing) {
       .filter((t) => t.minQty > minQty)
       .sort((a, b) => a.minQty - b.minQty),
     active: p.active !== false,
+    // Private design made for one customer: only they see and order it ("" = everyone).
+    customerId: typeof p.customerId === "string" && /^[\w-]{1,64}$/.test(p.customerId) ? p.customerId : undefined,
     order: int(p.order, 0, 9999, 99),
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };

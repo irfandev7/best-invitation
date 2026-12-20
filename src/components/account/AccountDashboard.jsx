@@ -21,6 +21,7 @@ export function AccountDashboard({
   invitations,
   requests,
   customDesigns,
+  printDesigns = [],
   categories,
   siteUrl,
   currency,
@@ -35,6 +36,10 @@ export function AccountDashboard({
   const [tab, setTab] = useState(initialTab ?? "designs");
   const [requestFor, setRequestFor] = useState(null);
   const [unclaimed, setUnclaimed] = useState(0);
+  const [show, setShow] = useState("all");
+  const today = new Date().toISOString().slice(0, 10);
+  const counts = invitations.reduce((n, i) => ({ ...n, [inviteStatus(i, today)]: (n[inviteStatus(i, today)] ?? 0) + 1 }), {});
+  const shown = show === "all" ? invitations : invitations.filter((i) => inviteStatus(i, today) === show);
 
   useEffect(() => {
     // Link this browser's visitor analytics to the customer.
@@ -85,7 +90,7 @@ export function AccountDashboard({
         {
           [
             ["designs", `${t("My designs", "میرے ڈیزائن")} (${invitations.length})`],
-            ["custom", `🎨 ${t("Custom designs", "خصوصی ڈیزائن")}${customDesigns.length ? ` (${customDesigns.length})` : ""}`],
+            ["custom", `🎨 ${t("Custom designs", "خصوصی ڈیزائن")}${customDesigns.length + printDesigns.length ? ` (${customDesigns.length + printDesigns.length})` : ""}`],
             ["print", `📦 ${t("Print orders", "پرنٹ آرڈر")}${printOrders.length ? ` (${printOrders.length})` : ""}`],
             ["requests", `${t("Change requests", "تبدیلی کی درخواستیں")}${openRequests ? ` (${openRequests})` : ""}`],
             ["profile", t("Profile", "پروفائل")],
@@ -124,10 +129,24 @@ export function AccountDashboard({
           </div>
         ) : (
           <div className="mt-6 space-y-5">
-            {invitations.map((i) => {
+            {/* filter by status */}
+            <div className="flex flex-wrap gap-2">
+              {[["all", t("All", "سب"), invitations.length], ...STATUS_ORDER.filter((k) => counts[k]).map((k) => [k, t(STATUS[k].en, STATUS[k].ur), counts[k]])].map(([k, label, n]) => (
+                <button
+                  key={k}
+                  onClick={() => setShow(k)}
+                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${show === k ? "bg-gold text-snow" : "bg-white/5 text-white/70 hover:bg-white/10"}`}
+                >
+                  {k !== "all" ? <span className={`h-1.5 w-1.5 rounded-full ${STATUS[k].dot}`} /> : null}
+                  {label} <span className="opacity-70">{n}</span>
+                </button>
+              ))}
+            </div>
+            {shown.map((i) => {
               const link = `${siteUrl}/i/${i.slug}`;
               const edit = `/edit/${i.slug}?token=${i.editToken}`;
               const payStatus = i.price === 0 ? "free" : i.paid ? "paid" : "due";
+              const st = STATUS[inviteStatus(i, today)];
               return (
                 <div key={i.slug} className="glass grid gap-5 rounded-3xl p-5 sm:grid-cols-[160px_1fr]">
                   <Link href={edit} className="mx-auto block w-40 overflow-hidden rounded-xl card-shadow sm:w-full">
@@ -146,14 +165,17 @@ export function AccountDashboard({
                           {i.data.functions.length ? ` • ${t(`${i.data.functions.length + 1} functions`, `${i.data.functions.length + 1} فنکشن`)}` : ""}
                         </div>
                       </div>
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          payStatus === "free" ? "bg-emerald-500/15 text-emerald-300" : payStatus === "paid" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"
-                        }`}
-                      >
-                        {payStatus === "free" ? t("Free design", "مفت ڈیزائن") : payStatus === "paid" ? `✓ ${t("Paid", "ادا شدہ")} ${price(lang, i.price, currency)}` : `${t("Payment due", "ادائیگی باقی")} ${price(lang, i.price, currency)}`}
-                      </span>
+                      <div className="flex flex-col items-end gap-1 text-end">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${st.badge}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+                          {t(st.en, st.ur)}
+                        </span>
+                        <span className="text-[11px] text-white/50">
+                          {payStatus === "free" ? t("Free design", "مفت ڈیزائن") : payStatus === "paid" ? `✓ ${t("Paid", "ادا شدہ")} ${price(lang, i.price, currency)}` : `${t("To pay", "ادائیگی")} ${price(lang, i.price, currency)}`}
+                        </span>
+                      </div>
                     </div>
+                    <p className="mt-2 text-xs text-white/55">{t(st.hintEn, st.hintUr)}</p>
 
                     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {[
@@ -169,9 +191,6 @@ export function AccountDashboard({
                       ))}
                     </div>
 
-                    {i.status === "disabled" ? (
-                      <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-200">{t("This invitation is currently disabled. Please contact us.", "یہ دعوت نامہ ابھی بند ہے۔ براہ کرم ہم سے رابطہ کریں۔")}</p>
-                    ) : null}
 
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Link href={edit} className="btn-gold rounded-full px-4 py-2 text-sm">✏️ {t("Edit & manage", "ترمیم اور انتظام")}</Link>
@@ -212,7 +231,7 @@ export function AccountDashboard({
       ) : null}
 
       {/* ---------- custom designs ---------- */}
-      {tab === "custom" ? <CustomDesigns designs={customDesigns} categories={categories} requests={requests.filter((r) => r.kind === "design")} currency={currency} /> : null}
+      {tab === "custom" ? <CustomDesigns designs={customDesigns} printDesigns={printDesigns} onOpenOrders={() => setTab("print")} categories={categories} requests={requests.filter((r) => r.kind === "design")} currency={currency} /> : null}
 
       {/* ---------- requests ---------- */}
       {tab === "requests" ? <Requests invitations={invitations} requests={requests} initialSlug={requestFor} unreadReplies={unreadReplies} /> : null}
@@ -223,6 +242,22 @@ export function AccountDashboard({
       {tab === "profile" ? <Profile me={me} /> : null}
     </div>
   );
+}
+
+/** Where an invitation stands, for the customer. */
+const STATUS = {
+  live: { en: "Live", ur: "فعال", badge: "bg-emerald-500/15 text-emerald-300", dot: "bg-emerald-400", hintEn: "Guests can open it. Share your link.", hintUr: "مہمان اسے کھول سکتے ہیں۔ اپنا لنک شیئر کریں۔" },
+  due: { en: "Payment due", ur: "ادائیگی باقی", badge: "bg-amber-500/15 text-amber-300", dot: "bg-amber-400", hintEn: "Pay to activate it and remove the preview mark.", hintUr: "فعال کرنے اور پری ویو نشان ہٹانے کے لیے ادائیگی کریں۔" },
+  over: { en: "Event over", ur: "تقریب ختم", badge: "bg-white/10 text-white/60", dot: "bg-white/40", hintEn: "The event date has passed. Your guests' replies and duas are kept.", hintUr: "تقریب کی تاریخ گزر چکی۔ مہمانوں کے جوابات اور دعائیں محفوظ ہیں۔" },
+  disabled: { en: "Disabled", ur: "بند", badge: "bg-red-500/15 text-red-300", dot: "bg-red-400", hintEn: "Guests can't open it right now. Please contact us.", hintUr: "مہمان ابھی اسے نہیں کھول سکتے۔ براہ کرم ہم سے رابطہ کریں۔" },
+};
+const STATUS_ORDER = ["live", "due", "over", "disabled"];
+
+function inviteStatus(i, today) {
+  if (i.status === "disabled") return "disabled";
+  if (i.price > 0 && !i.paid) return "due";
+  const last = [i.data.date, ...(i.data.functions ?? []).map((f) => f.date)].filter(Boolean).sort().at(-1);
+  return last && last < today ? "over" : "live";
 }
 
 function Requests({ invitations, requests, initialSlug }) {

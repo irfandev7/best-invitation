@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AccountDashboard } from "@/components/account/AccountDashboard";
 import { getCustomer, publicCustomer } from "@/lib/customerAuth";
-import { getAllTemplates, getCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPrintOrders, listRequests } from "@/lib/db";
+import { getAllTemplates, getCategories, getPrintCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPrintOrders, listPrintProducts, listRequests } from "@/lib/db";
 import { publicOrder } from "@/lib/printServer";
 import { defaultData, siteUrl } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ export default async function AccountPage({ searchParams }) {
   const { tab } = await searchParams;
   const me = await getCustomer();
   if (!me) redirect("/login?next=/account");
-  const [mine, templates, allCategories, myRequests, settings, myPrintOrders, printSettings] = await Promise.all([
+  const [mine, templates, allCategories, myRequests, settings, myPrintOrders, printSettings, myPrintProducts, printCategories] = await Promise.all([
     listInvitations({ customerId: me.id }),
     getAllTemplates(),
     getCategories(true),
@@ -19,6 +19,8 @@ export default async function AccountPage({ searchParams }) {
     getSettings(),
     listPrintOrders({ customerId: me.id }),
     getPrintSettings(),
+    listPrintProducts({ forCustomer: me.id }),
+    getPrintCategories(),
   ]);
   const stats = await invitationStats(mine.map((i) => i.id));
 
@@ -77,12 +79,37 @@ export default async function AccountPage({ searchParams }) {
       return [{ template: t, categoryId: category.id, categoryName: category.name, categoryNameUr: category.nameUr ?? "", categoryIcon: category.icon, categoryColor: category.color, sample: defaultData(category) }];
     });
 
+  // Printed cards / boxes the team designed for this customer only, with how far their latest order has got.
+  const printDesigns = myPrintProducts
+    .filter((p) => p.customerId === me.id)
+    .flatMap((p) => {
+      const category = printCategories.find((c) => c.id === p.kind);
+      if (!category) return [];
+      const orders = myPrintOrders.filter((o) => o.productId === p.id);
+      return [
+        {
+          product: { id: p.id, kind: p.kind, name: p.name, nameUr: p.nameUr, description: p.description, descriptionUr: p.descriptionUr, image: p.image, art: p.art, media: p.media },
+          price: Math.min(p.price, ...p.tiers.map((t) => t.price)),
+          minQty: p.minQty,
+          deliveryDays: p.deliveryDays,
+          categoryName: category.name,
+          categoryNameUr: category.nameUr,
+          categoryIcon: category.icon,
+          unit: category.unit || "piece",
+          unitUr: category.unitUr || "",
+          orders: orders.length,
+          lastStatus: orders[0]?.status ?? "",
+        },
+      ];
+    });
+
   return (
     <AccountDashboard
       me={publicCustomer(me)}
       invitations={invitations}
       requests={requests}
       customDesigns={customDesigns}
+      printDesigns={printDesigns}
       categories={categories.map((c) => ({ id: c.id, name: c.name, nameUr: c.nameUr ?? "", icon: c.icon }))}
       siteUrl={siteUrl()}
       currency={settings.currency}
@@ -90,7 +117,7 @@ export default async function AccountPage({ searchParams }) {
       printOrders={myPrintOrders.map(publicOrder)}
       printAccounts={printSettings.accounts}
       printTemplateNames={Object.fromEntries(templates.filter((t) => myPrintOrders.some((o) => o.templateId === t.id)).map((t) => [t.id, t.name]))}
-      initialTab={tab === "print" ? "print" : undefined}
+      initialTab={tab === "print" ? "print" : tab === "custom" ? "custom" : undefined}
     />
   );
 }
