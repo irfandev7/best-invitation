@@ -15,6 +15,8 @@ import { inviteShareText, whatsappShareUrl } from "@/lib/utils";
 import { AccountIcon } from "./AccountIcon";
 import { claimDeviceInvitations } from "./AuthForm";
 import { CustomDesigns } from "./CustomDesigns";
+import { currentPlan, MyPlan } from "./MyPlan";
+import { PERIODS, daysUntil, planDate } from "@/lib/plans";
 import { PrintOrders } from "./PrintOrders";
 
 const DAY = 86_400_000;
@@ -32,6 +34,9 @@ export function AccountDashboard({
   printOrders = [],
   printAccounts = [],
   printTemplateNames = {},
+  plans = [],
+  subscriptions = [],
+  now,
   initialTab,
 }) {
   const { lang, t } = useLang();
@@ -66,12 +71,14 @@ export function AccountDashboard({
   const openRequests = requests.filter((r) => r.status === "open").length;
   const activePrint = printOrders.filter((o) => !["delivered", "cancelled"].includes(o.status)).length;
   const firstName = me.name.split(" ")[0];
+  const plan = currentPlan(subscriptions, now);
 
   const NAV = [
     ["overview", "home", t("Overview", "خلاصہ"), 0],
     ["designs", "card", t("My invitations", "میرے دعوت نامے"), invitations.length],
     ["custom", "palette", t("Custom designs", "خصوصی ڈیزائن"), customDesigns.length + printDesigns.length],
     ["print", "box", t("Print orders", "پرنٹ آرڈر"), printOrders.length],
+    ["plan", "sparkle", t("Plans & purchases", "پلان اور خریداری"), plan.pending ? 1 : 0],
     ["requests", "chat", t("Help & requests", "مدد اور درخواستیں"), openRequests],
     ["profile", "user", t("Profile", "پروفائل"), 0],
   ];
@@ -97,6 +104,14 @@ export function AccountDashboard({
                 <div className="min-w-0 flex-1 lg:w-full">
                   <div className="truncate font-display text-xl leading-tight">{me.name}</div>
                   <div dir="ltr" className="truncate text-xs text-snow/70">{me.email}</div>
+                  {plan.active ? (
+                    <button onClick={() => go("plan")} className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-snow/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-snow/25">
+                      <AccountIcon name="sparkle" className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {lang === "ur" && plan.active.planNameUr ? plan.active.planNameUr : plan.active.planName} · {t("till", "تک")} {planDate(plan.active.expiresAt, lang, true)}
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -177,6 +192,8 @@ export function AccountDashboard({
 
           {tab === "overview" ? (
             <Overview
+              plan={plan}
+              now={now}
               invitations={invitations}
               requests={requests}
               printOrders={printOrders}
@@ -203,6 +220,9 @@ export function AccountDashboard({
           {tab === "custom" ? (
             <CustomDesigns designs={customDesigns} printDesigns={printDesigns} onOpenOrders={() => go("print")} categories={categories} requests={requests.filter((r) => r.kind === "design")} currency={currency} />
           ) : null}
+          {tab === "plan" ? (
+            <MyPlan plans={plans} subscriptions={subscriptions} invitations={invitations} accounts={printAccounts} currency={currency} adminWhatsapp={adminWhatsapp} now={now} onOpenInvitations={() => go("designs")} />
+          ) : null}
           {tab === "print" ? <PrintOrders orders={printOrders} accounts={printAccounts} currency={currency} templateNames={printTemplateNames} /> : null}
           {tab === "requests" ? <Requests invitations={invitations} requests={requests} initialSlug={requestFor} /> : null}
           {tab === "profile" ? <Profile me={me} /> : null}
@@ -217,6 +237,7 @@ const SUBTITLE = (t) => ({
   designs: t("The invitations you've made — with their status, guests and replies.", "آپ کے بنائے ہوئے دعوت نامے — ان کی صورتحال، مہمان اور جوابات۔"),
   custom: t("Designs our team made only for you, and new design requests.", "ہماری ٹیم کے صرف آپ کے لیے بنائے گئے ڈیزائن، اور نئی درخواستیں۔"),
   print: t("Printed cards and boxes you've ordered, from payment to delivery.", "آپ کے منگوائے ہوئے چھپے کارڈ اور ڈبے، ادائیگی سے ترسیل تک۔"),
+  plan: t("Your weekly, monthly or yearly plan with its start and expiry dates, and the premium cards you bought.", "آپ کا ہفتہ وار، ماہانہ یا سالانہ پلان اس کی شروع اور اختتام کی تاریخوں کے ساتھ، اور خریدے ہوئے پریمیم کارڈ۔"),
   requests: t("Ask us for a change or help — we reply right here.", "تبدیلی یا مدد کے لیے لکھیں — ہم یہیں جواب دیتے ہیں۔"),
   profile: t("Your name, WhatsApp number and password.", "آپ کا نام، واٹس ایپ نمبر اور پاس ورڈ۔"),
 });
@@ -254,7 +275,7 @@ function StatusBadge({ s, t }) {
 
 // ---------- overview ----------
 
-function Overview({ invitations, requests, printOrders, activePrint, customCount, today, currency, go }) {
+function Overview({ plan, now, invitations, requests, printOrders, activePrint, customCount, today, currency, go }) {
   const { lang, t } = useLang();
   const sum = (k) => invitations.reduce((n, i) => n + (i[k] ?? 0), 0);
 
@@ -266,7 +287,12 @@ function Overview({ invitations, requests, printOrders, activePrint, customCount
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const daysLeft = upcoming ? Math.round((new Date(`${upcoming.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / DAY) : 0;
 
+  const planLeft = plan.active ? daysUntil(plan.active.expiresAt, now) : null;
   const todo = [
+    ...(plan.active && !plan.next && planLeft <= 7
+      ? [{ key: "plan-end", icon: "sparkle", tone: "amber", text: t(`Your ${plan.active.planName} plan ends in ${planLeft} day(s) — renew it`, `آپ کا ${plan.active.planNameUr || plan.active.planName} پلان ${planLeft} دن میں ختم ہو گا — دوبارہ لیں`), to: "plan" }]
+      : []),
+    ...(plan.pending ? [{ key: "plan-wait", icon: "wallet", tone: "gold", text: t(`We're confirming your ${plan.pending.planName} plan payment`, `ہم آپ کے ${plan.pending.planNameUr || plan.pending.planName} پلان کی ادائیگی کی تصدیق کر رہے ہیں`), to: "plan" }] : []),
     ...invitations
       .filter((i) => inviteStatus(i, today) === "due")
       .map((i) => ({ key: `pay-${i.slug}`, icon: "wallet", tone: "amber", text: t(`Pay ${price(lang, i.price, currency)} to activate “${namesOf(i)}”`, `”${namesOf(i)}“ فعال کرنے کے لیے ${price(lang, i.price, currency)} ادا کریں`), to: "designs" })),
@@ -284,12 +310,13 @@ function Overview({ invitations, requests, printOrders, activePrint, customCount
 
   const stats = [
     ["card", t("Invitations", "دعوت نامے"), invitations.length, "designs"],
+    ...(plan.active ? [["sparkle", t(`${PERIODS[plan.active.period]?.en ?? ""} plan · days left`, `${PERIODS[plan.active.period]?.ur ?? ""} پلان · باقی دن`), Math.max(planLeft, 0), "plan"]] : []),
     ["eye", t("Card views", "کارڈ دیکھے گئے"), sum("views"), "designs"],
     ["users", t("Guests coming", "آنے والے مہمان"), sum("guestsComing"), "designs"],
     ["box", t("Active print orders", "جاری پرنٹ آرڈر"), activePrint, "print"],
   ];
 
-  if (!invitations.length && !printOrders.length && !customCount) {
+  if (!invitations.length && !printOrders.length && !customCount && !plan.active && !plan.pending) {
     return (
       <div className="glass overflow-hidden rounded-3xl">
         <div className="grid items-center gap-8 p-8 sm:p-10 md:grid-cols-[1fr_auto]">
@@ -315,7 +342,7 @@ function Overview({ invitations, requests, printOrders, activePrint, customCount
   return (
     <div className="space-y-6">
       {/* numbers */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${stats.length > 4 ? "sm:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
         {stats.map(([icon, label, n, to]) => (
           <button key={label} onClick={() => go(to)} className="glass group flex items-center gap-3 rounded-2xl p-4 text-start transition hover:-translate-y-0.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-snow">

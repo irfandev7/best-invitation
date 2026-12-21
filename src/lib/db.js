@@ -556,6 +556,68 @@ export async function updateRequest(id, fn) {
   }
 }
 
+// ---------- plans & subscriptions ----------
+
+export async function listPlans({ includeHidden = false } = {}) {
+  return rows(T.plans, `${includeHidden ? "" : "WHERE active = 1"} ORDER BY sort_order, created_at`);
+}
+
+export async function getPlan(id) {
+  const [p] = await rows(T.plans, "WHERE id = ?", [id]);
+  return p ?? null;
+}
+
+/** Inserts the plan, or replaces the one with the same id. */
+export async function savePlan(p) {
+  if (await getPlan(p.id)) await updateFields(T.plans, p.id, p);
+  else await insert(T.plans, [p]);
+  return p;
+}
+
+/** Subscriptions already bought keep their copy of the name, period and price. */
+export async function deletePlan(id) {
+  await run("DELETE FROM plans WHERE id = ?", [id]);
+}
+
+export async function listSubscriptions({ customerId } = {}) {
+  return rows(T.subscriptions, `${customerId ? "WHERE customer_id = ?" : ""} ORDER BY created_at DESC`, customerId ? [customerId] : []);
+}
+
+/** A customer asks for a plan. Throws "pending" while an earlier request still waits. */
+export async function requestSubscription(s) {
+  await transaction(async (conn) => {
+    await query("SELECT id FROM customers WHERE id = ? FOR UPDATE", [s.customerId], conn);
+    if (await count("SELECT COUNT(*) AS n FROM subscriptions WHERE customer_id = ? AND status = 'pending'", [s.customerId], conn)) throw new Error("pending");
+    await insertRows(T.subscriptions, [s], conn);
+  });
+  return s;
+}
+
+export async function addSubscription(s) {
+  await insert(T.subscriptions, [s]);
+  return s;
+}
+
+/** When a new period of this customer's plan should start: now, or when their paid time runs out if later. */
+export async function nextPlanStart(customerId, exceptId = "") {
+  const [r] = await run("SELECT MAX(expires_at) AS t FROM subscriptions WHERE customer_id = ? AND status = 'active' AND id <> ?", [customerId, exceptId]);
+  const end = r?.t ? new Date(r.t).getTime() : 0;
+  return new Date(Math.max(Date.now(), end)).toISOString();
+}
+
+export async function updateSubscription(id, fn) {
+  try {
+    return await modify(T.subscriptions, id, fn);
+  } catch (e) {
+    if (e.message === "Not found") return null;
+    throw e;
+  }
+}
+
+export async function deleteSubscription(id) {
+  await run("DELETE FROM subscriptions WHERE id = ?", [id]);
+}
+
 // ---------- invitations ----------
 
 const CHILDREN = ["guests", "rsvps", "wishes"];
@@ -693,10 +755,13 @@ export async function claimInvitations(customerId, items) {
 export async function setInvitationFlags(id, { paid, status }) {
   const fields = {};
   if (typeof paid === "boolean") fields.paid = paid;
+  if (paid === false) fields.paidAt = null;
   if (status === "active" || status === "disabled") fields.status = status;
   await ready();
   if (!(await count("SELECT COUNT(*) AS n FROM invitations WHERE id = ?", [id]))) throw new Error("Not found");
   await updateFields(T.invitations, id, fields);
+  // The day it was first marked paid is kept (shown to the customer as the purchase date).
+  if (paid === true) await run("UPDATE invitations SET paid_at = COALESCE(paid_at, ?) WHERE id = ?", [new Date(), id]);
 }
 
 export async function deleteInvitation(id) {

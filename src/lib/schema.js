@@ -24,7 +24,7 @@ export const T = {
   invitations: table("invitations", [
     ["id"], ["slug"], ["editToken"], ["templateId"], ["categoryId"], ["customerId", "", "opt"],
     ["ownerName"], ["ownerPhone"], ["data", "", "json"], ["price", "", "num"], ["paid", "", "bool"],
-    ["status"], ["views", "", "num"], ["createdAt", "", "date"], ["updatedAt", "", "date"],
+    ["paidAt", "", "date"], ["status"], ["views", "", "num"], ["createdAt", "", "date"], ["updatedAt", "", "date"],
   ]),
   guests: table("invitation_guests", [
     ["id"], ["invitationId"], ["code"], ["name"], ["phone"], ["functionIds", "", "json"],
@@ -62,6 +62,16 @@ export const T = {
     ["designLink"], ["cardText"], ["name"], ["phone"], ["city"], ["address"], ["notes"],
     ["paymentMethod"], ["paymentRef"], ["paymentProof"], ["paid", "", "bool"], ["status"], ["adminNote"],
     ["dueDate"], ["tracking"], ["createdAt", "", "date"], ["updatedAt", "", "date"],
+  ]),
+  plans: table("plans", [
+    ["id"], ["name"], ["nameUr"], ["description"], ["descriptionUr"], ["period"], ["price", "", "num"],
+    ["perks", "", "json"], ["perksUr", "", "json"], ["highlight", "", "bool"], ["active", "", "bool"],
+    ["order", "sort_order", "num"], ["createdAt", "", "date"],
+  ]),
+  subscriptions: table("subscriptions", [
+    ["id"], ["customerId"], ["planId"], ["planName"], ["planNameUr"], ["period"], ["price", "", "num"],
+    ["status"], ["paymentMethod"], ["paymentRef"], ["startsAt", "", "date"], ["expiresAt", "", "date"],
+    ["adminNote"], ["createdAt", "", "date"], ["updatedAt", "", "date"],
   ]),
   visitors: table("visitors", [
     ["id"], ["firstSeen", "", "date"], ["lastSeen", "", "date"], ["device"], ["browser"], ["os"], ["source"],
@@ -155,6 +165,7 @@ export const DDL = [
     data LONGTEXT NULL COMMENT 'card details (JSON)',
     price INT NOT NULL DEFAULT 0,
     paid TINYINT(1) NOT NULL DEFAULT 0,
+    paid_at DATETIME(3) NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'active',
     views INT UNSIGNED NOT NULL DEFAULT 0,
     created_at DATETIME(3) NOT NULL,
@@ -359,6 +370,43 @@ export const DDL = [
     active_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
     sessions INT UNSIGNED NOT NULL DEFAULT 0,
     KEY idx_visitors_last_seen (last_seen)
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS plans (
+    id ${ID} NOT NULL PRIMARY KEY,
+    name VARCHAR(120) NOT NULL DEFAULT '',
+    name_ur VARCHAR(120) NOT NULL DEFAULT '',
+    description VARCHAR(400) NOT NULL DEFAULT '',
+    description_ur VARCHAR(400) NOT NULL DEFAULT '',
+    period VARCHAR(10) NOT NULL DEFAULT 'month' COMMENT 'week | month | year',
+    price INT NOT NULL DEFAULT 0,
+    perks TEXT NULL COMMENT 'what is included (JSON list)',
+    perks_ur TEXT NULL,
+    highlight TINYINT(1) NOT NULL DEFAULT 0,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at DATETIME(3) NOT NULL
+  ) ${OPTIONS}`,
+
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+    id ${ID} NOT NULL PRIMARY KEY,
+    customer_id ${ID} NOT NULL,
+    plan_id ${ID} NOT NULL,
+    plan_name VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'kept as it was bought',
+    plan_name_ur VARCHAR(120) NOT NULL DEFAULT '',
+    period VARCHAR(10) NOT NULL DEFAULT 'month',
+    price INT NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' COMMENT 'pending | active | rejected | cancelled',
+    payment_method VARCHAR(20) NOT NULL DEFAULT '',
+    payment_ref VARCHAR(120) NOT NULL DEFAULT '',
+    starts_at DATETIME(3) NULL,
+    expires_at DATETIME(3) NULL,
+    admin_note TEXT NULL COMMENT 'shown to the customer',
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    KEY idx_subscriptions_customer (customer_id, created_at),
+    KEY idx_subscriptions_status (status),
+    CONSTRAINT fk_subscriptions_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
   ) ${OPTIONS}`,
 
   `CREATE TABLE IF NOT EXISTS page_views (

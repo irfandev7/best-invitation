@@ -49,6 +49,7 @@ async function setup() {
     else if (Number(JSON.parse(row.value)) < SEED_VERSION) await upgradeCatalogue(Number(JSON.parse(row.value)));
     await addMissingColumns(conn);
     await seedPrintProducts();
+    await seedPlans();
     await seedPrintDesigns();
     await seedExtraDesigns();
     await removeUnusedMedia(conn);
@@ -89,6 +90,46 @@ const LATER_COLUMNS = [
   ["print_products", "media", "VARCHAR(500) NULL AFTER art"],
   ["templates", "html", "VARCHAR(255) NULL AFTER layout"],
   ["print_products", "customer_id", "VARCHAR(64) COLLATE utf8mb4_bin NULL AFTER active"],
+  ["invitations", "paid_at", "DATETIME(3) NULL AFTER paid"],
+];
+
+/** Three starter plans, hidden until the admin checks the prices and switches them on. */
+async function seedPlans() {
+  const [[done]] = await pool().query("SELECT value FROM settings WHERE name = 'plansSeeded'");
+  if (done) return;
+  await tx(async (conn) => {
+    const [[n]] = await conn.query("SELECT COUNT(*) AS n FROM plans");
+    if (!Number(n.n)) {
+      const now = Date.now();
+      await insertRows(
+        T.plans,
+        STARTER_PLANS.map((p, i) => ({ ...p, id: `plan-${p.period}`, active: false, order: i + 1, createdAt: new Date(now + i).toISOString() })),
+        conn,
+      );
+    }
+    await insertRows(T.settings, [{ name: "plansSeeded", value: true }], conn);
+  });
+}
+
+const STARTER_PLANS = [
+  {
+    name: "Weekly", nameUr: "ہفتہ وار", period: "week", price: 499, highlight: false,
+    description: "For one event coming up this week.", descriptionUr: "اس ہفتے کی ایک تقریب کے لیے۔",
+    perks: ["All premium designs", "No watermark", "Unlimited guests & RSVPs"],
+    perksUr: ["تمام پریمیم ڈیزائن", "بغیر واٹر مارک", "لامحدود مہمان اور جوابات"],
+  },
+  {
+    name: "Monthly", nameUr: "ماہانہ", period: "month", price: 1499, highlight: true,
+    description: "For a wedding season with several functions.", descriptionUr: "کئی فنکشنز والے شادی کے سیزن کے لیے۔",
+    perks: ["All premium designs", "No watermark", "Personal guest links", "Priority WhatsApp support"],
+    perksUr: ["تمام پریمیم ڈیزائن", "بغیر واٹر مارک", "مہمانوں کے ذاتی لنک", "واٹس ایپ پر فوری مدد"],
+  },
+  {
+    name: "Yearly", nameUr: "سالانہ", period: "year", price: 9999, highlight: false,
+    description: "For planners, families and businesses all year.", descriptionUr: "پلانرز، خاندانوں اور کاروبار کے لیے پورا سال۔",
+    perks: ["Everything in Monthly", "One custom design request", "Best price per month"],
+    perksUr: ["ماہانہ کی ہر سہولت", "ایک خصوصی ڈیزائن کی درخواست", "فی مہینہ سب سے کم قیمت"],
+  },
 ];
 
 /** Uploads from a product form that was never saved, or that a product no longer uses (kept a day for safety). */

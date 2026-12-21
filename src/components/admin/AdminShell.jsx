@@ -22,6 +22,7 @@ const NAV = [
       { href: "/admin/customers", label: "Customers", icon: "customers" },
       { href: "/admin/requests", label: "Requests", icon: "requests" },
       { href: "/admin/print", label: "Print orders", icon: "print" },
+      { href: "/admin/plans", label: "Plans", icon: "plans" },
     ],
   },
   {

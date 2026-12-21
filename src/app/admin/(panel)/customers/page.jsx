@@ -3,14 +3,15 @@ import { DeleteCustomerButton } from "@/components/admin/DeleteCustomerButton";
 import { getAnalytics } from "@/lib/analytics";
 import { fmtDateTime, fmtMs, timeAgo } from "@/lib/analytics-format";
 import { requireAdmin } from "@/lib/auth";
-import { getAllTemplates, getCategories, getSettings, listCustomers, listInvitations, listRequests } from "@/lib/db";
+import { getAllTemplates, getCategories, getSettings, listCustomers, listInvitations, listRequests, listSubscriptions } from "@/lib/db";
+import { planDate, subscriptionState } from "@/lib/plans";
 import { formatPrice, whatsappShareUrl } from "@/lib/utils";
 
 export const metadata = { title: "Customers" };
 
 export default async function CustomersPage() {
   await requireAdmin();
-  const [customers, invitations, requests, templates, categories, settings, a] = await Promise.all([
+  const [customers, invitations, requests, templates, categories, settings, a, subscriptions] = await Promise.all([
     listCustomers(),
     listInvitations(),
     listRequests(),
@@ -18,6 +19,7 @@ export default async function CustomersPage() {
     getCategories(true),
     getSettings(),
     getAnalytics({ views: false }),
+    listSubscriptions(),
   ]);
   const cur = settings.currency;
   const now = Date.now();
@@ -32,6 +34,8 @@ export default async function CustomersPage() {
         paid: invs.filter((i) => i.paid && i.price > 0).reduce((s, i) => s + i.price, 0),
         due: invs.filter((i) => !i.paid && i.price > 0).reduce((s, i) => s + i.price, 0),
         openRequests: requests.filter((r) => r.customerId === c.id && r.status === "open").length,
+        plan: subscriptions.find((s) => s.customerId === c.id && subscriptionState(s, now) === "active"),
+        planPending: subscriptions.some((s) => s.customerId === c.id && s.status === "pending"),
         visitor,
       };
     });
@@ -49,7 +53,7 @@ export default async function CustomersPage() {
         <div className="glass rounded-2xl p-10 text-center text-sm text-white/50">No registered customers yet. They appear here once someone signs up or logs in with Google.</div>
       ) : (
         <div className="space-y-4">
-          {rows.map(({ c, invs, paid, due, openRequests, visitor }) => (
+          {rows.map(({ c, invs, paid, due, openRequests, visitor, plan, planPending }) => (
             <div key={c.id} className="glass rounded-2xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -76,6 +80,16 @@ export default async function CustomersPage() {
                   <span className="rounded-full bg-white/5 px-3 py-1 text-white/75">{invs.length} design{invs.length === 1 ? "" : "s"}</span>
                   {paid ? <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-300">Paid {formatPrice(paid, cur)}</span> : null}
                   {due ? <span className="rounded-full bg-amber-500/15 px-3 py-1 text-amber-300">Due {formatPrice(due, cur)}</span> : null}
+                  {plan ? (
+                    <Link href="/admin/plans" className="rounded-full bg-gold/20 px-3 py-1 text-gold">
+                      {plan.planName} plan • till {planDate(plan.expiresAt, "en", true)}
+                    </Link>
+                  ) : null}
+                  {planPending ? (
+                    <Link href="/admin/plans" className="rounded-full bg-amber-500/15 px-3 py-1 text-amber-300">
+                      Plan request waiting
+                    </Link>
+                  ) : null}
                   {openRequests ? (
                     <Link href="/admin/requests" className="rounded-full bg-rose/20 px-3 py-1 text-rose">
                       {openRequests} open request{openRequests > 1 ? "s" : ""}

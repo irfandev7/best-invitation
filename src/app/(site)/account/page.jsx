@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AccountDashboard } from "@/components/account/AccountDashboard";
 import { getCustomer, publicCustomer } from "@/lib/customerAuth";
-import { getAllTemplates, getCategories, getPrintCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPrintOrders, listPrintProducts, listRequests } from "@/lib/db";
+import { getAllTemplates, getCategories, getPrintCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPlans, listPrintOrders, listPrintProducts, listRequests, listSubscriptions } from "@/lib/db";
 import { publicOrder } from "@/lib/printServer";
 import { defaultData, siteUrl } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ export default async function AccountPage({ searchParams }) {
   const { tab } = await searchParams;
   const me = await getCustomer();
   if (!me) redirect("/login?next=/account");
-  const [mine, templates, allCategories, myRequests, settings, myPrintOrders, printSettings, myPrintProducts, printCategories] = await Promise.all([
+  const [mine, templates, allCategories, myRequests, settings, myPrintOrders, printSettings, myPrintProducts, printCategories, plans, mySubscriptions] = await Promise.all([
     listInvitations({ customerId: me.id }),
     getAllTemplates(),
     getCategories(true),
@@ -21,6 +21,8 @@ export default async function AccountPage({ searchParams }) {
     getPrintSettings(),
     listPrintProducts({ forCustomer: me.id }),
     getPrintCategories(),
+    listPlans(),
+    listSubscriptions({ customerId: me.id }),
   ]);
   const stats = await invitationStats(mine.map((i) => i.id));
 
@@ -43,6 +45,7 @@ export default async function AccountPage({ searchParams }) {
           categoryColor: category.color,
           price: i.price,
           paid: i.paid,
+          paidAt: i.paidAt ?? null,
           status: i.status,
           views: i.views,
           rsvps: s.rsvps,
@@ -114,10 +117,27 @@ export default async function AccountPage({ searchParams }) {
       siteUrl={siteUrl()}
       currency={settings.currency}
       adminWhatsapp={settings.whatsappNumber}
+      plans={plans.map((p) => ({ id: p.id, name: p.name, nameUr: p.nameUr, description: p.description, descriptionUr: p.descriptionUr, period: p.period, price: p.price, perks: p.perks ?? [], perksUr: p.perksUr ?? [], highlight: p.highlight }))}
+      subscriptions={mySubscriptions.map((x) => ({
+        id: x.id,
+        planId: x.planId,
+        planName: x.planName,
+        planNameUr: x.planNameUr,
+        period: x.period,
+        price: x.price,
+        status: x.status,
+        paymentMethod: x.paymentMethod,
+        paymentRef: x.paymentRef,
+        startsAt: x.startsAt,
+        expiresAt: x.expiresAt,
+        adminNote: x.adminNote,
+        createdAt: x.createdAt,
+      }))}
+      now={Date.now()}
       printOrders={myPrintOrders.map(publicOrder)}
       printAccounts={printSettings.accounts}
       printTemplateNames={Object.fromEntries(templates.filter((t) => myPrintOrders.some((o) => o.templateId === t.id)).map((t) => [t.id, t.name]))}
-      initialTab={tab === "print" ? "print" : tab === "custom" ? "custom" : undefined}
+      initialTab={["print", "custom", "plan"].includes(tab) ? tab : undefined}
     />
   );
 }
