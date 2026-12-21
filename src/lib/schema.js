@@ -116,7 +116,7 @@ export const DDL = [
     phone VARCHAR(40) NOT NULL DEFAULT '',
     password_hash VARCHAR(255) NOT NULL DEFAULT '',
     google_id VARCHAR(64) COLLATE utf8mb4_bin NULL,
-    avatar TEXT NULL,
+    avatar MEDIUMTEXT NULL COMMENT 'Google picture URL, or an uploaded picture (data: URL)',
     created_at DATETIME(3) NOT NULL,
     last_login_at DATETIME(3) NOT NULL,
     UNIQUE KEY uq_customers_email (email),

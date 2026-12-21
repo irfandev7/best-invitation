@@ -42,12 +42,13 @@ async function setup() {
     for (const sql of DDL) await conn.query(sql);
     const [[packet]] = await conn.query("SELECT @@max_allowed_packet AS n");
     if (Number(packet.n) < 16 * 1024 * 1024) {
-      console.warn(`[db] max_allowed_packet is ${Math.round(Number(packet.n) / 1024)} KB — uploaded card artwork can be larger. Set max_allowed_packet=64M in the MySQL config.`);
+      console.warn(`[db] max_allowed_packet is ${Math.round(Number(packet.n) / 1024)} KB, uploaded card artwork can be larger. Set max_allowed_packet=64M in the MySQL config.`);
     }
     const [[row]] = await conn.query("SELECT value FROM settings WHERE name = 'seedVersion'");
     if (!row) await firstRun();
     else if (Number(JSON.parse(row.value)) < SEED_VERSION) await upgradeCatalogue(Number(JSON.parse(row.value)));
     await addMissingColumns(conn);
+    await widenColumns(conn);
     await seedPrintProducts();
     await seedPlans();
     await seedPrintDesigns();
@@ -154,6 +155,19 @@ async function removeUnusedMedia(conn) {
   const [old] = await conn.query("SELECT id FROM print_media WHERE created_at < NOW(3) - INTERVAL 1 DAY");
   const unused = old.map((r) => r.id).filter((id) => !used.has(id));
   if (unused.length) await conn.query("DELETE FROM print_media WHERE id IN (?)", [unused]);
+}
+
+/** Columns that turned out too small: [table, column, old type, new definition]. Widened once, data kept. */
+const WIDER_COLUMNS = [
+  // An uploaded profile picture can be up to 120,000 characters; TEXT holds 65,535.
+  ["customers", "avatar", "text", "MEDIUMTEXT NULL COMMENT 'Google picture URL, or an uploaded picture (data: URL)'"],
+];
+
+async function widenColumns(conn) {
+  for (const [table, column, oldType, def] of WIDER_COLUMNS) {
+    const [rows] = await conn.query("SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", [table, column]);
+    if (rows[0]?.t?.toLowerCase() === oldType) await conn.query(`ALTER TABLE \`${table}\` MODIFY COLUMN \`${column}\` ${def}`);
+  }
 }
 
 async function addMissingColumns(conn) {
