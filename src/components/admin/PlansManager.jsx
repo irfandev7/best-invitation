@@ -201,6 +201,11 @@ function Subscriptions({ subscriptions, currency }) {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const withState = useMemo(() => subscriptions.map((s) => ({ ...s, state: subscriptionState(s) })), [subscriptions]);
+  // When this customer's other paid plans run out ("" when nothing is running): a renewal starts then.
+  const paidUntil = (s) =>
+    withState
+      .filter((x) => x.id !== s.id && x.customerId === s.customerId && (x.state === "active" || x.state === "scheduled"))
+      .reduce((m, x) => (x.expiresAt > m ? x.expiresAt : m), "");
   const counts = withState.reduce((n, s) => ({ ...n, [s.state]: (n[s.state] ?? 0) + 1 }), {});
   const shown = withState.filter(
     (s) => (filter === "all" || s.state === filter) && (!q || `${s.customer.name} ${s.customer.email} ${s.planName} ${s.paymentRef}`.toLowerCase().includes(q.toLowerCase())),
@@ -219,17 +224,20 @@ function Subscriptions({ subscriptions, currency }) {
       </div>
       {shown.length === 0 ? <div className="glass rounded-2xl p-10 text-center text-sm text-white/50">No subscriptions here yet.</div> : null}
       {shown.map((s) => (
-        <SubCard key={s.id} s={s} currency={currency} />
+        <SubCard key={`${s.id}-${s.status}-${s.startsAt}-${s.expiresAt}`} s={s} paidUntil={paidUntil(s)} currency={currency} />
       ))}
     </div>
   );
 }
 
-function SubCard({ s, currency }) {
+function SubCard({ s, paidUntil, currency }) {
   const router = useRouter();
-  const suggestedStart = ymd(s.startsAt) || ymd(new Date().toISOString());
+  const suggestedStart = ymd(s.startsAt) || ymd(paidUntil || new Date().toISOString());
+  // Dates are sent only when the admin changed them; otherwise the server works them out.
+  const [touched, setTouched] = useState(false);
   const [start, setStart] = useState(suggestedStart);
   const [end, setEnd] = useState(ymd(s.expiresAt) || ymd(addPeriod(`${suggestedStart}T00:00:00Z`, s.period)));
+  const dates = touched ? { startsAt: start, expiresAt: end } : {};
   const [note, setNote] = useState(s.adminNote ?? "");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -291,6 +299,7 @@ function SubCard({ s, currency }) {
               className="input py-2"
               value={start}
               onChange={(e) => {
+                setTouched(true);
                 setStart(e.target.value);
                 if (e.target.value) setEnd(ymd(addPeriod(`${e.target.value}T00:00:00Z`, s.period)));
               }}
@@ -298,7 +307,7 @@ function SubCard({ s, currency }) {
           </div>
           <div>
             <label className="label" htmlFor={`en-${s.id}`}>Expires</label>
-            <input id={`en-${s.id}`} type="date" className="input py-2" value={end} onChange={(e) => setEnd(e.target.value)} />
+            <input id={`en-${s.id}`} type="date" className="input py-2" value={end} onChange={(e) => { setTouched(true); setEnd(e.target.value); }} />
           </div>
           <div>
             <label className="label" htmlFor={`nt-${s.id}`}>Note for the customer (optional)</label>
@@ -307,11 +316,12 @@ function SubCard({ s, currency }) {
         </div>
       ) : null}
 
+      {s.status === "pending" && paidUntil ? <p className="mt-2 text-xs text-white/55">This is a renewal: it starts when their current plan ends ({day(paidUntil)}), unless you change the date.</p> : null}
       {err ? <p className="mt-3 rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{err}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
         {s.status === "pending" ? (
           <>
-            <button disabled={!!busy} onClick={() => act("activate", { startsAt: start, expiresAt: end })} className="btn-gold rounded-full px-5 py-2 text-sm disabled:opacity-60">
+            <button disabled={!!busy} onClick={() => act("activate", dates)} className="btn-gold rounded-full px-5 py-2 text-sm disabled:opacity-60">
               {busy === "activate" ? "Switching on…" : "Payment received — switch on"}
             </button>
             <button disabled={!!busy} onClick={() => act("reject")} className="rounded-full bg-red-500/15 px-4 py-2 text-sm text-red-300 disabled:opacity-60">
@@ -321,7 +331,7 @@ function SubCard({ s, currency }) {
         ) : null}
         {s.status === "active" ? (
           <>
-            <button disabled={!!busy} onClick={() => act("dates", { startsAt: start, expiresAt: end })} className="btn-ghost rounded-full px-4 py-2 text-sm text-white disabled:opacity-60">
+            <button disabled={!!busy} onClick={() => act("dates", dates)} className="btn-ghost rounded-full px-4 py-2 text-sm text-white disabled:opacity-60">
               {busy === "dates" ? "Saving…" : "Save dates & note"}
             </button>
             <button disabled={!!busy} onClick={() => act("cancel")} className="rounded-full px-4 py-2 text-sm text-red-300 hover:bg-red-500/10 disabled:opacity-60">

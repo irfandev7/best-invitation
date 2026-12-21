@@ -24,6 +24,7 @@ export async function PUT(req, { params }) {
       if (!inv.paid || t.price > inv.price) {
         inv.price = t.price;
         inv.paid = t.price === 0;
+        inv.paidAt = null; // the next payment gets its own date
       }
     }
     inv.data = data;
