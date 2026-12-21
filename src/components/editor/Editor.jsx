@@ -127,7 +127,10 @@ export function Editor(props) {
   }
   const f = category.fields;
   const link = props.slug ? `${props.siteUrl}/i/${props.slug}` : "";
-  const needsPayment = mode === "edit" && template.price > 0 && !props.paid;
+  // Paid for on its own, or included in the owner's running plan.
+  const covered = !!props.paid || !!props.planActive;
+  const needsPayment = mode === "edit" && template.price > 0 && !covered;
+  const inPlan = mode === "edit" && template.price > 0 && !props.paid && !!props.planActive;
   const hasPassword = (data.passwordHash === "set" && !clearPassword) || !!password;
   const customMusic = /^https:\/\//.test(data.music);
   const [musicUrl, setMusicUrl] = useState(customMusic ? data.music : "");
@@ -406,8 +409,8 @@ export function Editor(props) {
               ) : null}
               <p className="mt-4 text-xs text-white/50">
                 {tx(
-                  "💡 Bookmark this page — it is your private edit link. Any change you save instantly updates the same link for all your guests.",
-                  "💡 یہ صفحہ محفوظ کر لیں — یہ آپ کا ذاتی ایڈٹ لنک ہے۔ جو تبدیلی محفوظ کریں گے وہ فوراً سب مہمانوں کے لنک پر نظر آئے گی۔",
+                  "💡 Bookmark this page, it is your private edit link. Any change you save instantly updates the same link for all your guests.",
+                  "💡 یہ صفحہ محفوظ کر لیں، یہ آپ کا ذاتی ایڈٹ لنک ہے۔ جو تبدیلی محفوظ کریں گے وہ فوراً سب مہمانوں کے لنک پر نظر آئے گی۔",
                 )}
               </p>
             </div>
@@ -433,8 +436,8 @@ export function Editor(props) {
                 <div className="font-semibold text-gold">{tx("Remove the preview watermark", "پریویو کا نشان ہٹائیں")}</div>
                 <p className="mt-1 text-sm text-white/70">
                   {tx(
-                    `This is a premium design (${price(lang, template.price, currency)}). Pay via JazzCash / EasyPaisa / bank transfer and send us the receipt on WhatsApp — we'll activate it within minutes.`,
-                    `یہ پریمیم ڈیزائن ہے (${price(lang, template.price, currency)})۔ جاز کیش / ایزی پیسہ / بینک ٹرانسفر سے ادائیگی کریں اور رسید واٹس ایپ پر بھیجیں — ہم چند منٹوں میں فعال کر دیں گے۔`,
+                    `This is a premium design (${price(lang, template.price, currency)}). Pay via JazzCash / EasyPaisa / bank transfer and send us the receipt on WhatsApp, we'll activate it within minutes.`,
+                    `یہ پریمیم ڈیزائن ہے (${price(lang, template.price, currency)})۔ جاز کیش / ایزی پیسہ / بینک ٹرانسفر سے ادائیگی کریں اور رسید واٹس ایپ پر بھیجیں، ہم چند منٹوں میں فعال کر دیں گے۔`,
                   )}
                 </p>
                 <a
@@ -448,6 +451,17 @@ export function Editor(props) {
                 >
                   {tx("Pay & activate on WhatsApp", "واٹس ایپ پر ادائیگی اور فعال کریں")}
                 </a>
+              </div>
+            ) : null}
+            {inPlan ? (
+              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5">
+                <div className="font-semibold text-emerald-300">{tx("Included in your plan", "آپ کے پلان میں شامل")}</div>
+                <p className="mt-1 text-sm text-white/70">
+                  {tx(
+                    "This premium design needs no separate payment while your plan is running, your guests see it without the preview mark.",
+                    "جب تک آپ کا پلان چل رہا ہے اس پریمیم ڈیزائن کی الگ ادائیگی نہیں، مہمانوں کو یہ پریویو کے نشان کے بغیر نظر آتا ہے۔",
+                  )}
+                </p>
               </div>
             ) : null}
           </div>
@@ -464,7 +478,7 @@ export function Editor(props) {
         {/* ---------------- DETAILS ---------------- */}
         {tab === "details" ? (
           <div className="space-y-5">
-            <Section title={tx("✍️ Card wording", "✍️ کارڈ کی عبارت")} sub={tx("Ready-made text in English, اردو and Roman Urdu — tap to use, then edit freely.", "انگریزی، اردو اور رومن اردو میں تیار عبارت — ٹیپ کر کے لگائیں، پھر جیسے چاہیں بدلیں۔")}>
+            <Section title={tx("✍️ Card wording", "✍️ کارڈ کی عبارت")} sub={tx("Ready-made text in English, اردو and Roman Urdu, tap to use, then edit freely.", "انگریزی، اردو اور رومن اردو میں تیار عبارت، ٹیپ کر کے لگائیں، پھر جیسے چاہیں بدلیں۔")}>
               <WordingPicker
                 categoryId={category.id}
                 onApply={(w) => {
@@ -598,7 +612,7 @@ export function Editor(props) {
               />
               {MUSIC_LIBRARY.some((m) => m.id === data.music) ? (
                 <div className="rounded-xl bg-gold px-4 py-3 text-sm font-semibold text-ink">
-                  ♪ {trackLabel(data.music, lang)} <span className="font-normal opacity-70">— {tx("from your design", "آپ کے ڈیزائن سے")}</span>
+                  ♪ {trackLabel(data.music, lang)} <span className="font-normal opacity-70">- {tx("from your design", "آپ کے ڈیزائن سے")}</span>
                 </div>
               ) : null}
               {data.music !== "none" ? (
@@ -753,7 +767,7 @@ export function Editor(props) {
                 : mode === "create"
                   ? tx("Create invitation & get link ✨", "دعوت نامہ بنائیں اور لنک لیں ✨")
                   : dirty
-                    ? tx("Save changes — update everyone's link", "تبدیلیاں محفوظ کریں — سب کا لنک اپ ڈیٹ کریں")
+                    ? tx("Save changes, update everyone's link", "تبدیلیاں محفوظ کریں، سب کا لنک اپ ڈیٹ کریں")
                     : tx("Save changes", "تبدیلیاں محفوظ کریں")}
             </button>
           </div>
@@ -771,7 +785,7 @@ export function Editor(props) {
           </div>
           <TiltCard max={8} className="mx-auto max-w-[380px] lg:max-w-none">
             <div className="overflow-hidden rounded-2xl card-shadow">
-              <InvitationCard template={template} data={data} watermark={template.price > 0 && !props.paid} />
+              <InvitationCard template={template} data={data} watermark={template.price > 0 && !covered} />
             </div>
           </TiltCard>
         </div>
@@ -845,12 +859,12 @@ function AutoSaveStatus({ auto, pendingDesign }) {
     auto.state === "saving"
       ? { dot: "bg-amber-400 animate-pulse", text: t("Saving… guests will see it in a moment", "محفوظ ہو رہا ہے… مہمانوں کو ابھی نظر آئے گا") }
       : auto.state === "saved"
-        ? { dot: "bg-emerald-400", text: ago < 60 ? t(`Live ✓ — link updated ${ago}s ago`, `لائیو ✓ — لنک ${ago} سیکنڈ پہلے اپ ڈیٹ ہوا`) : t("Live ✓ — link is up to date", "لائیو ✓ — لنک تازہ ہے") }
+        ? { dot: "bg-emerald-400", text: ago < 60 ? t(`Live ✓, link updated ${ago}s ago`, `لائیو ✓، لنک ${ago} سیکنڈ پہلے اپ ڈیٹ ہوا`) : t("Live ✓, link is up to date", "لائیو ✓، لنک تازہ ہے") }
         : auto.state === "invalid"
           ? { dot: "bg-amber-400", text: t("Fill name, date & venue to update the link", "لنک اپ ڈیٹ کرنے کے لیے نام، تاریخ اور جگہ لکھیں") }
           : auto.state === "error"
-            ? { dot: "bg-red-400", text: t("Couldn't auto-save — press Save", "خودکار محفوظ نہیں ہو سکا — محفوظ کریں دبائیں") }
-            : { dot: "bg-emerald-400", text: t("Live — changes save automatically", "لائیو — تبدیلیاں خود محفوظ ہوتی ہیں") };
+            ? { dot: "bg-red-400", text: t("Couldn't auto-save, press Save", "خودکار محفوظ نہیں ہو سکا، محفوظ کریں دبائیں") }
+            : { dot: "bg-emerald-400", text: t("Live, changes save automatically", "لائیو، تبدیلیاں خود محفوظ ہوتی ہیں") };
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
       <span className="flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-white/75">

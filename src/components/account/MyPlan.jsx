@@ -61,7 +61,7 @@ export function MyPlan({ plans, subscriptions, invitations, accounts, currency, 
                   ? t(`It ended on ${planDate(lastExpired.expiresAt, "en")}. Renew it to keep the benefits.`, `یہ ${planDate(lastExpired.expiresAt, "ur")} کو ختم ہوا۔ سہولیات جاری رکھنے کے لیے دوبارہ لیں۔`)
                   : plans.length
                     ? t("Choose a weekly, monthly or yearly plan below.", "نیچے ہفتہ وار، ماہانہ یا سالانہ پلان منتخب کریں۔")
-                    : t("You can still buy single premium cards — they're listed below.", "آپ اب بھی الگ الگ پریمیم کارڈ خرید سکتے ہیں — وہ نیچے درج ہیں۔")}
+                    : t("You can still buy single premium cards, they're listed below.", "آپ اب بھی الگ الگ پریمیم کارڈ خرید سکتے ہیں، وہ نیچے درج ہیں۔")}
             </p>
           </div>
           {lastExpired && !next && planOf(lastExpired) ? (
@@ -148,11 +148,11 @@ export function MyPlan({ plans, subscriptions, invitations, accounts, currency, 
                     </div>
                     <div className="text-white/75">
                       <span className="me-1 text-xs text-white/40 md:hidden">{t("Start:", "شروع:")}</span>
-                      {s.startsAt ? planDate(s.startsAt, lang, true) : "—"}
+                      {s.startsAt ? planDate(s.startsAt, lang, true) : "-"}
                     </div>
                     <div className="text-white/75">
                       <span className="me-1 text-xs text-white/40 md:hidden">{t("Expiry:", "اختتام:")}</span>
-                      {s.expiresAt ? planDate(s.expiresAt, lang, true) : "—"}
+                      {s.expiresAt ? planDate(s.expiresAt, lang, true) : "-"}
                     </div>
                     <div className="tabular-nums text-white/75">{price(lang, s.price, currency)}</div>
                     <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${TONE[st.tone]}`}>{t(st.en, st.ur)}</span>
@@ -236,7 +236,7 @@ function ActivePlan({ s, plan, next, now, name, currency, onRenew }) {
           </span>
         ) : (
           <>
-            {left <= 7 ? <span className="text-sm text-amber-200">{t("Ending soon — renew so it doesn't stop.", "جلد ختم ہو رہا ہے — رکنے سے پہلے دوبارہ لیں۔")}</span> : null}
+            {left <= 7 ? <span className="text-sm text-amber-200">{t("Ending soon, renew so it doesn't stop.", "جلد ختم ہو رہا ہے، رکنے سے پہلے دوبارہ لیں۔")}</span> : null}
             {plan ? (
               <button onClick={onRenew} className="inline-flex items-center gap-2 rounded-full bg-snow px-5 py-2.5 text-sm font-semibold text-gold transition hover:gap-3">
                 {t("Renew plan", "پلان دوبارہ لیں")} <AccountIcon name="arrow" className="h-4 w-4 rtl:rotate-180" />
@@ -361,11 +361,11 @@ function Checkout({ plan, accounts, currency, adminWhatsapp, renewing, activeUnt
         </ol>
 
         {state === "pending" ? <p className="mt-4 rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-200">{t("You already have a plan request waiting.", "آپ کی ایک درخواست پہلے سے زیرِ غور ہے۔")}</p> : null}
-        {state === "limit" ? <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-2 text-sm text-red-200">{t("Too many tries — please wait a little.", "بہت زیادہ کوششیں — تھوڑا انتظار کریں۔")}</p> : null}
+        {state === "limit" ? <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-2 text-sm text-red-200">{t("Too many tries, please wait a little.", "بہت زیادہ کوششیں، تھوڑا انتظار کریں۔")}</p> : null}
         {state === "error" ? <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-2 text-sm text-red-200">{t("Couldn't send. Please try again.", "نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔")}</p> : null}
 
         <button disabled={state === "sending"} className="btn-gold mt-5 w-full rounded-full py-3 text-sm disabled:opacity-60">
-          {state === "sending" ? t("Sending…", "بھیجا جا رہا ہے…") : t("I've paid — send for confirmation", "ادائیگی ہو گئی — تصدیق کے لیے بھیجیں")}
+          {state === "sending" ? t("Sending…", "بھیجا جا رہا ہے…") : t("I've paid, send for confirmation", "ادائیگی ہو گئی، تصدیق کے لیے بھیجیں")}
         </button>
         {adminWhatsapp ? (
           <a
@@ -387,7 +387,7 @@ function PremiumCards({ invitations, currency, onOpenInvitations }) {
   const { lang, t } = useLang();
   const premium = invitations.filter((i) => i.price > 0);
   const spent = premium.filter((i) => i.paid).reduce((n, i) => n + i.price, 0);
-  const names = (i) => [i.data.name1, i.data.name2].filter(Boolean).join(" & ") || "—";
+  const names = (i) => [i.data.name1, i.data.name2].filter(Boolean).join(" & ") || "-";
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -401,7 +401,7 @@ function PremiumCards({ invitations, currency, onOpenInvitations }) {
           {premium.map((i) => (
             <div key={i.slug} className="glass flex items-center gap-4 rounded-2xl p-3">
               <div className="w-16 shrink-0 overflow-hidden rounded-lg shadow-md">
-                <InvitationCard template={i.template} data={i.data} watermark={!i.paid} />
+                <InvitationCard template={i.template} data={i.data} watermark={!i.paid && !i.covered} />
               </div>
               <div className="min-w-0 flex-1">
                 <div dir="auto" className="truncate text-sm font-semibold text-white">{names(i)}</div>
@@ -414,9 +414,11 @@ function PremiumCards({ invitations, currency, onOpenInvitations }) {
                     <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">
                       ✓ {i.paidAt ? t(`Paid on ${planDate(i.paidAt, "en", true)}`, `${planDate(i.paidAt, "ur", true)} کو ادا`) : t("Paid", "ادا شدہ")}
                     </span>
+                  ) : i.covered ? (
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">✓ {t("Included in your plan", "آپ کے پلان میں شامل")}</span>
                   ) : (
                     <button onClick={onOpenInvitations} className="rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300 hover:bg-amber-500/25">
-                      {t("Payment due — pay now", "ادائیگی باقی — ابھی ادا کریں")}
+                      {t("Payment due, pay now", "ادائیگی باقی، ابھی ادا کریں")}
                     </button>
                   )}
                 </div>

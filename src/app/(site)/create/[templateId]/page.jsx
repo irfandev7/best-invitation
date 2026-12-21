@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
 import { getCustomer } from "@/lib/customerAuth";
-import { getCategory, getSettings, getTemplate, getTemplates, visibleTo } from "@/lib/db";
+import { getCategory, getSettings, getTemplate, getTemplates, hasActivePlan, visibleTo } from "@/lib/db";
 import { defaultData, siteUrl } from "@/lib/utils";
 import { NO_INDEX } from "@/lib/seo";
 
@@ -24,7 +24,7 @@ export default async function CreatePage({
   if (!category || !template.categoryIds.includes(category.id)) category = await getCategory(template.categoryIds[0]);
   if (!category) notFound();
 
-  const [templates, settings] = await Promise.all([getTemplates({ categoryId: category.id, customerId: me?.id }), getSettings()]);
+  const [templates, settings, planActive] = await Promise.all([getTemplates({ categoryId: category.id, customerId: me?.id }), getSettings(), hasActivePlan(me?.id)]);
 
   return (
     <Editor
@@ -37,6 +37,7 @@ export default async function CreatePage({
       adminWhatsapp={settings.whatsappNumber}
       siteUrl={siteUrl()}
       owner={me ? { name: me.name, phone: me.phone } : null}
+      planActive={planActive}
       fromDesign={design === "1"}
     />
   );

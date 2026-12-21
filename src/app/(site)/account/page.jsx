@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AccountDashboard } from "@/components/account/AccountDashboard";
 import { getCustomer, publicCustomer } from "@/lib/customerAuth";
 import { getAllTemplates, getCategories, getPrintCategories, getPrintSettings, getSettings, invitationStats, listInvitations, listPlans, listPrintOrders, listPrintProducts, listRequests, listSubscriptions } from "@/lib/db";
+import { subscriptionState } from "@/lib/plans";
 import { publicOrder } from "@/lib/printServer";
 import { defaultData, siteUrl } from "@/lib/utils";
 
@@ -25,6 +26,9 @@ export default async function AccountPage({ searchParams }) {
     listSubscriptions({ customerId: me.id }),
   ]);
   const stats = await invitationStats(mine.map((i) => i.id));
+  const now = Date.now();
+  // While a plan is running, premium cards need no payment of their own.
+  const planActive = mySubscriptions.some((s) => subscriptionState(s, now) === "active");
 
   const invitations = mine
     .flatMap((i) => {
@@ -45,6 +49,7 @@ export default async function AccountPage({ searchParams }) {
           categoryColor: category.color,
           price: i.price,
           paid: i.paid,
+          covered: i.price > 0 && !i.paid && planActive,
           paidAt: i.paidAt ?? null,
           status: i.status,
           views: i.views,
@@ -133,7 +138,7 @@ export default async function AccountPage({ searchParams }) {
         adminNote: x.adminNote,
         createdAt: x.createdAt,
       }))}
-      now={Date.now()}
+      now={now}
       printOrders={myPrintOrders.map(publicOrder)}
       printAccounts={printSettings.accounts}
       printTemplateNames={Object.fromEntries(templates.filter((t) => myPrintOrders.some((o) => o.templateId === t.id)).map((t) => [t.id, t.name]))}

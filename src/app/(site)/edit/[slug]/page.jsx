@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Editor } from "@/components/editor/Editor";
-import { getCategory, getInvitation, getSettings, getTemplates } from "@/lib/db";
+import { getCategory, getInvitation, getSettings, getTemplates, hasActivePlan } from "@/lib/db";
 import { getT } from "@/lib/i18n-server";
 import { siteUrl } from "@/lib/utils";
 
@@ -30,7 +30,11 @@ export default async function EditPage({
   }
 
   const category = await getCategory(inv.categoryId);
-  const [templates, settings] = await Promise.all([getTemplates({ categoryId: inv.categoryId, includeInactive: false, customerId: inv.customerId }), getSettings()]);
+  const [templates, settings, planActive] = await Promise.all([
+    getTemplates({ categoryId: inv.categoryId, includeInactive: false, customerId: inv.customerId }),
+    getSettings(),
+    hasActivePlan(inv.customerId),
+  ]);
   // Make sure the current template is selectable even if admin deactivated it later.
   const all = templates.some((t) => t.id === inv.templateId)
     ? templates
@@ -51,6 +55,7 @@ export default async function EditPage({
       slug={inv.slug}
       token={token}
       paid={inv.paid}
+      planActive={planActive}
       rsvps={inv.rsvps}
       guests={inv.guests}
       wishes={inv.wishes}

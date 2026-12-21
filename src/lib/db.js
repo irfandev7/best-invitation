@@ -618,6 +618,47 @@ export async function deleteSubscription(id) {
   await run("DELETE FROM subscriptions WHERE id = ?", [id]);
 }
 
+// A confirmed plan that has started and not yet run out (the same rule as subscriptionState in plans.js).
+const PLAN_RUNNING = "status = 'active' AND (starts_at IS NULL OR starts_at <= ?) AND (expires_at IS NULL OR expires_at > ?)";
+
+/** True while this customer's plan is running: their premium cards need no separate payment. */
+export async function hasActivePlan(customerId) {
+  if (!customerId) return false;
+  const now = new Date();
+  return (await count(`SELECT COUNT(*) AS n FROM subscriptions WHERE customer_id = ? AND ${PLAN_RUNNING}`, [customerId, now, now])) > 0;
+}
+
+/** Ids of every customer whose plan is running now. */
+export async function activePlanCustomerIds() {
+  const now = new Date();
+  const list = await run(`SELECT DISTINCT customer_id AS id FROM subscriptions WHERE ${PLAN_RUNNING}`, [now, now]);
+  return new Set(list.map((r) => r.id));
+}
+
+/** Money from print orders and plans for the admin dashboard (amounts and counts only, no pictures). */
+export async function salesTotals() {
+  const now = new Date();
+  const [[print], [plans]] = await Promise.all([
+    run(
+      `SELECT COALESCE(SUM(CASE WHEN paid = 1 AND status <> 'cancelled' THEN total ELSE 0 END), 0) AS paid,
+              COALESCE(SUM(paid = 1 AND status <> 'cancelled'), 0) AS paidCount,
+              COALESCE(SUM(CASE WHEN paid = 0 AND status <> 'cancelled' THEN total ELSE 0 END), 0) AS due,
+              COALESCE(SUM(paid = 0 AND status <> 'cancelled'), 0) AS dueCount
+       FROM print_orders`,
+    ),
+    run(
+      `SELECT COALESCE(SUM(CASE WHEN status = 'active' THEN price ELSE 0 END), 0) AS paid,
+              COALESCE(SUM(${PLAN_RUNNING}), 0) AS running,
+              COALESCE(SUM(status = 'pending'), 0) AS pendingCount,
+              COALESCE(SUM(CASE WHEN status = 'pending' THEN price ELSE 0 END), 0) AS pending
+       FROM subscriptions`,
+      [now, now],
+    ),
+  ]);
+  const nums = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Number(v)]));
+  return { print: nums(print), plans: nums(plans) };
+}
+
 // ---------- invitations ----------
 
 const CHILDREN = ["guests", "rsvps", "wishes"];

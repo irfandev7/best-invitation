@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InviteView } from "@/components/invite/InviteView";
 import { PasswordGate } from "@/components/invite/PasswordGate";
-import { getCategory, getInvitation, getTemplate, toGuestView } from "@/lib/db";
+import { getCategory, getInvitation, getTemplate, hasActivePlan, toGuestView } from "@/lib/db";
 import { makeT } from "@/lib/i18n";
 import { unlockCookieName, unlockCookieValue } from "@/lib/owner";
 import { formatDateParts, formatTime } from "@/lib/utils";
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }) {
   const inv = await getInvitation((await params).slug);
   if (!inv) return { title: "Invitation" };
   const names = [inv.data.name1, inv.data.name2].filter(Boolean).join(" & ");
-  const title = `You're invited — ${names} • ${inv.data.title}`;
+  const title = `You're invited - ${names} • ${inv.data.title}`;
   const locked = inv.data.privacy === "personal" || !!inv.data.passwordHash;
   const description = locked
     ? "Tap to open your invitation."
@@ -72,5 +72,7 @@ export default async function InvitePage({ params, searchParams }) {
     }
   }
 
-  return <InviteView invitation={toGuestView(inv)} template={template} categoryIcon={category.icon} categoryId={category.id} categoryColor={category.color} watermark={inv.price > 0 && !inv.paid} guest={guest} />;
+  // A premium card needs no payment of its own while its owner's plan is running.
+  const watermark = inv.price > 0 && !inv.paid && !(await hasActivePlan(inv.customerId));
+  return <InviteView invitation={toGuestView(inv)} template={template} categoryIcon={category.icon} categoryId={category.id} categoryColor={category.color} watermark={watermark} guest={guest} />;
 }

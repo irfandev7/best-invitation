@@ -234,11 +234,11 @@ export function AccountDashboard({
 
 const SUBTITLE = (t) => ({
   overview: t("Everything for your events in one place.", "آپ کی تقریبات کی ہر چیز ایک جگہ۔"),
-  designs: t("The invitations you've made — with their status, guests and replies.", "آپ کے بنائے ہوئے دعوت نامے — ان کی صورتحال، مہمان اور جوابات۔"),
+  designs: t("The invitations you've made, with their status, guests and replies.", "آپ کے بنائے ہوئے دعوت نامے، ان کی صورتحال، مہمان اور جوابات۔"),
   custom: t("Designs our team made only for you, and new design requests.", "ہماری ٹیم کے صرف آپ کے لیے بنائے گئے ڈیزائن، اور نئی درخواستیں۔"),
   print: t("Printed cards and boxes you've ordered, from payment to delivery.", "آپ کے منگوائے ہوئے چھپے کارڈ اور ڈبے، ادائیگی سے ترسیل تک۔"),
   plan: t("Your weekly, monthly or yearly plan with its start and expiry dates, and the premium cards you bought.", "آپ کا ہفتہ وار، ماہانہ یا سالانہ پلان اس کی شروع اور اختتام کی تاریخوں کے ساتھ، اور خریدے ہوئے پریمیم کارڈ۔"),
-  requests: t("Ask us for a change or help — we reply right here.", "تبدیلی یا مدد کے لیے لکھیں — ہم یہیں جواب دیتے ہیں۔"),
+  requests: t("Ask us for a change or help, we reply right here.", "تبدیلی یا مدد کے لیے لکھیں، ہم یہیں جواب دیتے ہیں۔"),
   profile: t("Your name, WhatsApp number and password.", "آپ کا نام، واٹس ایپ نمبر اور پاس ورڈ۔"),
 });
 
@@ -257,12 +257,12 @@ const eventDates = (i) => [i.data.date, ...(i.data.functions ?? []).map((f) => f
 
 function inviteStatus(i, today) {
   if (i.status === "disabled") return "disabled";
-  if (i.price > 0 && !i.paid) return "due";
+  if (i.price > 0 && !i.paid && !i.covered) return "due";
   const last = eventDates(i).at(-1);
   return last && last < today ? "over" : "live";
 }
 
-const namesOf = (i) => [i.data.name1, i.data.name2].filter(Boolean).join(" & ") || "—";
+const namesOf = (i) => [i.data.name1, i.data.name2].filter(Boolean).join(" & ") || "-";
 
 function StatusBadge({ s, t }) {
   return (
@@ -290,7 +290,7 @@ function Overview({ plan, now, invitations, requests, printOrders, activePrint, 
   const planLeft = plan.active ? daysUntil(plan.active.expiresAt, now) : null;
   const todo = [
     ...(plan.active && !plan.next && planLeft <= 7
-      ? [{ key: "plan-end", icon: "sparkle", tone: "amber", text: t(`Your ${plan.active.planName} plan ends in ${planLeft} day(s) — renew it`, `آپ کا ${plan.active.planNameUr || plan.active.planName} پلان ${planLeft} دن میں ختم ہو گا — دوبارہ لیں`), to: "plan" }]
+      ? [{ key: "plan-end", icon: "sparkle", tone: "amber", text: t(`Your ${plan.active.planName} plan ends in ${planLeft} day(s), renew it`, `آپ کا ${plan.active.planNameUr || plan.active.planName} پلان ${planLeft} دن میں ختم ہو گا، دوبارہ لیں`), to: "plan" }]
       : []),
     ...(plan.pending ? [{ key: "plan-wait", icon: "wallet", tone: "gold", text: t(`We're confirming your ${plan.pending.planName} plan payment`, `ہم آپ کے ${plan.pending.planNameUr || plan.pending.planName} پلان کی ادائیگی کی تصدیق کر رہے ہیں`), to: "plan" }] : []),
     ...invitations
@@ -421,7 +421,7 @@ function Overview({ plan, now, invitations, requests, printOrders, activePrint, 
           ) : (
             <div className="mt-6 flex flex-col items-center py-6 text-center">
               <span className="grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><AccountIcon name="check" /></span>
-              <p className="mt-3 text-sm text-white/60">{t("All caught up — nothing needs you right now.", "سب ٹھیک ہے — ابھی کچھ کرنا باقی نہیں۔")}</p>
+              <p className="mt-3 text-sm text-white/60">{t("All caught up, nothing needs you right now.", "سب ٹھیک ہے، ابھی کچھ کرنا باقی نہیں۔")}</p>
             </div>
           )}
         </div>
@@ -519,7 +519,7 @@ function Invitations({ invitations, today, siteUrl, currency, adminWhatsapp, onR
         const link = `${siteUrl}/i/${i.slug}`;
         const edit = `/edit/${i.slug}?token=${i.editToken}`;
         const s = STATUS[inviteStatus(i, today)];
-        const payStatus = i.price === 0 ? "free" : i.paid ? "paid" : "due";
+        const payStatus = i.price === 0 ? "free" : i.paid ? "paid" : i.covered ? "plan" : "due";
         return (
           <article key={i.slug} className="glass overflow-hidden rounded-3xl">
             <div className="grid sm:grid-cols-[188px_minmax(0,1fr)]">
@@ -549,7 +549,7 @@ function Invitations({ invitations, today, siteUrl, currency, adminWhatsapp, onR
                 <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs ${s === STATUS.due ? "bg-amber-400/10 text-amber-200" : "bg-white/[0.04] text-white/60"}`}>
                   <span>{t(s.hintEn, s.hintUr)}</span>
                   <span className="font-semibold">
-                    {payStatus === "free" ? t("Free design", "مفت ڈیزائن") : payStatus === "paid" ? `✓ ${t("Paid", "ادا شدہ")} ${price(lang, i.price, currency)}` : `${t("To pay", "ادائیگی")} ${price(lang, i.price, currency)}`}
+                    {payStatus === "free" ? t("Free design", "مفت ڈیزائن") : payStatus === "paid" ? `✓ ${t("Paid", "ادا شدہ")} ${price(lang, i.price, currency)}` : payStatus === "plan" ? `✓ ${t("Included in your plan", "آپ کے پلان میں شامل")}` : `${t("To pay", "ادائیگی")} ${price(lang, i.price, currency)}`}
                   </span>
                 </div>
 
@@ -614,7 +614,7 @@ function Requests({ invitations, requests, initialSlug }) {
   const [state, setState] = useState("idle");
   const label = (s) => {
     const i = invitations.find((x) => x.slug === s);
-    return i ? `${namesOf(i)} — ${i.data.title}` : t("General", "عمومی");
+    return i ? `${namesOf(i)} - ${i.data.title}` : t("General", "عمومی");
   };
 
   async function send(e) {
@@ -637,7 +637,7 @@ function Requests({ invitations, requests, initialSlug }) {
             <div className="font-semibold text-white">{t("Need a change or help?", "کوئی تبدیلی یا مدد چاہیے؟")}</div>
             <p className="mt-1 text-xs leading-relaxed text-white/50">
               {t(
-                "Names, dates, venues and the design you can change yourself with “Edit & manage”. For anything else — a custom change, a new idea or a problem — write to us here.",
+                "Names, dates, venues and the design you can change yourself with “Edit & manage”. For anything else, a custom change, a new idea or a problem, write to us here.",
                 "نام، تاریخ، جگہ اور ڈیزائن آپ خود ”ترمیم اور انتظام“ سے بدل سکتے ہیں۔ اس کے علاوہ کوئی خاص تبدیلی، نیا خیال یا مسئلہ ہو تو یہاں لکھیں۔",
               )}
             </p>
@@ -701,7 +701,7 @@ function Requests({ invitations, requests, initialSlug }) {
                 <div className="flex items-end gap-2">
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#6f8440] to-[#3b4a1f] font-display text-xs text-snow">D</span>
                   <div className="max-w-[85%] rounded-2xl rounded-es-md border border-white/10 bg-snow px-4 py-2.5">
-                    <div className="text-[11px] font-semibold text-gold">{t("Dastak team", "دستک ٹیم")}</div>
+                    <div className="text-[11px] font-semibold text-gold">{t("Dastak Dai team", "دستک دے ٹیم")}</div>
                     <p dir="auto" className="mt-0.5 whitespace-pre-line text-sm text-white/85">{r.reply}</p>
                     {r.updatedAt ? <div className="mt-1 text-[10px] text-white/40">{new Date(r.updatedAt).toLocaleString(lang === "ur" ? "ur-PK" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</div> : null}
                   </div>
@@ -912,7 +912,7 @@ function Profile({ me }) {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold/10 text-gold"><AccountIcon name="lock" /></span>
           <div>
             <div className="font-semibold text-white">{me.hasPassword ? t("Change password", "پاس ورڈ تبدیل کریں") : t("Set a password", "پاس ورڈ بنائیں")}</div>
-            <div className="text-xs text-white/50">{me.hasPassword ? t("Leave empty to keep your current password.", "موجودہ رکھنا ہو تو خالی چھوڑ دیں۔") : t("Optional — to log in with your email too.", "اختیاری — ای میل سے بھی لاگ اِن کے لیے۔")}</div>
+            <div className="text-xs text-white/50">{me.hasPassword ? t("Leave empty to keep your current password.", "موجودہ رکھنا ہو تو خالی چھوڑ دیں۔") : t("Optional, to log in with your email too.", "اختیاری، ای میل سے بھی لاگ اِن کے لیے۔")}</div>
           </div>
         </div>
         {me.hasPassword ? (
