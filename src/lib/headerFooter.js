@@ -25,7 +25,6 @@ export const DEFAULT_HEADER = {
     link("Events", "تقریبات", "/categories"),
     link("Templates", "ڈیزائن", "/templates"),
     link("Design your own", "اپنا ڈیزائن بنائیں", "/design"),
-    link("Card wording", "کارڈ کی عبارت", "/wording"),
     link("Free cards", "مفت کارڈ", "/greetings"),
     link("Printing", "پرنٹنگ", "/print"),
     link("Pricing", "قیمتیں", "/#pricing"),
@@ -43,9 +42,9 @@ export const DEFAULT_HEADER = {
 export const DEFAULT_FOOTER = {
   logo: "",
   about:
-    "Pakistan's most beautiful digital invitations. Design in minutes, share instantly on WhatsApp, and update details anytime — your guests always see the latest version.",
+    "Pakistan's most beautiful digital invitations. Design in minutes, share instantly on WhatsApp, and update details anytime, your guests always see the latest version.",
   aboutUr:
-    "پاکستان کے سب سے خوبصورت ڈیجیٹل دعوت نامے۔ منٹوں میں بنائیں، فوراً واٹس ایپ پر بھیجیں اور جب چاہیں تفصیلات بدلیں — مہمان ہمیشہ تازہ ترین کارڈ دیکھیں گے۔",
+    "پاکستان کے سب سے خوبصورت ڈیجیٹل دعوت نامے۔ منٹوں میں بنائیں، فوراً واٹس ایپ پر بھیجیں اور جب چاہیں تفصیلات بدلیں، مہمان ہمیشہ تازہ ترین کارڈ دیکھیں گے۔",
   columns: [
     {
       title: "Explore",
@@ -81,8 +80,8 @@ export const DEFAULT_FOOTER = {
     },
   ],
   showSocial: true,
-  copyright: "© {year} Dastak. Crafted with love.",
-  copyrightUr: "© {year} Dastak. محبت سے تیار کردہ۔",
+  copyright: "© {year} Dastak Dai. Crafted with love.",
+  copyrightUr: "© {year} Dastak Dai. محبت سے تیار کردہ۔",
 };
 
 // ---------- sanitising (admin API) ----------
@@ -98,7 +97,7 @@ export function cleanHref(v) {
   return "";
 }
 
-/** A logo is a site path (e.g. /logo/new.webp) or an https:// image URL; blank = the built-in Dastak logo. */
+/** A logo is a site path (e.g. /logo/new.webp) or an https:// image URL; blank = the built-in Dastak Dai logo. */
 const cleanLogo = (v) => {
   const s = str(v, 400);
   return /^\/(?!\/)[^\s]*$/.test(s) || /^https:\/\/[^\s]+$/.test(s) ? s : "";
