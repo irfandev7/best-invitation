@@ -652,7 +652,8 @@ function Envelope({ cover, p, initials, opening, card, thumb }) {
   return (
     <div className="relative w-full" style={{ aspectRatio: "4 / 3", perspective: 900, containerType: "inline-size" }}>
       <div className="absolute inset-0" style={{ animation: !thumb && !opening ? "envfloat 4s ease-in-out infinite" : undefined }}>
-        <div className="absolute inset-0 overflow-hidden rounded-xl shadow-2xl" style={{ zIndex: 0, background: `linear-gradient(160deg, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}55` }} />
+        {/* Square top corners: the flap is a triangle hinged on this edge, and its ends must meet the corners exactly. */}
+        <div className="absolute inset-0 overflow-hidden rounded-b-xl shadow-2xl" style={{ zIndex: 0, background: `linear-gradient(160deg, ${p.bg2}, ${p.bg})`, border: `1px solid ${p.primary}55` }} />
         <div className="absolute bottom-[2%] left-[7%] right-[7%] top-[5%]" style={{ zIndex: 1, isolation: "isolate", clipPath: "inset(-400% 0 0 0)" }}>
           <motion.div className="overflow-hidden rounded-md" style={{ isolation: "isolate" }} initial={false} animate={opening ? { y: "-58%", transition: { delay: 0.7, duration: 1, ease: "easeOut" } } : { y: "0%" }}>
             {card}
