@@ -18,7 +18,7 @@ export async function PUT(req, { params }) {
   const b = await req.json().catch(() => ({}));
 
   if (b.action === "pay") {
-    if (tooMany(req, "printPayment")) return NextResponse.json({ error: "Too many attempts — please try again later." }, { status: 429 });
+    if (tooMany(req, "printPayment")) return NextResponse.json({ error: "Too many attempts, please try again later." }, { status: 429 });
     const paymentRef = str(b.paymentRef, 100);
     const paymentProof = cleanUpload(b.paymentProof);
     if (!paymentRef && !paymentProof) return NextResponse.json({ error: "Add the transaction ID or a receipt screenshot." }, { status: 400 });
@@ -35,7 +35,7 @@ export async function PUT(req, { params }) {
       if (o.status !== "awaiting_payment") throw new Error("state");
       return { ...o, status: "cancelled", updatedAt: new Date().toISOString() };
     }).catch((e) => (e.message === "state" ? "state" : Promise.reject(e)));
-    if (saved === "state") return NextResponse.json({ error: "Only an unpaid order can be cancelled here — message us on WhatsApp." }, { status: 400 });
+    if (saved === "state") return NextResponse.json({ error: "Only an unpaid order can be cancelled here, message us on WhatsApp." }, { status: 400 });
     return NextResponse.json({ ok: true });
   }
 

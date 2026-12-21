@@ -21,7 +21,7 @@ export default async function RequestsPage() {
         customerName: c?.name ?? "Deleted customer",
         customerEmail: c?.email ?? "",
         customerPhone: c?.phone ?? "",
-        invitationLabel: inv ? `${[inv.data.name1, inv.data.name2].filter(Boolean).join(" & ")} — ${inv.data.title} (${t?.name ?? "?"})` : "",
+        invitationLabel: inv ? `${[inv.data.name1, inv.data.name2].filter(Boolean).join(" & ")} - ${inv.data.title} (${t?.name ?? "?"})` : "",
         categoryLabel: cat ? `${cat.icon} ${cat.name}` : "",
         templateName: made?.name ?? "",
       };

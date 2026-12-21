@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "Printing Services — Wedding Cards, Boxes, Banners & Visiting Cards",
+  title: "Printing Services: Wedding Cards, Boxes, Banners & Visiting Cards",
   description:
     "Bulk printing across Pakistan: wedding cards, mithai boxes, panaflex banners, visiting cards, flyers, stickers, letterheads and shagun envelopes. Use our designs or send your own.",
   path: "/print",
@@ -63,7 +63,7 @@ export default async function PrintHub() {
         <SectionHead
           kicker={t("What we print", "ہم کیا چھاپتے ہیں")}
           title={t("Choose what you need printed", "منتخب کریں کیا چھپوانا ہے")}
-          text={open ? t("Each category has its own designs, sizes and bulk prices.", "ہر قسم کے اپنے ڈیزائن، سائز اور تھوک قیمتیں ہیں۔") : t("Online ordering opens soon — message us for a quote meanwhile.", "آن لائن آرڈر جلد شروع ہوں گے — تب تک قیمت کے لیے پیغام بھیجیں۔")}
+          text={open ? t("Each category has its own designs, sizes and bulk prices.", "ہر قسم کے اپنے ڈیزائن، سائز اور تھوک قیمتیں ہیں۔") : t("Online ordering opens soon, message us for a quote meanwhile.", "آن لائن آرڈر جلد شروع ہوں گے، تب تک قیمت کے لیے پیغام بھیجیں۔")}
         />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((c, i) => (

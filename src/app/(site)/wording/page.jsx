@@ -5,7 +5,7 @@ import { getT } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "Invitation Card Wording — Urdu, English & Roman Urdu",
+  title: "Invitation Card Wording: Urdu, English & Roman Urdu",
   description: "Free ready-made wording for wedding, Nikah, Mehndi, Walima, birthday and Aqiqah cards in Urdu, English and Roman Urdu. Copy it or use it in our card editor.",
   path: "/wording",
 });

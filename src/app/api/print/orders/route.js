@@ -13,7 +13,7 @@ const MAX_UNPAID = 5;
 export async function POST(req) {
   const me = await getCustomer();
   if (!me) return NextResponse.json({ error: "auth" }, { status: 401 });
-  if (tooMany(req, "printOrder")) return NextResponse.json({ error: "Too many orders — please try again later." }, { status: 429 });
+  if (tooMany(req, "printOrder")) return NextResponse.json({ error: "Too many orders, please try again later." }, { status: 429 });
   const b = await req.json().catch(() => ({}));
 
   const settings = await getPrintSettings();

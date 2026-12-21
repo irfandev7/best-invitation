@@ -28,7 +28,7 @@ const arabic = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variable: "-
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} | ${SITE_TAGLINE}`, template: `%s | ${SITE_NAME}` },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: KEYWORDS,
@@ -37,8 +37,8 @@ export const metadata = {
   publisher: SITE_NAME,
   category: "events",
   formatDetection: { telephone: false, email: false, address: false },
-  openGraph: { ...OG_BASE, title: `${SITE_NAME} — ${SITE_TAGLINE}`, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: `${SITE_NAME} — ${SITE_TAGLINE}`, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  openGraph: { ...OG_BASE, title: `${SITE_NAME} | ${SITE_TAGLINE}`, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: `${SITE_NAME} | ${SITE_TAGLINE}`, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
   robots: {
     index: true,
     follow: true,

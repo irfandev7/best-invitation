@@ -8,14 +8,14 @@ import { str } from "./validate";
 export const DEFAULT_CONTACT = {
   heading: "We'd love to hear from you",
   headingUr: "ہم آپ کی بات سننے کے منتظر ہیں",
-  intro: "Questions about a design, payment or a custom card? Message us on WhatsApp or send the form — we usually reply within an hour.",
-  introUr: "ڈیزائن، ادائیگی یا اپنی پسند کے کارڈ کے بارے میں سوال ہے؟ واٹس ایپ کریں یا فارم بھیجیں — ہم عموماً ایک گھنٹے میں جواب دیتے ہیں۔",
+  intro: "Questions about a design, payment or a custom card? Message us on WhatsApp or send the form, we usually reply within an hour.",
+  introUr: "ڈیزائن، ادائیگی یا اپنی پسند کے کارڈ کے بارے میں سوال ہے؟ واٹس ایپ کریں یا فارم بھیجیں، ہم عموماً ایک گھنٹے میں جواب دیتے ہیں۔",
   email: "hello@bestinvitation.com",
   phone: "",
   whatsapp: "",
   address: "",
   addressUr: "",
-  hours: "Mon – Sat, 10am – 10pm",
+  hours: "Mon - Sat, 10am - 10pm",
   hoursUr: "پیر تا ہفتہ، صبح 10 سے رات 10 بجے",
   mapEmbedUrl: "",
   facebook: "",
@@ -28,10 +28,10 @@ export const DEFAULT_CONTACT = {
 /** The FAQs that used to be hard-coded on the home page. */
 export const DEFAULT_FAQS = [
   ["Do I have to pay to try a design?", "کیا ڈیزائن آزمانے کے لیے پیسے دینے ہوں گے؟", "No. Every design can be customised and previewed for free. Free templates stay free; premium ones show a small preview mark until you pay.", "نہیں۔ ہر ڈیزائن مفت میں بنا کر دیکھ سکتے ہیں۔ مفت ڈیزائن ہمیشہ مفت ہیں؛ پریمیم پر ادائیگی تک چھوٹا سا نشان رہتا ہے۔"],
-  ["How do guests open the invitation?", "مہمان کارڈ کیسے کھولیں گے؟", "They tap the link on WhatsApp — no app or sign-up needed. The card opens with an envelope animation, music (if you added it) and all the details.", "واٹس ایپ پر لنک دبائیں — کوئی ایپ یا اکاؤنٹ نہیں چاہیے۔ کارڈ لفافے کی اینیمیشن، موسیقی اور تمام تفصیلات کے ساتھ کھلتا ہے۔"],
+  ["How do guests open the invitation?", "مہمان کارڈ کیسے کھولیں گے؟", "They tap the link on WhatsApp, no app or sign-up needed. The card opens with an envelope animation, music (if you added it) and all the details.", "واٹس ایپ پر لنک دبائیں، کوئی ایپ یا اکاؤنٹ نہیں چاہیے۔ کارڈ لفافے کی اینیمیشن، موسیقی اور تمام تفصیلات کے ساتھ کھلتا ہے۔"],
   ["Can I invite some families to Barat and Walima but not Mehndi?", "کیا کچھ خاندانوں کو صرف بارات اور ولیمہ میں بلا سکتے ہیں؟", "Yes. Add them to your guest list and tick only the functions they're invited to. Their personal link shows only those functions.", "جی ہاں۔ مہمانوں کی فہرست میں شامل کریں اور صرف وہ فنکشن منتخب کریں۔ ان کے ذاتی لنک پر صرف وہی فنکشن نظر آئیں گے۔"],
   ["How does the headcount work?", "گنتی کیسے ہوتی ہے؟", "Each family chooses how many people are coming to each function. Your dashboard adds it up live, and you can download the full list as a CSV.", "ہر خاندان بتاتا ہے کہ ہر فنکشن میں کتنے لوگ آئیں گے۔ ڈیش بورڈ خود جمع کرتا ہے اور آپ پوری فہرست CSV میں ڈاؤن لوڈ کر سکتے ہیں۔"],
-  ["Can I change details after sending?", "کیا بھیجنے کے بعد تفصیلات بدل سکتے ہیں؟", "Yes — edit anytime. Everyone's link shows the updated time, venue or design instantly.", "جی ہاں — جب چاہیں۔ سب کے لنک پر نیا وقت، جگہ یا ڈیزائن فوراً نظر آئے گا۔"],
+  ["Can I change details after sending?", "کیا بھیجنے کے بعد تفصیلات بدل سکتے ہیں؟", "Yes, edit anytime. Everyone's link shows the updated time, venue or design instantly.", "جی ہاں، جب چاہیں۔ سب کے لنک پر نیا وقت، جگہ یا ڈیزائن فوراً نظر آئے گا۔"],
   ["How do I pay?", "ادائیگی کیسے کریں؟", "JazzCash, Easypaisa or bank transfer. Tap “Pay & activate on WhatsApp” on your invitation and we activate it within minutes.", "جاز کیش، ایزی پیسہ یا بینک ٹرانسفر۔ اپنے کارڈ پر ”واٹس ایپ پر ادائیگی“ دبائیں، ہم چند منٹوں میں فعال کر دیں گے۔"],
 ].map(([question, questionUr, answer, answerUr], i) => ({
   id: `faq${i + 1}`,

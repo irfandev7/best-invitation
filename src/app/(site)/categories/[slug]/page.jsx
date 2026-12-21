@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
   if (!c || !c.active) return { title: t("Invitations", "دعوت نامے"), ...NO_INDEX };
   return pageMeta({
     title: t(`${c.name} Invitation Cards`, `${catName(lang, c)} کے دعوت نامے`),
-    description: `${c.tagline ? `${c.tagline}. ` : ""}Beautiful digital ${c.name.toLowerCase()} invitation cards — customise online in minutes, share on WhatsApp and collect RSVPs.`,
+    description: `${c.tagline ? `${c.tagline}. ` : ""}Beautiful digital ${c.name.toLowerCase()} invitation cards, customise online in minutes, share on WhatsApp and collect RSVPs.`,
     path: `/categories/${c.slug}`,
   });
 }

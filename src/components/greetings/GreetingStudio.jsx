@@ -162,7 +162,7 @@ function Studio({ greeting, seed, onClose }) {
           <button disabled={busy} onClick={download} className="btn-gold w-full rounded-xl py-3 disabled:opacity-60">
             {busy ? t("Preparing…", "تیار ہو رہا ہے…") : t("⬇ Download image (HD)", "⬇ تصویر ڈاؤن لوڈ کریں (HD)")}
           </button>
-          <p className="text-xs text-white/45">{t("Free forever — no sign-up needed.", "ہمیشہ مفت — کسی اکاؤنٹ کی ضرورت نہیں۔")}</p>
+          <p className="text-xs text-white/45">{t("Free forever, no sign-up needed.", "ہمیشہ مفت، کسی اکاؤنٹ کی ضرورت نہیں۔")}</p>
         </div>
       </div>
     </div>

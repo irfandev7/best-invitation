@@ -22,7 +22,7 @@ export async function generateMetadata({ params }) {
   if (!c) return { title: "Not found", robots: { index: false } };
   return pageMeta({
     title: `${c.name} Printing in Bulk`,
-    description: `${c.tagline} Order ${c.name.toLowerCase()} in bulk online — use our designs or send your own, delivered across Pakistan.`,
+    description: `${c.tagline} Order ${c.name.toLowerCase()} in bulk online, use our designs or send your own, delivered across Pakistan.`,
     path: `/print/${c.slug}`,
   });
 }
@@ -86,7 +86,7 @@ export default async function PrintCategoryPage({ params }) {
         ) : (
           <div className="glass mx-auto max-w-xl rounded-3xl p-10 text-center">
             <div className="font-display text-2xl text-white">{t("Designs coming soon", "ڈیزائن جلد آرہے ہیں")}</div>
-            <p className="mt-2 text-sm text-white/60">{t(`We print ${c.name.toLowerCase()} — message us on WhatsApp for a quote.`, `ہم ${c.nameUr || c.name} چھاپتے ہیں — قیمت کے لیے واٹس ایپ کریں۔`)}</p>
+            <p className="mt-2 text-sm text-white/60">{t(`We print ${c.name.toLowerCase()}, message us on WhatsApp for a quote.`, `ہم ${c.nameUr || c.name} چھاپتے ہیں، قیمت کے لیے واٹس ایپ کریں۔`)}</p>
             {contact.whatsapp ? (
               <a href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(`Salam! I'd like a quote for ${c.name}.`)}`} target="_blank" rel="noreferrer" className="btn-gold mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm">
                 <WhatsIcon className="h-4 w-4" /> WhatsApp

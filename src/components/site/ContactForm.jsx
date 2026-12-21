@@ -46,7 +46,7 @@ export function ContactForm() {
         <div>
           <div className="text-5xl">✅</div>
           <div className="mt-4 font-display text-2xl text-white">{t("Message sent!", "پیغام بھیج دیا گیا!")}</div>
-          <p className="mt-2 text-sm text-white/60">{t("Thank you — we'll get back to you soon.", "شکریہ — ہم جلد آپ سے رابطہ کریں گے۔")}</p>
+          <p className="mt-2 text-sm text-white/60">{t("Thank you, we'll get back to you soon.", "شکریہ، ہم جلد آپ سے رابطہ کریں گے۔")}</p>
           <button onClick={() => setState("idle")} className="btn-ghost mt-6 rounded-full px-6 py-2.5 text-sm text-white">{t("Send another", "ایک اور پیغام")}</button>
         </div>
       </div>

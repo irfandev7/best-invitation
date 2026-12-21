@@ -70,7 +70,7 @@ export function PrintOrderForm({ products, printCategories, initialProductId, in
     if (s === 1 && designSource === "template" && !templateId) return t("Pick one of our designs.", "ہمارا کوئی ڈیزائن منتخب کریں۔");
     if (s === 2 && (!d.name.trim() || d.phone.replace(/\D/g, "").length < 10 || !d.city.trim() || !d.address.trim()))
       return t("Please fill in name, phone, city and full address.", "نام، فون، شہر اور مکمل پتہ لکھیں۔");
-    if (s === 3 && payNow && !ref.trim() && !proof) return t("Add the transaction ID or receipt — or choose “Pay later”.", "ٹرانزیکشن آئی ڈی یا رسید لگائیں — یا ”بعد میں ادائیگی“ چنیں۔");
+    if (s === 3 && payNow && !ref.trim() && !proof) return t("Add the transaction ID or receipt, or choose “Pay later”.", "ٹرانزیکشن آئی ڈی یا رسید لگائیں، یا ”بعد میں ادائیگی“ چنیں۔");
     return "";
   }
 
@@ -256,7 +256,7 @@ export function PrintOrderForm({ products, printCategories, initialProductId, in
 
                 <div>
                   <label className="label">{t("Text to print (names, date, venue, wording)", "چھپنے والی عبارت (نام، تاریخ، جگہ، الفاظ)")}</label>
-                  <textarea dir="auto" rows={4} className="input" value={cardText} onChange={(e) => setCardText(e.target.value)} placeholder={t("e.g. Ayesha & Ahmed — Barat, Saturday 12 March, Grand Marquee Lahore…", "مثلاً عائشہ اور احمد — بارات، ہفتہ 12 مارچ، گرینڈ مارکی لاہور…")} />
+                  <textarea dir="auto" rows={4} className="input" value={cardText} onChange={(e) => setCardText(e.target.value)} placeholder={t("e.g. Ayesha & Ahmed, Barat, Saturday 12 March, Grand Marquee Lahore…", "مثلاً عائشہ اور احمد، بارات، ہفتہ 12 مارچ، گرینڈ مارکی لاہور…")} />
                   <p className="mt-1 text-xs text-white/45">{t("We'll send you a proof on WhatsApp before printing.", "چھپائی سے پہلے ہم واٹس ایپ پر نمونہ بھیجیں گے۔")}</p>
                 </div>
               </div>
@@ -345,7 +345,7 @@ export function PrintOrderForm({ products, printCategories, initialProductId, in
               <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-2"><ProductArt product={product} compact /></div>
               <div>
                 <div className="text-sm font-semibold text-white">{pick(lang, product.name, product.nameUr)}</div>
-                <div className="text-xs text-white/55">{qtyOk ? qtyText(qty) : "—"} × {money(totals.unitPrice, currency)}</div>
+                <div className="text-xs text-white/55">{qtyOk ? qtyText(qty) : "-"} × {money(totals.unitPrice, currency)}</div>
               </div>
             </div>
             {designSource === "product" ? (
@@ -594,7 +594,7 @@ function TemplatePicker({ templates, categories, selected, onSelect }) {
 
 function Success({ done, product, qty, qtyText, totals, currency, whatsapp }) {
   const { lang, t } = useLang();
-  const msg = `Salam! I placed print order ${done.orderNo} — ${product.name}, ${qty} pcs, total ${money(totals.total, currency)}.`;
+  const msg = `Salam! I placed print order ${done.orderNo} - ${product.name}, ${qty} pcs, total ${money(totals.total, currency)}.`;
   return (
     <div className="relative">
       <div className="absolute inset-x-0 top-0 -z-10 h-[420px] bg-aurora" />

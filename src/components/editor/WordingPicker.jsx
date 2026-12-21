@@ -44,7 +44,7 @@ export function WordingPicker({ categoryId, onApply }) {
               </button>
             </div>
             <div dir={w.lang === "ur" ? "rtl" : undefined} className={`mt-2 text-sm text-white/75 ${w.lang === "ur" ? "font-[family-name:var(--font-urdu)] leading-loose" : ""}`}>
-              <span className="text-white">{w.hostLine}</span> — {w.message}
+              <span className="text-white">{w.hostLine}</span> - {w.message}
             </div>
           </div>
         ))}

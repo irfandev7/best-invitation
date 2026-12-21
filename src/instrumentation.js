@@ -4,6 +4,6 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     if (!process.env.DATABASE_URL) return;
     const { ready } = await import("./lib/dbSetup");
-    await ready().catch((e) => console.error("[db] Setup failed — check DATABASE_URL and that MySQL is running.", e.message));
+    await ready().catch((e) => console.error("[db] Setup failed, check DATABASE_URL and that MySQL is running.", e.message));
   }
 }

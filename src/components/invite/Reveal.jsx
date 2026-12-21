@@ -274,7 +274,7 @@ export function EventsScroller({ fns: list, p, lang, t, names, details }) {
             style={{ transformPerspective: 900 }}
           >
             <motion.div animate={{ scale: !many || active === i ? 1 : 0.94, opacity: !many || active === i ? 1 : 0.65 }} transition={{ duration: 0.4 }}>
-              <EventCard fn={fn} index={many ? i + 1 : 0} p={p} lang={lang} t={t} calTitle={`${fn.name} — ${names}`} details={details} />
+              <EventCard fn={fn} index={many ? i + 1 : 0} p={p} lang={lang} t={t} calTitle={`${fn.name} - ${names}`} details={details} />
             </motion.div>
           </motion.div>
         ))}

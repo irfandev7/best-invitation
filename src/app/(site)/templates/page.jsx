@@ -5,7 +5,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "All Invitation Card Templates",
-  description: "Browse hundreds of premium and free digital invitation card designs — royal, floral, minimal, Islamic and more. Customise online and share on WhatsApp.",
+  description: "Browse hundreds of premium and free digital invitation card designs, royal, floral, minimal, Islamic and more. Customise online and share on WhatsApp.",
   path: "/templates",
 });
 

@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "500+ Free Greeting Cards — Eid, Jumma, Birthday & more",
+  title: "500+ Free Greeting Cards: Eid, Jumma, Birthday & more",
   description: "Free greeting cards for Eid, Ramadan, Jumma, 14 August, birthdays, weddings and more. Add your name, download in HD and share on WhatsApp.",
   path: "/greetings",
 });

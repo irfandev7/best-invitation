@@ -348,7 +348,7 @@ export function TemplatesManager({
               </div>
             </div>
             <div className="self-start md:sticky md:top-0">
-              <div className="label">Live preview{draft.layout?.length ? " — drag the text to place it" : ""}</div>
+              <div className="label">Live preview{draft.layout?.length ? ", drag the text to place it" : ""}</div>
               <div className="overflow-hidden rounded-2xl card-shadow">
                 {previewCat ? (
                   (draft.mode ?? (draft.html ? "html" : "built")) === "html" ? (
@@ -388,7 +388,7 @@ function HtmlTemplateField({ value, onChange }) {
     const files = [...(list ?? [])];
     if (!files.length) return;
     const tooBig = files.reduce((n, f) => n + f.size, 0) > MEDIA_TYPES.html.maxMb * 1024 * 1024;
-    if (tooBig) return setErr(`Too large — up to ${Math.round(MEDIA_TYPES.html.maxMb)} MB in total.`);
+    if (tooBig) return setErr(`Too large, up to ${Math.round(MEDIA_TYPES.html.maxMb)} MB in total.`);
     setErr("");
     setBusy(true);
     try {
@@ -431,7 +431,7 @@ function HtmlTemplateField({ value, onChange }) {
           {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-gold border-t-transparent" /> : <span className="text-sm font-bold">&lt;/&gt;</span>}
         </div>
         <div className="mt-2 text-sm font-semibold text-white">{busy ? "Uploading…" : value ? "Replace the template files" : "Upload the template files"}</div>
-        <div className="mt-0.5 text-xs text-white/50">Select the .html with its .css, .js, images and fonts together — or drop them here</div>
+        <div className="mt-0.5 text-xs text-white/50">Select the .html with its .css, .js, images and fonts together, or drop them here</div>
         <div className="mt-1 text-[11px] text-white/40">The card is 500 × 700 px · up to {Math.round(MEDIA_TYPES.html.maxMb)} MB</div>
         <input type="file" multiple className="sr-only" accept={MEDIA_TYPES.html.accept} disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
       </label>
@@ -455,7 +455,7 @@ function HtmlTemplateField({ value, onChange }) {
         <div className="rounded-xl bg-ink-2 p-3 text-xs">
           <p className="leading-relaxed text-white/60">
             Write <code className="rounded bg-white/10 px-1 text-gold">{"{{name1}}"}</code> anywhere in your HTML, or add{" "}
-            <code className="rounded bg-white/10 px-1 text-gold">data-field=&quot;name1&quot;</code> to an element — each customer&apos;s own details replace it.{" "}
+            <code className="rounded bg-white/10 px-1 text-gold">data-field=&quot;name1&quot;</code> to an element, each customer&apos;s own details replace it.{" "}
             <code className="rounded bg-white/10 px-1 text-gold">data-show-if=&quot;name2&quot;</code> hides an element when that detail is empty. Your JavaScript gets everything in a{" "}
             <code className="rounded bg-white/10 px-1 text-gold">dastak</code> event (<code className="text-gold">e.detail</code>) and in <code className="text-gold">window.dastak</code>.
           </p>

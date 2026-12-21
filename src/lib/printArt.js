@@ -64,7 +64,7 @@ export const FLYER_SHAPES = {
 };
 
 export const STICKER_SHAPES = {
-  round: { name: "Round Stickers", ur: "گول اسٹیکر", price: 4, minQty: 500, days: 4, desc: "2 in round vinyl stickers, kiss-cut on sheets — great as box seals.", descUr: "شیٹ پر کٹے 2 انچ گول وینائل اسٹیکر — ڈبوں کی سیل کے لیے بہترین۔" },
+  round: { name: "Round Stickers", ur: "گول اسٹیکر", price: 4, minQty: 500, days: 4, desc: "2 in round vinyl stickers, kiss-cut on sheets, great as box seals.", descUr: "شیٹ پر کٹے 2 انچ گول وینائل اسٹیکر، ڈبوں کی سیل کے لیے بہترین۔" },
   label: { name: "Product Labels", ur: "پروڈکٹ لیبل", price: 6, minQty: 500, days: 5, desc: "Waterproof labels for jars, bottles and boxes, any size.", descUr: "جار، بوتل اور ڈبوں کے لیے واٹر پروف لیبل، کسی بھی سائز میں۔" },
 };
 

@@ -14,7 +14,7 @@ export async function POST(req) {
   try {
     form = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Upload failed — please try again." }, { status: 400 });
+    return NextResponse.json({ error: "Upload failed, please try again." }, { status: 400 });
   }
   const type = String(form.get("type") ?? "");
   if (!(type in MEDIA_TYPES)) return NextResponse.json({ error: "Unknown design type" }, { status: 400 });

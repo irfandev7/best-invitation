@@ -16,7 +16,7 @@ export function RequestsManager({ requests }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl text-white">Requests</h1>
-          <p className="text-sm text-white/50">Customers ask for changes, help or a custom card design from their account page. Reply here — they see it in their account.</p>
+          <p className="text-sm text-white/50">Customers ask for changes, help or a custom card design from their account page. Reply here, they see it in their account.</p>
         </div>
         <div className="flex flex-wrap gap-2">
         <div className="flex gap-1 rounded-xl bg-white/5 p-1">

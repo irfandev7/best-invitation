@@ -5,8 +5,8 @@ import { getT } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "Invitation Cards for Every Event — Shaadi, Mehndi, Birthday & more",
-  description: "Choose your event — Nikah, Mehndi, Barat, Walima, birthday, Aqiqah, Eid and more — and pick a beautiful digital invitation card to share on WhatsApp.",
+  title: "Invitation Cards for Every Event: Shaadi, Mehndi, Birthday & more",
+  description: "Choose your event: Nikah, Mehndi, Barat, Walima, birthday, Aqiqah, Eid and more, and pick a beautiful digital invitation card to share on WhatsApp.",
   path: "/categories",
 });
 

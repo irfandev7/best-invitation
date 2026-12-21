@@ -30,8 +30,8 @@ export const TERMS = {
       title: tx("Agreeing to these terms", "ان شرائط سے اتفاق"),
       blocks: [
         tx(
-          "These Terms & Conditions apply to everyone who uses the {site} website — people who create invitations (“hosts”) and people who open them (“guests”). By creating an account, making an invitation or otherwise using the site, you agree to these terms and to our Privacy Policy. If you don't agree, please don't use the site.",
-          "یہ شرائط و ضوابط {site} کی ویب سائٹ استعمال کرنے والے ہر شخص پر لاگو ہوتی ہیں — دعوت نامہ بنانے والے میزبان بھی اور اسے کھولنے والے مہمان بھی۔ اکاؤنٹ بنا کر، دعوت نامہ تیار کر کے یا ویب سائٹ کسی بھی طرح استعمال کر کے آپ ان شرائط اور ہماری پرائیویسی پالیسی سے اتفاق کرتے ہیں۔ اگر آپ متفق نہیں ہیں تو براہِ کرم ویب سائٹ استعمال نہ کریں۔",
+          "These Terms & Conditions apply to everyone who uses the {site} website, people who create invitations (“hosts”) and people who open them (“guests”). By creating an account, making an invitation or otherwise using the site, you agree to these terms and to our Privacy Policy. If you don't agree, please don't use the site.",
+          "یہ شرائط و ضوابط {site} کی ویب سائٹ استعمال کرنے والے ہر شخص پر لاگو ہوتی ہیں، دعوت نامہ بنانے والے میزبان بھی اور اسے کھولنے والے مہمان بھی۔ اکاؤنٹ بنا کر، دعوت نامہ تیار کر کے یا ویب سائٹ کسی بھی طرح استعمال کر کے آپ ان شرائط اور ہماری پرائیویسی پالیسی سے اتفاق کرتے ہیں۔ اگر آپ متفق نہیں ہیں تو براہِ کرم ویب سائٹ استعمال نہ کریں۔",
         ),
         tx(
           "If you use the site for someone else, such as a family member, you confirm that you have their permission.",
@@ -50,7 +50,7 @@ export const TERMS = {
         list(
           tx("Customise a design with your names, dates, venues, photos, music and message.", "کسی ڈیزائن میں اپنے نام، تاریخیں، مقامات، تصاویر، موسیقی اور پیغام شامل کر سکتے ہیں۔"),
           tx("Keep a guest list, send personal links, and collect RSVPs and wishes.", "مہمانوں کی فہرست رکھ سکتے ہیں، ذاتی لنک بھیج سکتے ہیں، اور جوابات (RSVP) اور نیک خواہشات وصول کر سکتے ہیں۔"),
-          tx("Edit the invitation at any time — guests always see the latest version.", "کسی بھی وقت دعوت نامہ بدل سکتے ہیں — مہمان ہمیشہ تازہ ترین ورژن دیکھیں گے۔"),
+          tx("Edit the invitation at any time, guests always see the latest version.", "کسی بھی وقت دعوت نامہ بدل سکتے ہیں، مہمان ہمیشہ تازہ ترین ورژن دیکھیں گے۔"),
           tx("Ask our team for changes or a custom design from your account.", "اپنے اکاؤنٹ سے ہماری ٹیم سے تبدیلی یا اپنی پسند کا ڈیزائن بنوانے کی درخواست کر سکتے ہیں۔"),
         ),
         tx(
@@ -120,8 +120,8 @@ export const TERMS = {
           "دعوت ناموں میں شامل کیے گئے نام، تحریر، تصاویر اور دیگر تفصیلات آپ کی ہیں، اور مہمانوں کے جوابات اور نیک خواہشات آپ اور ان کی ہیں۔ ہم ان میں سے کسی چیز کی ملکیت کا دعویٰ نہیں کرتے۔",
         ),
         tx(
-          "To run the service, you allow us to store, copy, display and share your content — for example, to show your invitation to anyone who opens its link, to create the preview image that appears when the link is shared, and to let our team help with changes you ask for. This permission is only for providing the service and ends when the content is deleted.",
-          "سروس چلانے کے لیے آپ ہمیں اپنا مواد محفوظ کرنے، اس کی نقل بنانے، دکھانے اور شیئر کرنے کی اجازت دیتے ہیں — مثلاً لنک کھولنے والے ہر شخص کو آپ کا دعوت نامہ دکھانا، لنک شیئر ہونے پر نظر آنے والی تصویر بنانا، اور آپ کی درخواست پر ہماری ٹیم کا تبدیلیوں میں مدد کرنا۔ یہ اجازت صرف سروس فراہم کرنے کے لیے ہے اور مواد حذف ہونے پر ختم ہو جاتی ہے۔",
+          "To run the service, you allow us to store, copy, display and share your content, for example, to show your invitation to anyone who opens its link, to create the preview image that appears when the link is shared, and to let our team help with changes you ask for. This permission is only for providing the service and ends when the content is deleted.",
+          "سروس چلانے کے لیے آپ ہمیں اپنا مواد محفوظ کرنے، اس کی نقل بنانے، دکھانے اور شیئر کرنے کی اجازت دیتے ہیں، مثلاً لنک کھولنے والے ہر شخص کو آپ کا دعوت نامہ دکھانا، لنک شیئر ہونے پر نظر آنے والی تصویر بنانا، اور آپ کی درخواست پر ہماری ٹیم کا تبدیلیوں میں مدد کرنا۔ یہ اجازت صرف سروس فراہم کرنے کے لیے ہے اور مواد حذف ہونے پر ختم ہو جاتی ہے۔",
         ),
         tx(
           "If you send us a review, you agree that once we approve it we may show it on the website with your name, city, event and rating. We won't use your invitations or photos to promote {site} without asking you first.",
@@ -185,8 +185,8 @@ export const TERMS = {
           "ہم ویب سائٹ اور آپ کے دعوت ناموں کے لنک ہر وقت چلانے کی پوری کوشش کرتے ہیں، لیکن یہ وعدہ نہیں کر سکتے کہ سروس ہمیشہ بغیر رکاوٹ یا غلطی کے دستیاب رہے گی۔ دیکھ بھال کے لیے اسے عارضی طور پر روکنا پڑ سکتا ہے، اور وقت کے ساتھ ہم ڈیزائن اور فیچرز بدل، بہتر یا ختم کر سکتے ہیں۔",
         ),
         tx(
-          "The service is provided “as is”. Getting your link to guests also depends on things outside our control, such as WhatsApp, mobile networks and your guests' phones. Please double-check every event detail before sharing, and keep your own copy of anything important — for example, download your guest list as a CSV file.",
-          "سروس ”جیسی ہے“ کی بنیاد پر فراہم کی جاتی ہے۔ لنک کا مہمانوں تک پہنچنا ایسی چیزوں پر بھی منحصر ہے جو ہمارے اختیار میں نہیں، جیسے واٹس ایپ، موبائل نیٹ ورک اور مہمانوں کے فون۔ شیئر کرنے سے پہلے تقریب کی ہر تفصیل دوبارہ دیکھ لیں اور اہم معلومات کی اپنی کاپی رکھیں — مثلاً مہمانوں کی فہرست CSV فائل میں ڈاؤن لوڈ کر لیں۔",
+          "The service is provided “as is”. Getting your link to guests also depends on things outside our control, such as WhatsApp, mobile networks and your guests' phones. Please double-check every event detail before sharing, and keep your own copy of anything important, for example, download your guest list as a CSV file.",
+          "سروس ”جیسی ہے“ کی بنیاد پر فراہم کی جاتی ہے۔ لنک کا مہمانوں تک پہنچنا ایسی چیزوں پر بھی منحصر ہے جو ہمارے اختیار میں نہیں، جیسے واٹس ایپ، موبائل نیٹ ورک اور مہمانوں کے فون۔ شیئر کرنے سے پہلے تقریب کی ہر تفصیل دوبارہ دیکھ لیں اور اہم معلومات کی اپنی کاپی رکھیں، مثلاً مہمانوں کی فہرست CSV فائل میں ڈاؤن لوڈ کر لیں۔",
         ),
       ],
     },
@@ -195,8 +195,8 @@ export const TERMS = {
       title: tx("Limitation of liability", "ذمہ داری کی حد"),
       blocks: [
         tx(
-          "To the fullest extent the law allows, {site} is not responsible for indirect or consequential losses — such as event costs, guests who miss the event or lost opportunities — or for problems caused by incorrect details you entered. If we are found responsible for a loss, our total liability is limited to the amount you paid us for the invitation concerned.",
-          "قانون کی اجازت کی حد تک، {site} بالواسطہ یا نتیجتاً ہونے والے نقصانات — جیسے تقریب کے اخراجات، مہمانوں کا تقریب میں نہ پہنچ پانا یا کھوئے ہوئے مواقع — یا آپ کی درج کردہ غلط معلومات سے پیدا ہونے والے مسائل کا ذمہ دار نہیں۔ اگر کسی نقصان کی ذمہ داری ہم پر ثابت ہو تو ہماری کل ذمہ داری اس دعوت نامے کے لیے آپ کی ادا کردہ رقم تک محدود ہو گی۔",
+          "To the fullest extent the law allows, {site} is not responsible for indirect or consequential losses, such as event costs, guests who miss the event or lost opportunities, or for problems caused by incorrect details you entered. If we are found responsible for a loss, our total liability is limited to the amount you paid us for the invitation concerned.",
+          "قانون کی اجازت کی حد تک، {site} بالواسطہ یا نتیجتاً ہونے والے نقصانات، جیسے تقریب کے اخراجات، مہمانوں کا تقریب میں نہ پہنچ پانا یا کھوئے ہوئے مواقع، یا آپ کی درج کردہ غلط معلومات سے پیدا ہونے والے مسائل کا ذمہ دار نہیں۔ اگر کسی نقصان کی ذمہ داری ہم پر ثابت ہو تو ہماری کل ذمہ داری اس دعوت نامے کے لیے آپ کی ادا کردہ رقم تک محدود ہو گی۔",
         ),
         tx(
           "Nothing in these terms limits any rights you have under the law that cannot be limited.",
@@ -233,8 +233,8 @@ export const TERMS = {
       title: tx("Governing law", "قابلِ اطلاق قانون"),
       blocks: [
         tx(
-          "These terms are governed by the laws of Pakistan, and the courts of Pakistan have jurisdiction over any dispute. Before going to court, please contact us — most problems can be solved with a quick conversation.",
-          "یہ شرائط پاکستان کے قوانین کے تابع ہیں اور کسی بھی تنازع میں پاکستان کی عدالتوں کو اختیار حاصل ہو گا۔ عدالت جانے سے پہلے براہِ کرم ہم سے رابطہ کریں — زیادہ تر مسائل بات چیت سے حل ہو جاتے ہیں۔",
+          "These terms are governed by the laws of Pakistan, and the courts of Pakistan have jurisdiction over any dispute. Before going to court, please contact us, most problems can be solved with a quick conversation.",
+          "یہ شرائط پاکستان کے قوانین کے تابع ہیں اور کسی بھی تنازع میں پاکستان کی عدالتوں کو اختیار حاصل ہو گا۔ عدالت جانے سے پہلے براہِ کرم ہم سے رابطہ کریں، زیادہ تر مسائل بات چیت سے حل ہو جاتے ہیں۔",
         ),
       ],
     },
@@ -263,13 +263,13 @@ export const PRIVACY = {
         list(
           item(
             tx("Your account", "آپ کا اکاؤنٹ"),
-            "Your name, email address and (optionally) WhatsApp number. Your password is stored only as a secure, scrambled “hash”, so nobody — including us — can read it. If you sign in with Google, Google shares your name, email address and profile photo with us; we never see your Google password.",
-            "آپ کا نام، ای میل اور (اختیاری) واٹس ایپ نمبر۔ آپ کا پاس ورڈ صرف ایک محفوظ ”ہیش“ کی شکل میں رکھا جاتا ہے، اس لیے اسے کوئی — ہم بھی — نہیں پڑھ سکتا۔ گوگل سے لاگ ان کرنے پر گوگل ہمیں آپ کا نام، ای میل اور پروفائل تصویر دیتا ہے؛ آپ کا گوگل پاس ورڈ ہم کبھی نہیں دیکھتے۔",
+            "Your name, email address and (optionally) WhatsApp number. Your password is stored only as a secure, scrambled “hash”, so nobody, including us, can read it. If you sign in with Google, Google shares your name, email address and profile photo with us; we never see your Google password.",
+            "آپ کا نام، ای میل اور (اختیاری) واٹس ایپ نمبر۔ آپ کا پاس ورڈ صرف ایک محفوظ ”ہیش“ کی شکل میں رکھا جاتا ہے، اس لیے اسے کوئی، ہم بھی، نہیں پڑھ سکتا۔ گوگل سے لاگ ان کرنے پر گوگل ہمیں آپ کا نام، ای میل اور پروفائل تصویر دیتا ہے؛ آپ کا گوگل پاس ورڈ ہم کبھی نہیں دیکھتے۔",
           ),
           item(
             tx("Your invitations", "آپ کے دعوت نامے"),
-            "The event details you enter — names, dates, times, venues, addresses, map links, messages and dress codes — any photos you upload, the design and music you choose, your name and WhatsApp number as the host, and an optional invitation password (stored as a hash).",
-            "آپ کی درج کردہ تقریب کی تفصیلات — نام، تاریخیں، اوقات، مقامات، پتے، نقشے کے لنک، پیغامات اور ڈریس کوڈ — اپ لوڈ کی گئی تصاویر، منتخب ڈیزائن اور موسیقی، بطور میزبان آپ کا نام اور واٹس ایپ نمبر، اور دعوت نامے کا اختیاری پاس ورڈ (ہیش کی شکل میں)۔",
+            "The event details you enter, names, dates, times, venues, addresses, map links, messages and dress codes, any photos you upload, the design and music you choose, your name and WhatsApp number as the host, and an optional invitation password (stored as a hash).",
+            "آپ کی درج کردہ تقریب کی تفصیلات، نام، تاریخیں، اوقات، مقامات، پتے، نقشے کے لنک، پیغامات اور ڈریس کوڈ، اپ لوڈ کی گئی تصاویر، منتخب ڈیزائن اور موسیقی، بطور میزبان آپ کا نام اور واٹس ایپ نمبر، اور دعوت نامے کا اختیاری پاس ورڈ (ہیش کی شکل میں)۔",
           ),
           item(
             tx("Guests and replies", "مہمان اور جوابات"),
@@ -303,8 +303,8 @@ export const PRIVACY = {
           tx("To answer your messages and requests, and to help you on WhatsApp.", "آپ کے پیغامات اور درخواستوں کا جواب دینے اور واٹس ایپ پر آپ کی مدد کے لیے۔"),
           tx("To activate premium invitations after payment.", "ادائیگی کے بعد پریمیم دعوت نامے فعال کرنے کے لیے۔"),
           tx(
-            "To understand how the site is used so we can improve it, and to prevent abuse — for example by limiting repeated failed logins.",
-            "یہ سمجھنے کے لیے کہ ویب سائٹ کیسے استعمال ہوتی ہے تاکہ اسے بہتر بنا سکیں، اور غلط استعمال روکنے کے لیے — مثلاً بار بار ناکام لاگ ان کو محدود کر کے۔",
+            "To understand how the site is used so we can improve it, and to prevent abuse, for example by limiting repeated failed logins.",
+            "یہ سمجھنے کے لیے کہ ویب سائٹ کیسے استعمال ہوتی ہے تاکہ اسے بہتر بنا سکیں، اور غلط استعمال روکنے کے لیے، مثلاً بار بار ناکام لاگ ان کو محدود کر کے۔",
           ),
           tx("To show approved reviews on the website.", "منظور شدہ ریویو ویب سائٹ پر دکھانے کے لیے۔"),
         ),
@@ -316,8 +316,8 @@ export const PRIVACY = {
       title: tx("Cookies and local storage", "کوکیز اور لوکل اسٹوریج"),
       blocks: [
         tx(
-          "We use a few cookies and browser-storage items. All of them are set by {site} itself — there are no advertising or third-party tracking cookies.",
-          "ہم چند کوکیز اور براؤزر اسٹوریج آئٹمز استعمال کرتے ہیں۔ یہ سب {site} خود رکھتا ہے — کوئی اشتہاری یا تھرڈ پارٹی ٹریکنگ کوکی استعمال نہیں ہوتی۔",
+          "We use a few cookies and browser-storage items. All of them are set by {site} itself, there are no advertising or third-party tracking cookies.",
+          "ہم چند کوکیز اور براؤزر اسٹوریج آئٹمز استعمال کرتے ہیں۔ یہ سب {site} خود رکھتا ہے، کوئی اشتہاری یا تھرڈ پارٹی ٹریکنگ کوکی استعمال نہیں ہوتی۔",
         ),
         list(
           item("bi_user", "Cookie that keeps you logged in to your account (30 days).", "کوکی جو آپ کو اکاؤنٹ میں لاگ ان رکھتی ہے (30 دن)۔"),
@@ -361,8 +361,8 @@ export const PRIVACY = {
       title: tx("Visitor analytics", "وزیٹر اینالیٹکس"),
       blocks: [
         tx(
-          "We use our own simple analytics, built into the site — not Google Analytics or any other outside service. For each visit it records the pages you open, the time you actively spend on them (only while the tab is in view), your device type, browser, operating system and where you came from. It doesn't record your IP address, and automated browsers aren't tracked.",
-          "ہم ویب سائٹ میں بنا ہوا اپنا سادہ اینالیٹکس نظام استعمال کرتے ہیں — گوگل اینالیٹکس یا کوئی بیرونی سروس نہیں۔ یہ ہر وزٹ میں کھولے گئے صفحات، ان پر گزارا گیا وقت (صرف جب ٹیب سامنے ہو)، آلے کی قسم، براؤزر، آپریٹنگ سسٹم اور آپ کہاں سے آئے، ریکارڈ کرتا ہے۔ یہ آپ کا IP ایڈریس محفوظ نہیں کرتا، اور خودکار براؤزرز کو ٹریک نہیں کیا جاتا۔",
+          "We use our own simple analytics, built into the site, not Google Analytics or any other outside service. For each visit it records the pages you open, the time you actively spend on them (only while the tab is in view), your device type, browser, operating system and where you came from. It doesn't record your IP address, and automated browsers aren't tracked.",
+          "ہم ویب سائٹ میں بنا ہوا اپنا سادہ اینالیٹکس نظام استعمال کرتے ہیں، گوگل اینالیٹکس یا کوئی بیرونی سروس نہیں۔ یہ ہر وزٹ میں کھولے گئے صفحات، ان پر گزارا گیا وقت (صرف جب ٹیب سامنے ہو)، آلے کی قسم، براؤزر، آپریٹنگ سسٹم اور آپ کہاں سے آئے، ریکارڈ کرتا ہے۔ یہ آپ کا IP ایڈریس محفوظ نہیں کرتا، اور خودکار براؤزرز کو ٹریک نہیں کیا جاتا۔",
         ),
         tx(
           "If you create an invitation or log in, we link this visit history to your name and phone number or email, so we can help you better when you contact us. Page-view history is deleted automatically after about 120 days.",
@@ -429,8 +429,8 @@ export const PRIVACY = {
           item(tx("Account details", "اکاؤنٹ کی معلومات"), "For as long as your account is open.", "جب تک آپ کا اکاؤنٹ موجود ہے۔"),
           item(
             tx("Invitations, guest lists and replies", "دعوت نامے، مہمانوں کی فہرستیں اور جوابات"),
-            "For as long as the invitation exists, so your link keeps working — until you ask us to delete it or we remove it under our Terms.",
-            "جب تک دعوت نامہ موجود ہے تاکہ آپ کا لنک کام کرتا رہے — یہاں تک کہ آپ اسے حذف کرنے کا کہیں یا ہم اپنی شرائط کے تحت اسے ہٹا دیں۔",
+            "For as long as the invitation exists, so your link keeps working, until you ask us to delete it or we remove it under our Terms.",
+            "جب تک دعوت نامہ موجود ہے تاکہ آپ کا لنک کام کرتا رہے، یہاں تک کہ آپ اسے حذف کرنے کا کہیں یا ہم اپنی شرائط کے تحت اسے ہٹا دیں۔",
           ),
           item(
             tx("Messages, requests and reviews", "پیغامات، درخواستیں اور ریویو"),
@@ -487,8 +487,8 @@ export const PRIVACY = {
       title: tx("Children", "بچے"),
       blocks: [
         tx(
-          "{site} is meant for adults planning events. It isn't intended for children under 13, and anyone under 18 should use it with a parent or guardian. Invitations for children's events, such as a birthday or an Aqiqah, may include a child's name or photo — that is the parent's or guardian's choice. If you think a child has given us personal information, contact us and we'll delete it.",
-          "{site} تقریبات کا انتظام کرنے والے بالغ افراد کے لیے ہے۔ یہ 13 سال سے کم عمر بچوں کے لیے نہیں، اور 18 سال سے کم عمر افراد اسے والدین یا سرپرست کے ساتھ استعمال کریں۔ بچوں کی تقریبات (جیسے سالگرہ یا عقیقہ) کے دعوت نامے میں بچے کا نام یا تصویر ہو سکتی ہے — یہ والدین یا سرپرست کا فیصلہ ہے۔ اگر آپ سمجھتے ہیں کہ کسی بچے نے ہمیں ذاتی معلومات دی ہیں تو رابطہ کریں، ہم انہیں حذف کر دیں گے۔",
+          "{site} is meant for adults planning events. It isn't intended for children under 13, and anyone under 18 should use it with a parent or guardian. Invitations for children's events, such as a birthday or an Aqiqah, may include a child's name or photo, that is the parent's or guardian's choice. If you think a child has given us personal information, contact us and we'll delete it.",
+          "{site} تقریبات کا انتظام کرنے والے بالغ افراد کے لیے ہے۔ یہ 13 سال سے کم عمر بچوں کے لیے نہیں، اور 18 سال سے کم عمر افراد اسے والدین یا سرپرست کے ساتھ استعمال کریں۔ بچوں کی تقریبات (جیسے سالگرہ یا عقیقہ) کے دعوت نامے میں بچے کا نام یا تصویر ہو سکتی ہے، یہ والدین یا سرپرست کا فیصلہ ہے۔ اگر آپ سمجھتے ہیں کہ کسی بچے نے ہمیں ذاتی معلومات دی ہیں تو رابطہ کریں، ہم انہیں حذف کر دیں گے۔",
         ),
       ],
     },

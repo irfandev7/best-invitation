@@ -55,7 +55,7 @@ export function GuestManager({ slug, token, siteUrl, data, guests, rsvps, onGues
     const names = [data.name1, data.name2].filter(Boolean).join(" & ");
     const list = fns
       .filter((f) => g.functionIds.includes(f.id))
-      .map((f) => `• ${word(msgLang, f.name)} — ${longDate(f.date, msgLang)}`)
+      .map((f) => `• ${word(msgLang, f.name)} - ${longDate(f.date, msgLang)}`)
       .join("\n");
     return msgLang === "ur"
       ? `السلام علیکم ${g.name}! 💌\n\nآپ کو ${names ? `${names} کی ` : ""}${data.title} میں دل کی گہرائیوں سے مدعو کیا جاتا ہے۔\n\n${list}\n\nبراہ کرم اپنا ذاتی دعوت نامہ کھولیں اور جواب دیں 👇\n${link(g)}`

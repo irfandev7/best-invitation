@@ -37,7 +37,7 @@ export function prepareDesign(type, files) {
   if (!spec) fail("Unknown design type");
   if (!files.length) fail("Choose a file");
   const total = files.reduce((n, f) => n + f.buf.length, 0);
-  if (total > spec.maxMb * 1024 * 1024) fail(`Too large — ${spec.en} designs can be up to ${spec.maxMb} MB.`);
+  if (total > spec.maxMb * 1024 * 1024) fail(`Too large - ${spec.en} designs can be up to ${spec.maxMb} MB.`);
 
   if (type === "html") return combineHtml(files);
 

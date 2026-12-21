@@ -20,7 +20,7 @@ function isPicture(url) {
 export async function PUT(req) {
   const me = await getCustomer();
   if (!me) return NextResponse.json({ error: "auth" }, { status: 401 });
-  if (tooMany(req, "avatar")) return NextResponse.json({ error: "Too many changes — please try again later." }, { status: 429 });
+  if (tooMany(req, "avatar")) return NextResponse.json({ error: "Too many changes, please try again later." }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const avatar = typeof body.avatar === "string" ? body.avatar : "";
   if (avatar.length > MAX || !isPicture(avatar)) return NextResponse.json({ error: "picture" }, { status: 400 });
