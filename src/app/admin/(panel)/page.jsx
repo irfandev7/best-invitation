@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminIcon } from "@/components/admin/AdminIcon";
 import { visitorCounts } from "@/lib/analytics";
 import { requireAdmin } from "@/lib/auth";
-import { getAllTemplates, getCategories, getSettings, invitationStats, listInvitations } from "@/lib/db";
+import { activePlanCustomerIds, getAllTemplates, getCategories, getSettings, invitationStats, listInvitations, salesTotals } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";
 
 const panel = "rounded-xl border border-white/[0.08] bg-ink";
@@ -11,21 +11,26 @@ export default async function Dashboard() {
   await requireAdmin();
   const dayStart = new Date();
   dayStart.setHours(0, 0, 0, 0);
-  const [invitations, templates, categories, settings, { liveNow, visitorsToday }] = await Promise.all([
+  const [invitations, templates, categories, settings, { liveNow, visitorsToday }, sales, planCustomers] = await Promise.all([
     listInvitations(),
     getAllTemplates(),
     getCategories(true),
     getSettings(),
     visitorCounts(dayStart),
+    salesTotals(),
+    activePlanCustomerIds(),
   ]);
   const counts = await invitationStats(invitations.map((i) => i.id));
   const cur = settings.currency;
   const money = (n) => `${cur} ${n.toLocaleString("en-US")}`;
 
-  const revenue = invitations.filter((i) => i.paid && i.price > 0).reduce((s, i) => s + i.price, 0);
+  // Premium cards of a customer whose plan is running are paid for by the plan, not one by one.
+  const inPlan = (i) => !i.paid && i.price > 0 && planCustomers.has(i.customerId);
+  const cardRevenue = invitations.filter((i) => i.paid && i.price > 0).reduce((s, i) => s + i.price, 0);
+  const revenue = cardRevenue + sales.print.paid + sales.plans.paid;
   const paidCount = invitations.filter((i) => i.paid && i.price > 0).length;
   const freeCount = invitations.filter((i) => i.price === 0).length;
-  const pending = invitations.filter((i) => !i.paid && i.price > 0);
+  const pending = invitations.filter((i) => !i.paid && i.price > 0 && !inPlan(i));
   const pendingAmount = pending.reduce((s, i) => s + i.price, 0);
   const views = invitations.reduce((s, i) => s + i.views, 0);
   const rsvps = [...counts.values()].reduce((s, x) => s + x.rsvps, 0);
@@ -56,8 +61,10 @@ export default async function Dashboard() {
 
   const stats = [
     { label: "Invitations", value: invitations.length.toLocaleString(), note: `${lastWeek} in the last 7 days`, icon: "invitations" },
-    { label: "Revenue collected", value: money(revenue), note: `${paidCount} paid · ${freeCount} free`, icon: "revenue" },
-    { label: "Pending payments", value: money(pendingAmount), note: `${pending.length} invitation${pending.length === 1 ? "" : "s"} unpaid`, icon: "pending", warn: pending.length > 0 },
+    { label: "Revenue collected", value: money(revenue), note: `Cards ${money(cardRevenue)} · Print ${money(sales.print.paid)} · Plans ${money(sales.plans.paid)}`, icon: "revenue" },
+    { label: "Pending payments", value: money(pendingAmount), note: `${pending.length} invitation${pending.length === 1 ? "" : "s"} unpaid · ${paidCount} paid · ${freeCount} free`, icon: "pending", warn: pending.length > 0 },
+    { label: "Print orders", value: money(sales.print.paid), note: `${sales.print.paidCount} paid · ${sales.print.dueCount} unpaid (${money(sales.print.due)})`, icon: "print", warn: sales.print.dueCount > 0, href: "/admin/print" },
+    { label: "Plans", value: money(sales.plans.paid), note: `${sales.plans.running} running now · ${sales.plans.pendingCount} waiting for confirmation`, icon: "plans", warn: sales.plans.pendingCount > 0, href: "/admin/plans" },
     { label: "Invitation views", value: views.toLocaleString(), note: "Times guests opened a card", icon: "views" },
     { label: "Guest RSVPs", value: rsvps.toLocaleString(), note: "Replies from families", icon: "rsvp" },
     { label: "Catalogue", value: templates.length.toLocaleString(), note: `templates across ${categories.length} events`, icon: "catalogue" },
@@ -92,9 +99,10 @@ export default async function Dashboard() {
         <span className="text-sm text-gold">Visitors →</span>
       </Link>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className={`${panel} p-5`}>
+          <div key={s.label} className={`${panel} relative p-5 ${s.href ? "transition hover:border-gold/40" : ""}`}>
+            {s.href ? <Link href={s.href} aria-label={s.label} className="absolute inset-0 rounded-xl" /> : null}
             <div className="flex items-start justify-between gap-3">
               <div className="text-xs font-medium uppercase tracking-[0.12em] text-white/50">{s.label}</div>
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gold/[0.08] text-gold">
@@ -185,12 +193,14 @@ export default async function Dashboard() {
                         {i.ownerName}
                         <div className="text-xs text-white/40">{i.ownerPhone}</div>
                       </td>
-                      <td className="px-5 py-3 text-white/75">{tName[i.templateId] ?? "—"}</td>
+                      <td className="px-5 py-3 text-white/75">{tName[i.templateId] ?? "-"}</td>
                       <td className="px-5 py-3">
                         {i.price === 0 ? (
                           <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-white/60">Free</span>
                         ) : i.paid ? (
                           <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-300">Paid · {formatPrice(i.price, cur)}</span>
+                        ) : inPlan(i) ? (
+                          <span className="rounded-full bg-sky-500/10 px-2.5 py-1 text-xs text-sky-300">In plan</span>
                         ) : (
                           <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300">Due · {formatPrice(i.price, cur)}</span>
                         )}
