@@ -12,7 +12,8 @@ export default async function SiteLayout({ children }) {
     <>
       <Tracker />
       <Navbar user={me ? { name: me.name, avatar: me.avatar } : null} header={header} whatsapp={contact.whatsapp} />
-      <main className="min-h-screen">{children}</main>
+      {/* Sections tilt in as they are scrolled to (Reveal); a tall one, tilted, is wider than a phone screen. */}
+      <main className="min-h-screen overflow-x-clip">{children}</main>
       <Footer footer={footer} contact={contact} />
     </>
   );

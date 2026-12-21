@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { FeatureIcon } from "@/components/site/CategoryIcon";
-import { HeroVideo } from "@/components/site/HeroVideo";
+import { EventHero } from "@/components/site/EventHero";
+import { IntroLoader } from "@/components/site/IntroLoader";
 import { EventDirectory, eventOverview } from "@/components/site/EventDirectory";
 import { FeaturedEvents } from "@/components/site/FeaturedEvents";
 import { Reveal } from "@/components/site/Reveal";
 import { FaqSection } from "@/components/site/FaqSection";
 import { GuestPreview } from "@/components/site/GuestPreview";
+import { heroSlides, introSkipScript } from "@/lib/hero";
 import { defaultData } from "@/lib/utils";
 import { ReviewsSection, reviewStats } from "@/components/site/ReviewsSection";
 import { ShowcaseCard } from "@/components/site/ShowcaseCard";
@@ -15,7 +17,7 @@ import { getT } from "@/lib/i18n-server";
 import { JsonLd } from "@/components/site/JsonLd";
 import { organizationLd, pageMeta, SITE_NAME, SITE_TAGLINE, websiteLd } from "@/lib/seo";
 
-export const metadata = pageMeta({ title: `${SITE_NAME} — ${SITE_TAGLINE}`, absoluteTitle: true, path: "/" });
+export const metadata = pageMeta({ title: `${SITE_NAME} | ${SITE_TAGLINE}`, absoluteTitle: true, path: "/" });
 
 export default async function HomePage() {
   const [categories, templates, settings, faqs, reviews, showcase, contact, { t, lang }] = await Promise.all([
@@ -30,6 +32,7 @@ export default async function HomePage() {
   ]);
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
   const events = eventOverview(categories, templates);
+  const slides = heroSlides(categories, templates);
   // "What your guests see": a real invitation on a soft, light card (blush first), as a sample wedding.
   const wedding = catById["full-wedding"] ?? catById.wedding ?? categories[0];
   const light = (t) => !t.bgImage && !t.layout?.length && parseInt(t.palette.bg.slice(1, 3), 16) > 220;
@@ -60,47 +63,15 @@ export default async function HomePage() {
     <>
       {/* FAQ structured data lives on /contact only (Google wants one marked-up copy). */}
       <JsonLd data={[organizationLd(contact), websiteLd()]} />
-      {/* HERO */}
-      <section className="relative h-[100svh] min-h-[640px] overflow-hidden">
-        {/* Background video: the site's own cards floating, drawn in code (scripts/hero-video). */}
-        <HeroVideo key={lang} rtl={lang === "ur"} className="absolute inset-0 h-full w-full object-cover object-[72%_35%] lg:object-center rtl:object-[28%_35%] rtl:lg:object-center" />
-        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-ink via-ink/60 to-transparent lg:block lg:w-3/5 rtl:bg-gradient-to-l" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-ink via-ink/90 to-transparent lg:h-48 lg:via-transparent" />
-        <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-5 pb-14 lg:justify-center lg:pb-0">
-          <div className="pointer-events-auto max-w-2xl lg:max-w-[46%]">
-            <div className="glass mb-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs text-white/80">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              {t(`${templates.length}+ premium templates • Share on WhatsApp`, `${templates.length}+ خوبصورت ڈیزائن • واٹس ایپ پر بھیجیں`)}
-            </div>
-            <h1 className="font-display text-4xl leading-[1.08] text-white sm:text-6xl md:text-7xl">
-              {t("Invitations that feel ", "ہر خوشی کا کارڈ، ")}
-              <span className="text-gradient-gold italic">{t("magical", "ایک لنک میں")}</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-white/65 md:text-lg">
-              {t(
-                "Pick your event, choose a stunning card, add your details and send it on WhatsApp in under 2 minutes. Edit anytime — everyone with the link sees the update instantly.",
-                "تقریب منتخب کریں، خوبصورت کارڈ چنیں، تفصیلات لکھیں اور دو منٹ میں واٹس ایپ پر بھیج دیں۔ جب چاہیں تبدیلی کریں — لنک والے سب مہمانوں کو فوراً نیا کارڈ نظر آئے گا۔",
-              )}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/categories" className="btn-gold rounded-full px-7 py-3.5">
-                {t("Create your invitation →", "اپنا دعوت نامہ بنائیں ←")}
-              </Link>
-              <Link href="/templates" className="btn-ghost rounded-full px-7 py-3.5 text-white">
-                {t("Browse templates", "ڈیزائن دیکھیں")}
-              </Link>
-              <Link href="/design" className="btn-ghost rounded-full px-7 py-3.5 text-white">
-                {t("✨ Design your own card", "✨ اپنا کارڈ خود ڈیزائن کریں")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* HERO: the opening curtain, then one event per slide (lib/hero.js picks them). */}
+      <IntroLoader name={SITE_NAME} />
+      <EventHero slides={slides} total={templates.length} />
+      <script dangerouslySetInnerHTML={{ __html: introSkipScript() }} />
 
       {/* CATEGORIES */}
       <section className="relative mx-auto max-w-7xl px-5 py-20">
         <Reveal>
-          <SectionTitle kicker={t("Every occasion", "ہر موقع کے لیے")} title={t("Choose your event", "اپنی تقریب منتخب کریں")} sub={t("From Nikah to birthdays — beautifully designed cards for every celebration.", "نکاح سے سالگرہ تک — ہر خوشی کے لیے خوبصورت کارڈ۔")} />
+          <SectionTitle kicker={t("Every occasion", "ہر موقع کے لیے")} title={t("Choose your event", "اپنی تقریب منتخب کریں")} sub={t("From Nikah to birthdays, beautifully designed cards for every celebration.", "نکاح سے سالگرہ تک، ہر خوشی کے لیے خوبصورت کارڈ۔")} />
         </Reveal>
         <Reveal className="mt-12">
           <FeaturedEvents items={events.featured} />
@@ -118,7 +89,7 @@ export default async function HomePage() {
       {/* FEATURED */}
       <section className="relative mx-auto max-w-7xl px-5 py-20">
         <Reveal>
-          <SectionTitle kicker={t("Bestsellers", "سب سے زیادہ پسندیدہ")} title={t("Most loved templates", "مقبول ترین ڈیزائن")} sub={t("Hover to feel the 3D — click to make it yours.", "3D اثر دیکھنے کے لیے کارڈ پر ماؤس لائیں — اپنا بنانے کے لیے کلک کریں۔")} />
+          <SectionTitle kicker={t("Bestsellers", "سب سے زیادہ پسندیدہ")} title={t("Most loved templates", "مقبول ترین ڈیزائن")} sub={t("Hover to feel the 3D, click to make it yours.", "3D اثر دیکھنے کے لیے کارڈ پر ماؤس لائیں، اپنا بنانے کے لیے کلک کریں۔")} />
         </Reveal>
         <div className="mt-12 grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
           {featured.map((t, i) => (
@@ -146,8 +117,8 @@ export default async function HomePage() {
           {[
             [t("Select your event", "تقریب منتخب کریں"), t("Wedding, Nikah, Mehndi, Birthday, Aqiqah and many more.", "شادی، نکاح، مہندی، سالگرہ، عقیقہ اور بہت کچھ۔")],
             [t("Pick a card", "کارڈ چنیں"), t(`Choose from ${templates.length}+ designs made for Pakistani celebrations.`, `پاکستانی تقریبات کے لیے بنے ${templates.length}+ ڈیزائنوں میں سے انتخاب کریں۔`)],
-            [t("Add your details", "تفصیلات لکھیں"), t("Names, dates, venues and map — the card updates as you type.", "نام، تاریخیں، جگہ اور نقشہ — لکھتے ہی کارڈ پر نظر آئے گا۔")],
-            [t("Send on WhatsApp", "واٹس ایپ پر بھیجیں"), t("Share one link. Edit anytime — guests always see the latest card.", "ایک لنک بھیجیں۔ جب چاہیں تبدیلی کریں — مہمان ہمیشہ تازہ کارڈ دیکھیں گے۔")],
+            [t("Add your details", "تفصیلات لکھیں"), t("Names, dates, venues and map, the card updates as you type.", "نام، تاریخیں، جگہ اور نقشہ، لکھتے ہی کارڈ پر نظر آئے گا۔")],
+            [t("Send on WhatsApp", "واٹس ایپ پر بھیجیں"), t("Share one link. Edit anytime, guests always see the latest card.", "ایک لنک بھیجیں۔ جب چاہیں تبدیلی کریں، مہمان ہمیشہ تازہ کارڈ دیکھیں گے۔")],
           ].map(([title, text], i) => (
             <li key={title} className="relative flex gap-5 md:flex-col md:items-center md:gap-0 md:text-center">
               <Reveal delay={i * 0.1} className="shrink-0">
@@ -186,8 +157,8 @@ export default async function HomePage() {
                 {t("Live demo · try it", "لائیو ڈیمو · آزما کر دیکھیں")}
               </div>
               <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">
-                {t("What your guests see — ", "آپ کے مہمان کیا دیکھتے ہیں — ")}
-                <span className="text-gradient-gold italic">{t("the moment they tap your link", "جیسے ہی وہ لنک کھولیں")}</span>
+                {t("What your guests see: ", "آپ کے مہمان کیا دیکھتے ہیں: ")}
+                <span className="text-gradient-gold">{t("the moment they tap your link", "جیسے ہی وہ لنک کھولیں")}</span>
               </h2>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/65 md:text-lg">
                 {t(
@@ -244,8 +215,8 @@ export default async function HomePage() {
           <Reveal>
             <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{t("Shaadi made simple", "شادی کا انتظام آسان")}</div>
             <h2 className="mt-3 font-display text-3xl leading-tight text-white md:text-5xl">
-              {t("Every function in one link — ", "ہر فنکشن ایک لنک میں — ")}
-              <span className="text-gradient-gold italic">{t("and the real headcount", "اور مہمانوں کی صحیح تعداد")}</span>
+              {t("Every function in one link: ", "ہر فنکشن ایک لنک میں: ")}
+              <span className="text-gradient-gold">{t("and the real headcount", "اور مہمانوں کی صحیح تعداد")}</span>
             </h2>
             <p className="mt-5 text-white/60">
               {t(
@@ -256,7 +227,7 @@ export default async function HomePage() {
             <ul className="mt-6 space-y-3 text-sm text-white/75">
               {[
                 t("Personal links: “Khalid Sahab & Family” sees their own name and only the functions you invite them to", "ذاتی لنک: ”خالد صاحب و فیملی“ کو اپنا نام اور صرف وہی فنکشن نظر آئیں گے جن میں آپ نے انہیں بلایا ہے"),
-                t("Change a time or venue after sending — every guest's link updates instantly", "بھیجنے کے بعد وقت یا جگہ بدلیں — ہر مہمان کا لنک فوراً اپ ڈیٹ ہو جائے گا"),
+                t("Change a time or venue after sending, every guest's link updates instantly", "بھیجنے کے بعد وقت یا جگہ بدلیں، ہر مہمان کا لنک فوراً اپ ڈیٹ ہو جائے گا"),
                 t("See who opened, who hasn't replied, and send a polite WhatsApp reminder in one tap", "دیکھیں کس نے کارڈ کھولا اور کس نے جواب نہیں دیا، اور ایک ٹیپ میں واٹس ایپ یاد دہانی بھیجیں"),
                 t("Download the full guest list (CSV) for your planner", "مہمانوں کی مکمل فہرست (CSV) ڈاؤن لوڈ کریں"),
               ].map((t) => (
@@ -292,7 +263,7 @@ export default async function HomePage() {
             ["functions", t("Every function, one link", "ہر فنکشن، ایک لنک"), t("Each function gets its own date, venue, dress code and directions.", "ہر فنکشن کی اپنی تاریخ، جگہ، ڈریس کوڈ اور راستہ۔")],
             ["guests", t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Each family sees their name and only the functions they're invited to.", "ہر خاندان کو اپنا نام اور صرف اپنے فنکشن نظر آئیں گے۔")],
             ["headcount", t("Headcount per function", "ہر فنکشن کی گنتی"), t("Live totals per function for your caterer and marquee.", "کیٹرر اور مارکی کے لیے ہر فنکشن کی لائیو تعداد۔")],
-            ["reminders", t("Reminders in one tap", "ایک ٹیپ میں یاد دہانی"), t("See who opened and who hasn't replied — nudge them on WhatsApp.", "دیکھیں کس نے کھولا اور کس نے جواب نہیں دیا — واٹس ایپ پر یاد دلائیں۔")],
+            ["reminders", t("Reminders in one tap", "ایک ٹیپ میں یاد دہانی"), t("See who opened and who hasn't replied, nudge them on WhatsApp.", "دیکھیں کس نے کھولا اور کس نے جواب نہیں دیا، واٹس ایپ پر یاد دلائیں۔")],
             ["media", t("Music, photos & duas", "موسیقی، تصاویر اور دعائیں"), t("Background music, a photo gallery and guest duas you approve.", "پس منظر موسیقی، تصاویر کی گیلری اور مہمانوں کی دعائیں۔")],
             ["qr", t("QR code", "کیو آر کوڈ"), t("Print the QR on physical cards so guests can scan and RSVP.", "چھپے ہوئے کارڈ پر QR لگائیں تاکہ مہمان اسکین کر کے جواب دیں۔")],
             ["privacy", t("Private by default", "مکمل پرائیویسی"), t("Hidden from Google, optional password or personal-links-only mode.", "گوگل سے پوشیدہ، پاس ورڈ یا صرف ذاتی لنک کا آپشن۔")],
@@ -328,7 +299,7 @@ export default async function HomePage() {
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
             { name: t("Free", "مفت"), price: t("Rs 0", "0 روپے"), perks: [t("Free templates", "مفت ڈیزائن"), t("WhatsApp sharing & QR", "واٹس ایپ اور QR"), t("Unlimited edits & RSVPs", "لامحدود تبدیلیاں اور جوابات"), t("Small branding", "چھوٹا سا برانڈ نام")], cta: t("Start free", "مفت شروع کریں") },
-            { name: t("Premium", "پریمیم"), price: t("Rs 299 – 999", "299 – 999 روپے"), perks: [t("Premium designs, no watermark", "پریمیم ڈیزائن، بغیر واٹر مارک"), t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Music, gallery & duas", "موسیقی، گیلری اور دعائیں"), t("Headcount & reminders", "گنتی اور یاد دہانی")], cta: t("Go premium", "پریمیم لیں"), hot: true },
+            { name: t("Premium", "پریمیم"), price: t("Rs 299 - 999", "299 - 999 روپے"), perks: [t("Premium designs, no watermark", "پریمیم ڈیزائن، بغیر واٹر مارک"), t("Personal guest links", "مہمانوں کے ذاتی لنک"), t("Music, gallery & duas", "موسیقی، گیلری اور دعائیں"), t("Headcount & reminders", "گنتی اور یاد دہانی")], cta: t("Go premium", "پریمیم لیں"), hot: true },
             { name: t("Full Wedding", "مکمل شادی"), price: t("Rs 1,299+", "1,299+ روپے"), perks: [t("Mayun to Walima in one link", "مایوں سے ولیمہ تک ایک لنک"), t("Headcount per function", "ہر فنکشن کی گنتی"), t("Luxury royal designs", "شاہی ڈیزائن"), t("Priority support", "فوری مدد")], cta: t("Plan the shaadi", "شادی کی تیاری کریں") },
           ].map((p, i) => (
             <Reveal key={p.name} delay={i * 0.1}>
@@ -364,10 +335,10 @@ export default async function HomePage() {
             <div className="absolute inset-0 grid-lines opacity-60" />
             <h2 className="relative font-display text-3xl leading-tight text-white md:text-5xl">
               {t("Your celebration deserves the ", "آپ کی خوشی کا حق ہے ")}
-              <span className="text-gradient-gold italic">{t("best invitation", "بہترین دعوت نامہ")}</span>
+              <span className="text-gradient-gold">{t("best invitation", "بہترین دعوت نامہ")}</span>
             </h2>
             <Link href="/categories" className="btn-gold relative mt-8 inline-block rounded-full px-8 py-4">
-              {t("Create yours now — it's quick ✨", "ابھی اپنا بنائیں — بہت آسان ہے ✨")}
+              {t("Create yours now, it's quick ✨", "ابھی اپنا بنائیں، بہت آسان ہے ✨")}
             </Link>
           </div>
         </Reveal>
