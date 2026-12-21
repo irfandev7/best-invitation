@@ -133,8 +133,8 @@ export function HeaderFooterManager({ header, footer }) {
       <form onSubmit={h.save} className="glass space-y-6 rounded-2xl p-6">
         <h2 className="font-display text-2xl text-white">Header</h2>
 
-        <Field label="Logo image" hint="Blank = the Dastak logo. A path in /public (e.g. /logo/my-logo.webp) or an https:// image link.">
-          <input className="input font-mono text-xs" placeholder="/logo/dastak-nav.webp" value={h.value.logo} onChange={setH("logo")} />
+        <Field label="Logo image" hint="Blank = the Dastak Dai logo. A path in /public (e.g. /logo/my-logo.webp) or an https:// image link.">
+          <input className="input font-mono text-xs" placeholder="/logo/dastakdai-nav.webp" value={h.value.logo} onChange={setH("logo")} />
         </Field>
 
         <Field label="Menu links" hint={HREF_HINT}>
@@ -164,8 +164,8 @@ export function HeaderFooterManager({ header, footer }) {
       <form onSubmit={f.save} className="glass space-y-6 rounded-2xl p-6">
         <h2 className="font-display text-2xl text-white">Footer</h2>
 
-        <Field label="Logo image" hint="Blank = the full Dastak logo with its tagline.">
-          <input className="input font-mono text-xs" placeholder="/logo/dastak-full.webp" value={f.value.logo} onChange={setF("logo")} />
+        <Field label="Logo image" hint="Blank = the full Dastak Dai logo.">
+          <input className="input font-mono text-xs" placeholder="/logo/dastakdai-full.webp" value={f.value.logo} onChange={setF("logo")} />
         </Field>
 
         <div className="grid gap-4 md:grid-cols-2">

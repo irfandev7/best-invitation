@@ -10,7 +10,7 @@ import { absUrl, breadcrumbLd, faqLd, organizationLd, pageMeta } from "@/lib/seo
 
 export const metadata = pageMeta({
   title: "Contact Us",
-  description: "Questions about a design, payment or a custom invitation card? Contact Dastak on WhatsApp, email or through our contact form.",
+  description: "Questions about a design, payment or a custom invitation card? Contact Dastak Dai on WhatsApp, email or through our contact form.",
   path: "/contact",
 });
 
@@ -101,7 +101,7 @@ export default async function ContactPage() {
     <div className="relative">
       <JsonLd
         data={[
-          { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact Dastak", url: absUrl("/contact"), about: organizationLd(c) },
+          { "@context": "https://schema.org", "@type": "ContactPage", name: "Contact Dastak Dai", url: absUrl("/contact"), about: organizationLd(c) },
           breadcrumbLd([["Home", "/"], ["Contact", "/contact"]]),
           ...(faqs.length ? [faqLd(faqs)] : []),
         ]}
@@ -141,9 +141,9 @@ export default async function ContactPage() {
               <div className="overflow-hidden rounded-3xl border border-white/10 bg-snow shadow-[0_40px_80px_-40px_rgba(30,36,23,0.55)]">
                 <div className="flex items-center gap-3 bg-[#3b4a1f] px-5 py-4 text-snow">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/logo/dastak-logo.png" alt="" className="h-10 w-10 rounded-full bg-snow object-contain p-1" />
+                  <img src="/logo/dastakdai-mark.webp" alt="" className="h-10 w-10 rounded-full bg-snow object-contain p-1" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold">Dastak</div>
+                    <div className="font-semibold">Dastak Dai</div>
                     <div className="flex items-center gap-1.5 text-xs text-snow/75">
                       <span className="h-2 w-2 rounded-full bg-[#25D366]" /> {t("online · usually replies in minutes", "آن لائن · عموماً چند منٹ میں جواب")}
                     </div>

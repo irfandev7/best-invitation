@@ -20,19 +20,19 @@ function NavLink({ href, ...props }) {
 }
 
 /**
- * The Dastak logo (envelope + name, without the tagline, which is too small to read here).
- * Used in the navbar and admin; the footer shows the full logo with its tagline.
+ * The Dastak Dai logo for narrow bars: the envelope with the name beside it.
+ * Used in the navbar and admin; the footer shows the full logo, envelope above the name.
  */
 export function Logo({ className = "", src = "" }) {
   return (
-    <Link href="/" dir="ltr" aria-label="Dastak — home" className={cn("group flex shrink-0 items-center", className)}>
+    <Link href="/" dir="ltr" aria-label="Dastak Dai, home" className={cn("group flex shrink-0 items-center", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src || "/logo/dastak-nav.webp"}
-        alt="Dastak"
-        width={431}
-        height={120}
-        className="h-11 w-auto transition-transform duration-300 group-hover:-translate-y-0.5 sm:h-12"
+        src={src || "/logo/dastakdai-nav.webp"}
+        alt="Dastak Dai"
+        width={1047}
+        height={240}
+        className="h-10 w-auto transition-transform duration-300 group-hover:-translate-y-0.5 sm:h-11 xl:h-[38px] 2xl:h-12"
       />
     </Link>
   );
@@ -68,7 +68,7 @@ function AccountLink({ user }) {
   const t = useT();
   if (!user) {
     return (
-      <Link href="/login" className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-white/75 transition hover:bg-gold/[0.07] hover:text-gold">
+      <Link href="/login" className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium text-white/75 2xl:px-3.5 transition hover:bg-gold/[0.07] hover:text-gold">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
           <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c.8-4 3.7-6.3 7.5-6.3s6.7 2.3 7.5 6.3" />
         </svg>
@@ -112,19 +112,20 @@ export function Navbar({ user = null, header = DEFAULT_HEADER, whatsapp = "" }) 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const solid = scrolled || open;
+  // The home page opens on a coloured hero, so the bar keeps its white pill there from the start.
+  const solid = scrolled || open || pathname === "/";
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 sm:px-4">
       <nav
         className={cn(
-          "relative mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full border px-4 transition-all duration-500 ease-out sm:px-5",
+          "relative mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-full 2xl:max-w-[88rem] 2xl:gap-4 border px-4 transition-all duration-500 ease-out sm:px-5",
           solid
             ? "mt-3 h-[60px] border-white/[0.08] bg-ink/80 shadow-[0_18px_40px_-22px_rgba(30,36,23,0.35),0_2px_6px_-2px_rgba(30,36,23,0.08)] backdrop-blur-xl backdrop-saturate-150"
             : "mt-2 h-16 border-transparent bg-transparent",
         )}
       >
-        <Logo src={header.logo} className={cn("transition-transform duration-500", solid ? "[&_img]:h-10 sm:[&_img]:h-11" : "")} />
+        <Logo src={header.logo} className={cn("transition-transform duration-500", solid ? "[&_img]:h-9 sm:[&_img]:h-10 xl:[&_img]:h-[38px] 2xl:[&_img]:h-11" : "")} />
 
         <div className="hidden items-center xl:flex" onMouseLeave={() => setHovered(null)}>
           {links.map((l, i) => {
@@ -136,7 +137,7 @@ export function Navbar({ user = null, header = DEFAULT_HEADER, whatsapp = "" }) 
                 onMouseEnter={() => setHovered(i)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative isolate whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors 2xl:px-3.5",
+                  "relative isolate whitespace-nowrap rounded-full px-2 py-2 text-[13px] transition-colors min-[1360px]:text-sm 2xl:px-3",
                   active ? "font-semibold text-gold" : "text-white/70 hover:text-white",
                 )}
               >
@@ -154,7 +155,7 @@ export function Navbar({ user = null, header = DEFAULT_HEADER, whatsapp = "" }) 
           })}
         </div>
 
-        <div className="hidden items-center gap-2 xl:flex">
+        <div className="hidden items-center gap-1.5 xl:flex 2xl:gap-2">
           {header.showLangToggle ? <LangToggle /> : null}
           {header.showLogin ? <AccountLink user={user} /> : null}
           {cta ? (

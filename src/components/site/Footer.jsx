@@ -79,10 +79,10 @@ export async function Footer({ footer = DEFAULT_FOOTER, contact = {} }) {
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
           {/* brand */}
           <div className="lg:col-span-4">
-            {/* The olive logo sits on a white plate so it shows on the olive footer. */}
-            <Link href="/" dir="ltr" aria-label="Dastak — home" className="inline-block rounded-2xl bg-snow px-4 py-3 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] ring-4 ring-white/10 transition hover:-translate-y-0.5">
+            {/* The built-in logo has a light version made for the olive footer; an admin's own logo keeps a white plate so it always shows. */}
+            <Link href="/" dir="ltr" aria-label="Dastak Dai, home" className={footer.logo ? "inline-block rounded-2xl bg-snow px-4 py-3 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] ring-4 ring-white/10 transition hover:-translate-y-0.5" : "inline-block transition hover:-translate-y-0.5"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={footer.logo || "/logo/dastak-full.webp"} alt="Dastak — Create, Invite, Celebrate" width={660} height={219} className="h-16 w-auto sm:h-20" loading="lazy" />
+              <img src={footer.logo || "/logo/dastakdai-full-light.webp"} alt="Dastak Dai" width={900} height={523} className="h-24 w-auto sm:h-28" loading="lazy" />
             </Link>
             {about ? <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/75">{about}</p> : null}
             {socials.length ? (
