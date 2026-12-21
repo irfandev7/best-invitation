@@ -102,7 +102,7 @@ export default async function CustomersPage() {
                   ) : null}
                   {c.phone ? (
                     <a
-                      href={whatsappShareUrl(`Assalam o Alaikum ${c.name}! This is Dastak.`, c.phone.replace(/\D/g, "").replace(/^0/, "92"))}
+                      href={whatsappShareUrl(`Assalam o Alaikum ${c.name}! This is Dastak Dai.`, c.phone.replace(/\D/g, "").replace(/^0/, "92"))}
                       target="_blank"
                       rel="noreferrer"
                       className="rounded-full bg-[#25D366] px-3 py-1 font-semibold text-snow"
@@ -122,7 +122,7 @@ export default async function CustomersPage() {
                       <a key={i.id} href={`/i/${i.slug}`} target="_blank" className="flex items-center gap-3 rounded-xl bg-white/5 p-3 hover:bg-white/10">
                         <span className="h-10 w-8 shrink-0 rounded" style={{ background: t ? `linear-gradient(135deg, ${t.palette.bg2}, ${t.palette.primary})` : "#333" }} />
                         <div className="min-w-0 text-xs">
-                          <div className="truncate text-sm text-white">{t?.name ?? "—"}</div>
+                          <div className="truncate text-sm text-white">{t?.name ?? "-"}</div>
                           <div className="truncate text-white/50">
                             {cat?.icon} {[i.data.name1, i.data.name2].filter(Boolean).join(" & ")} • {i.price === 0 ? "Free" : i.paid ? "Paid" : "Due"}
                           </div>

@@ -21,7 +21,7 @@ export const CATEGORY_UR = {
   corporate: ["کارپوریٹ تقریب", "لانچ، گالا اور کانفرنس"],
   graduation: ["کانووکیشن", "کامیابی مبارک"],
   housewarming: ["نیا گھر", "نیا گھر، نئی یادیں"],
-  "full-wedding": ["مکمل شادی", "مایوں سے ولیمہ تک — سب ایک لنک میں"],
+  "full-wedding": ["مکمل شادی", "مایوں سے ولیمہ تک، سب ایک لنک میں"],
   "bismillah-ameen": ["بسم اللہ و آمین", "قرآن پاک کے پہلے قدموں کا جشن"],
   "quran-khwani": ["قرآن خوانی", "تلاوت اور دعا کی محفل"],
   "bridal-shower": ["برائیڈل شاور", "ہونے والی دلہن کے لیے"],
@@ -90,7 +90,7 @@ export const SEED_CATEGORIES = [
   cat("birthday", "Birthday", "Make every year magical", "🎂", "#ff4d8d", 7, {
     name1Label: "Birthday Star", name2Label: null, defaultTitle: "Birthday Party",
     defaultHost: "You're invited to celebrate", defaultQuote: "Let's Party!",
-    defaultMessage: "Cake, games, music and lots of fun — come celebrate with us!",
+    defaultMessage: "Cake, games, music and lots of fun, come celebrate with us!",
     sampleName1: "Zara turns 7", sampleName2: "",
   }),
   cat("baby-shower", "Baby Shower", "Oh baby, here we go!", "🍼", "#3a7bd5", 8, {
@@ -134,7 +134,7 @@ export const SEED_CATEGORIES = [
     sampleName1: "The Qureshi Family", sampleName2: "",
   }),
   // ---- v3 events ----
-  cat("full-wedding", "Full Wedding", "Mayun to Walima — every function in one link", "👑", "#b8860b", 0, {
+  cat("full-wedding", "Full Wedding", "Mayun to Walima, every function in one link", "👑", "#b8860b", 0, {
     ...coupleFields("Shaadi Celebrations", "With immense joy, our families invite you to celebrate every moment of this blessed wedding with us."),
     mainFunctionName: "Mayun",
     extraFunctions: ["Mehndi", "Barat", "Walima"],
@@ -177,7 +177,7 @@ export const SEED_CATEGORIES = [
   }),
   // ---- v5 events ----
   cat("dholki", "Dholki", "Dhol, tappay and endless rounaq", "🥁", "#e76f51", 3.5, {
-    ...coupleFields("Dholki Night", "Dhol, tappay and lots of masti — come sing along at our dholki!", "Dholki Raat"),
+    ...coupleFields("Dholki Night", "Dhol, tappay and lots of masti, come sing along at our dholki!", "Dholki Raat"),
     defaultHost: "Join us for the dholki of",
   }),
   cat("rukhsati", "Rukhsati", "A farewell wrapped in duas", "🌸", "#9d0208", 4.5,
@@ -215,7 +215,7 @@ export const SEED_CATEGORIES = [
   cat("gender-reveal", "Gender Reveal", "Pink or blue? Let's find out!", "🎈", "#ff8fab", 26, {
     name1Label: "Mom-to-be", name2Label: "Dad-to-be", defaultTitle: "Gender Reveal Party",
     defaultHost: "Join us to find out with", defaultQuote: "Boy or Girl?",
-    defaultMessage: "Pink or blue — come guess with us and share the excitement!",
+    defaultMessage: "Pink or blue, come guess with us and share the excitement!",
     sampleName1: "Hira", sampleName2: "Bilal",
   }),
   // ---- v6 events: festivals, holidays & more ----
@@ -647,7 +647,7 @@ export function buildSeed() {
     categories: SEED_CATEGORIES.map((c) => ({ ...c, fields: { ...c.fields } })),
     templates,
     invitations: [],
-    settings: { siteName: "Dastak", whatsappNumber: "923001234567", currency: "Rs" },
+    settings: { siteName: "Dastak Dai", whatsappNumber: "923001234567", currency: "Rs" },
     customers: [],
     requests: [],
     seedVersion: SEED_VERSION,

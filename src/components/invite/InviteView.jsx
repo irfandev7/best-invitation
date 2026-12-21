@@ -364,9 +364,9 @@ export function InviteView({
             <div className="mt-10 text-center text-xs opacity-60">
               {t("Made with ♥ on", "♥ سے تیار کردہ")}{" "}
               <a href="/" className="underline" style={{ color: p.primary }}>
-                Dastak
+                Dastak Dai
               </a>{" "}
-              — {t("create yours", "اپنا بنائیں")}
+              - {t("create yours", "اپنا بنائیں")}
             </div>
           </motion.div>
         )}
@@ -548,7 +548,7 @@ function Wishes({ slug, p, wishes, guestName, guestCode, t }) {
               <div dir="auto" className={hasUrdu(w.text) ? "font-[family-name:var(--font-urdu)] leading-loose" : "font-[family-name:var(--font-elegant)] text-lg italic"}>
                 “{w.text}”
               </div>
-              <div className="mt-1 text-xs opacity-70">— {w.name}</div>
+              <div className="mt-1 text-xs opacity-70">- {w.name}</div>
             </div>
           ))}
         </div>

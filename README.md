@@ -1,6 +1,6 @@
-# Dastak
+# Dastak Dai
 
-Dastak (دستک) — *Create • Invite • Celebrate*.
+Dastak Dai (دستک دے) — *Create • Invite • Celebrate*.
 
 Digital invitation website built with Next.js 15, MySQL, Tailwind CSS 4 and Framer Motion.
 
@@ -104,7 +104,7 @@ logging in can be added to the account with one click. Admin sees everyone under
 ### Google login setup (one time)
 
 1. Open <https://console.cloud.google.com/> and create (or pick) a project.
-2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name (Dastak), support email,
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name (Dastak Dai), support email,
    and add your domain. Publish the app when you go live.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → *Web application*.
 4. Under **Authorized redirect URIs** add (one per environment):

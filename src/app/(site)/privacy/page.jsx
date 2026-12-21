@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "Privacy Policy",
-  description: "What Dastak collects when you create or open an invitation, why, the cookies we use, who we share data with and how to have it deleted.",
+  description: "What Dastak Dai collects when you create or open an invitation, why, the cookies we use, who we share data with and how to have it deleted.",
   path: "/privacy",
 });
 

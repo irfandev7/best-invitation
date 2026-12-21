@@ -2,7 +2,7 @@ import { siteUrl } from "./utils";
 
 /** Search engine / social sharing helpers. Set NEXT_PUBLIC_SITE_URL to the live domain. */
 
-export const SITE_NAME = "Dastak";
+export const SITE_NAME = "Dastak Dai";
 export const SITE_TAGLINE = "Digital Invitation Cards for WhatsApp";
 export const DEFAULT_DESCRIPTION =
   "Create beautiful digital invitation cards for Shaadi, Mehndi, Nikah, Walima, birthdays, Aqiqah and more. Customise in minutes, share on WhatsApp, collect RSVPs and update anytime.";
@@ -41,7 +41,7 @@ export function pageMeta({ title, description = DEFAULT_DESCRIPTION, path = "/",
 }
 
 /** The generated share image (src/app/opengraph-image.jsx). */
-export const DEFAULT_OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME} — digital invitation cards for WhatsApp` };
+export const DEFAULT_OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME}, digital invitation cards for WhatsApp` };
 export const OG_BASE = { type: "website", siteName: SITE_NAME, locale: "en_PK", alternateLocale: ["ur_PK"] };
 
 /** For pages that must never appear in search results (accounts, editors, admin). */

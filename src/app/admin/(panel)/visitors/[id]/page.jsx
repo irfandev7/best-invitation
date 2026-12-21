@@ -60,7 +60,7 @@ export default async function VisitorPage({ params }) {
         <DeleteVisitorButton id={v.id} />
         {v.phone ? (
           <a
-            href={whatsappShareUrl(`Assalam o Alaikum ${v.name}! This is Dastak — can we help you with your invitation?`, intl)}
+            href={whatsappShareUrl(`Assalam o Alaikum ${v.name}! This is Dastak Dai, can we help you with your invitation?`, intl)}
             target="_blank"
             rel="noreferrer"
             className="shrink-0 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-snow"

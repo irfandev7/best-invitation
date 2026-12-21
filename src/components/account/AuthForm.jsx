@@ -89,7 +89,7 @@ export function AuthForm({ mode: initialMode, googleConfigured }) {
     setMode(m);
     const q = asked ? `?next=${encodeURIComponent(next)}` : "";
     window.history.pushState(null, "", `/${m}${q}`);
-    document.title = `${m === "login" ? "Log in" : "Create account"} | Dastak`;
+    document.title = `${m === "login" ? "Log in" : "Create account"} | Dastak Dai`;
   }
 
   return (
@@ -125,7 +125,7 @@ export function AuthForm({ mode: initialMode, googleConfigured }) {
           <img src="/hero/hero-poster.jpg" alt="" className="h-full w-full object-cover object-[72%_50%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#2f3d18]/85 via-[#2f3d18]/30 to-transparent" />
           <div dir={dir} className="absolute inset-x-5 bottom-4 text-snow">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#e6d9a8]">Dastak · دستک</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#e6d9a8]">Dastak Dai · دستک دے</div>
             <div className="mt-1 font-display text-xl">{login ? t("Your invitations are waiting", "آپ کے دعوت نامے منتظر ہیں") : t("Join free in under a minute", "ایک منٹ میں مفت شامل ہوں")}</div>
           </div>
         </div>
@@ -174,7 +174,7 @@ function ArtPanel({ login, onSwitch, dir }) {
       <div dir={dir} className="absolute inset-x-0 bottom-0 p-10 text-snow">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={login ? "l" : "r"} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.45, delay: 0.25 }}>
-            <div className="text-xs font-semibold uppercase tracking-[0.3em] text-[#e6d9a8]">{login ? t("New to Dastak?", "دستک پر نئے ہیں؟") : t("One of us already?", "پہلے سے اکاؤنٹ ہے؟")}</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.3em] text-[#e6d9a8]">{login ? t("New to Dastak Dai?", "دستک دے پر نئے ہیں؟") : t("One of us already?", "پہلے سے اکاؤنٹ ہے؟")}</div>
             <div className="mt-3 font-display text-4xl leading-tight">
               {login ? t("Your celebration starts with one link", "آپ کی خوشی ایک لنک سے شروع ہوتی ہے") : t("Welcome back to your invitations", "اپنے دعوت ناموں پر واپس خوش آمدید")}
             </div>
@@ -215,15 +215,15 @@ function FormPane({ mode, next, urlErr, googleConfigured, onSwitch, compact }) {
   const ERR = {
     invalid: t("Wrong email or password.", "ای میل یا پاس ورڈ غلط ہے۔"),
     locked: t("Too many attempts. Please try again in 15 minutes.", "بہت زیادہ کوششیں۔ 15 منٹ بعد دوبارہ کوشش کریں۔"),
-    google: t("This account uses Google login — use the Google button.", "یہ اکاؤنٹ گوگل سے بنا ہے — گوگل بٹن استعمال کریں۔"),
+    google: t("This account uses Google login, use the Google button.", "یہ اکاؤنٹ گوگل سے بنا ہے، گوگل بٹن استعمال کریں۔"),
     exists: t("An account with this email already exists. Please log in.", "اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ لاگ ان کریں۔"),
     email: t("Please enter a valid email.", "درست ای میل لکھیں۔"),
     password: t("Password must be at least 6 characters.", "پاس ورڈ کم از کم 6 حروف کا ہو۔"),
     name: t("Please enter your name.", "اپنا نام لکھیں۔"),
     google_not_configured: t("Google login is not set up yet.", "گوگل لاگ ان ابھی سیٹ نہیں ہوا۔"),
     google_cancelled: t("Google login was cancelled.", "گوگل لاگ ان منسوخ ہو گیا۔"),
-    google_state: t("Google login expired — please try again.", "گوگل لاگ ان کا وقت ختم ہو گیا — دوبارہ کوشش کریں۔"),
-    google_failed: t("Google login failed — please try again.", "گوگل لاگ ان ناکام — دوبارہ کوشش کریں۔"),
+    google_state: t("Google login expired, please try again.", "گوگل لاگ ان کا وقت ختم ہو گیا، دوبارہ کوشش کریں۔"),
+    google_failed: t("Google login failed, please try again.", "گوگل لاگ ان ناکام، دوبارہ کوشش کریں۔"),
   };
 
   async function submit(e) {

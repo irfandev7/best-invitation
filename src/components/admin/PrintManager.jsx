@@ -63,7 +63,7 @@ export function PrintManager({ orders, products, settings, currency, templateNam
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl text-white">Print orders</h1>
-          <p className="text-sm text-white/50">Bulk printing — cards, boxes, banners, visiting cards and more: orders, products, categories and payment details.</p>
+          <p className="text-sm text-white/50">Bulk printing, cards, boxes, banners, visiting cards and more: orders, products, categories and payment details.</p>
         </div>
         <a href="/print" target="_blank" className="btn-ghost rounded-xl px-5 py-2.5 text-sm text-white">View page ↗</a>
       </div>
@@ -203,7 +203,7 @@ function OrderModal({ id, summary, currency, templateNames, onClose }) {
   }
 
   const phone = o.phone.replace(/\D/g, "").replace(/^0/, "92");
-  const waText = `Salam ${o.name}! About your Dastak print order ${o.orderNo} (${o.productName}, ${o.quantity} pcs): `;
+  const waText = `Salam ${o.name}! About your Dastak Dai print order ${o.orderNo} (${o.productName}, ${o.quantity} pcs): `;
   const step = ORDER_TRACK.indexOf(o.status);
 
   return (
@@ -268,8 +268,8 @@ function OrderModal({ id, summary, currency, templateNames, onClose }) {
           </Box>
 
           <Box title="Payment">
-            <Line k="Method" v={PAYMENT_METHODS[o.paymentMethod] ?? "—"} />
-            <Line k="Transaction ID" v={o.paymentRef || "—"} />
+            <Line k="Method" v={PAYMENT_METHODS[o.paymentMethod] ?? "-"} />
+            <Line k="Transaction ID" v={o.paymentRef || "-"} />
             {full?.paymentProof ? (
               <a href={full.paymentProof} target="_blank" rel="noreferrer" className="mt-2 inline-block" title="Open receipt">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -284,13 +284,13 @@ function OrderModal({ id, summary, currency, templateNames, onClose }) {
           <div className="space-y-2 rounded-2xl bg-white/[0.03] p-4">
             <div className="text-sm font-semibold text-white">Next step</div>
             {!o.paid && o.status !== "cancelled" ? (
-              <button disabled={busy} onClick={() => save({ paid: true, status: "confirmed" })} className="btn-gold w-full rounded-xl px-4 py-2.5 text-sm">✓ Payment received — confirm order</button>
+              <button disabled={busy} onClick={() => save({ paid: true, status: "confirmed" })} className="btn-gold w-full rounded-xl px-4 py-2.5 text-sm">✓ Payment received, confirm order</button>
             ) : null}
             {o.status === "confirmed" ? <button disabled={busy} onClick={() => save({ status: "printing" })} className="btn-gold w-full rounded-xl px-4 py-2.5 text-sm">Start production</button> : null}
             {o.status === "printing" ? <button disabled={busy} onClick={() => save({ status: "shipped", tracking })} className="btn-gold w-full rounded-xl px-4 py-2.5 text-sm">Mark dispatched</button> : null}
             {o.status === "shipped" ? <button disabled={busy} onClick={() => save({ status: "delivered" })} className="btn-gold w-full rounded-xl px-4 py-2.5 text-sm">Mark delivered</button> : null}
             {o.status === "payment_review" ? (
-              <button disabled={busy} onClick={() => save({ status: "awaiting_payment" })} className="w-full rounded-xl bg-amber-300/10 px-4 py-2 text-xs text-amber-300">Payment not found — ask again</button>
+              <button disabled={busy} onClick={() => save({ status: "awaiting_payment" })} className="w-full rounded-xl bg-amber-300/10 px-4 py-2 text-xs text-amber-300">Payment not found, ask again</button>
             ) : null}
             <Field label="Status">
               <select className="input" value={o.status} disabled={busy} onChange={(e) => save({ status: e.target.value })}>
@@ -509,7 +509,7 @@ function ProductModal({ product, onClose }) {
   /** Why a discount level won't work as typed (the server drops levels at or below the minimum). */
   function tierIssue(t, i) {
     const prev = i ? p.tiers[i - 1] : { minQty: p.minQty, price };
-    if (!(t.minQty > p.minQty)) return `Must be more than the minimum order (${p.minQty}) — otherwise it's ignored.`;
+    if (!(t.minQty > p.minQty)) return `Must be more than the minimum order (${p.minQty}), otherwise it's ignored.`;
     if (!(t.minQty > prev.minQty)) return "Use a bigger quantity than the level above.";
     if (!(t.price < prev.price)) return "Make it cheaper than the level above.";
     return "";
@@ -620,7 +620,7 @@ function ProductModal({ product, onClose }) {
                 <div className="grid grid-cols-[1fr_1fr_70px_36px] items-center gap-3 border-t border-white/10 px-4 py-2.5 text-sm">
                   <span className="text-white/70">{(Number(p.minQty) || 0).toLocaleString("en-US")} {units}</span>
                   <span className="text-white/70">{money(price)} <span className="text-xs text-white/40">(base)</span></span>
-                  <span className="text-white/30">—</span>
+                  <span className="text-white/30">-</span>
                   <span />
                 </div>
                 {p.tiers.map((t, i) => {
@@ -630,7 +630,7 @@ function ProductModal({ product, onClose }) {
                       <div className="grid grid-cols-[1fr_1fr_70px_36px] items-center gap-3">
                         <Affix after={units}><input type="number" min={1} className={affixInput} value={t.minQty} onChange={(e) => setTier(i, "minQty", e.target.value)} aria-label="Order from" /></Affix>
                         <Affix before="Rs"><input type="number" min={0} className={affixInput} value={t.price} onChange={(e) => setTier(i, "price", e.target.value)} aria-label="Price" /></Affix>
-                        <span className={`text-sm font-semibold ${off(t.price) ? "text-emerald-300" : "text-white/30"}`}>{off(t.price) ? `−${off(t.price)}%` : "—"}</span>
+                        <span className={`text-sm font-semibold ${off(t.price) ? "text-emerald-300" : "text-white/30"}`}>{off(t.price) ? `−${off(t.price)}%` : "-"}</span>
                         <button type="button" onClick={() => setP({ ...p, tiers: p.tiers.filter((_, j) => j !== i) })} className="grid h-8 w-8 place-items-center rounded-lg text-white/40 hover:bg-red-400/10 hover:text-red-300" aria-label="Remove level">✕</button>
                       </div>
                       {issue ? <p className="mt-1.5 text-xs text-amber-300">⚠ {issue}</p> : null}
@@ -638,14 +638,14 @@ function ProductModal({ product, onClose }) {
                   );
                 })}
               </div>
-              {!p.tiers.length ? <p className="mt-3 text-xs text-white/45">No discounts — every quantity pays {money(price)} per {unit}.</p> : null}
+              {!p.tiers.length ? <p className="mt-3 text-xs text-white/45">No discounts, every quantity pays {money(price)} per {unit}.</p> : null}
             </Section>
 
             <Section n={4} title="Visibility">
               <Field
                 label="Who can see it"
                 className="mb-4"
-                hint={p.customerId ? "Private design: it never appears in the shop. Only this customer sees it — in My account → Custom designs — and can order it." : "Shown in the shop to everyone."}
+                hint={p.customerId ? "Private design: it never appears in the shop. Only this customer sees it, in My account → Custom designs, and can order it." : "Shown in the shop to everyone."}
               >
                 <select className="input" value={p.customerId ?? ""} onChange={(e) => setP({ ...p, customerId: e.target.value || undefined })}>
                   <option value="">Everyone (the shop)</option>
@@ -779,7 +779,7 @@ const MB = 1024 * 1024;
 async function uploadDesign(type, files) {
   const spec = MEDIA_TYPES[type];
   const total = files.reduce((n, f) => n + f.size, 0);
-  if (total > spec.maxMb * MB) throw new Error(`Too large (${(total / MB).toFixed(1)} MB) — ${spec.en} designs can be up to ${spec.maxMb} MB.`);
+  if (total > spec.maxMb * MB) throw new Error(`Too large (${(total / MB).toFixed(1)} MB) - ${spec.en} designs can be up to ${spec.maxMb} MB.`);
   const form = new FormData();
   form.append("type", type);
   for (const f of files) form.append("files", f, f.webkitRelativePath || f.name);
@@ -1005,7 +1005,7 @@ function BulkUpload({ onClose }) {
     <Modal open onClose={running ? () => {} : onClose} title="Upload many designs" wide>
       <div className="space-y-5">
         <p className="text-sm text-white/55">
-          Each file becomes its own product, named after the file. Set the price and details once for all of them — you can edit any product afterwards. For an HTML/CSS/JS design, use <b className="text-white">+ Add product</b> instead.
+          Each file becomes its own product, named after the file. Set the price and details once for all of them, you can edit any product afterwards. For an HTML/CSS/JS design, use <b className="text-white">+ Add product</b> instead.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
@@ -1038,7 +1038,7 @@ function BulkUpload({ onClose }) {
         </div>
 
         <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-white/15 px-4 py-6 text-center text-sm hover:border-gold/60">
-          <span className="font-semibold text-white">{files.length ? `${files.length} file${files.length === 1 ? "" : "s"} chosen — click to choose again` : `Choose ${MEDIA_TYPES[o.type].en.toLowerCase()} files`}</span>
+          <span className="font-semibold text-white">{files.length ? `${files.length} file${files.length === 1 ? "" : "s"} chosen, click to choose again` : `Choose ${MEDIA_TYPES[o.type].en.toLowerCase()} files`}</span>
           <span className="mt-1 block text-xs text-white/45">{MEDIA_TYPES[o.type].hint} each</span>
           <input type="file" multiple className="sr-only" accept={MEDIA_TYPES[o.type].accept} disabled={running} onChange={(e) => { setFiles([...e.target.files].slice(0, 200)); setStatus({}); }} />
         </label>
@@ -1117,7 +1117,7 @@ function Categories({ categories, products }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-white/50">
-          Each category has its own page on the website. Rename them, change the order they appear in, or hide one you don&apos;t offer. Add your own (e.g. Calendars, Mugs, Certificates) — new ones use a simple drawing until you upload designs.
+          Each category has its own page on the website. Rename them, change the order they appear in, or hide one you don&apos;t offer. Add your own (e.g. Calendars, Mugs, Certificates), new ones use a simple drawing until you upload designs.
         </p>
         <button onClick={add} className="btn-ghost shrink-0 rounded-xl px-4 py-2.5 text-sm text-white">+ Add category</button>
       </div>
@@ -1165,7 +1165,7 @@ function Categories({ categories, products }) {
                 </Field>
                 <div className="flex items-end justify-end">
                   {isBuiltInCategory(c.id) ? (
-                    <span className="text-xs text-white/40">Built-in category — hide it instead of deleting.</span>
+                    <span className="text-xs text-white/40">Built-in category, hide it instead of deleting.</span>
                   ) : count(c.id) ? (
                     <span className="text-xs text-white/40">Move or delete its {count(c.id)} products to delete it.</span>
                   ) : (

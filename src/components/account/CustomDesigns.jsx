@@ -251,7 +251,7 @@ export function CustomDesigns({
                 ) : null}
                 {r.reply ? (
                   <div className="mt-3 rounded-xl border border-gold/30 bg-gold/10 p-3 text-sm">
-                    <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Dastak", "دستک کا جواب")}</div>
+                    <div className="mb-1 text-xs font-semibold text-gold">{t("Reply from Dastak Dai", "دستک دے کا جواب")}</div>
                     <p dir="auto" className="whitespace-pre-line text-white/85">{r.reply}</p>
                   </div>
                 ) : null}

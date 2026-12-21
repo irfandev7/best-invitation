@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "Terms & Conditions",
-  description: "The rules for using Dastak: accounts, acceptable use, your content, premium designs, payment on WhatsApp, refunds and more.",
+  description: "The rules for using Dastak Dai: accounts, acceptable use, your content, premium designs, payment on WhatsApp, refunds and more.",
   path: "/terms",
 });
 

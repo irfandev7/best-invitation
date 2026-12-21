@@ -94,11 +94,11 @@ export function InvitationsManager({
                 <tr key={i.id} className={`border-t border-white/5 ${i.status === "disabled" ? "opacity-50" : ""}`}>
                   <td className="px-4 py-3">
                     <div className="font-medium text-white">{cMap[i.categoryId]?.icon} {[i.data.name1, i.data.name2].filter(Boolean).join(" & ")}</div>
-                    <div className="text-xs text-white/45">{tName[i.templateId] ?? "—"} • <span className="font-mono">{i.slug}</span></div>
+                    <div className="text-xs text-white/45">{tName[i.templateId] ?? "-"} • <span className="font-mono">{i.slug}</span></div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-white/80">{i.ownerName}</div>
-                    <a className="text-xs text-emerald-300 hover:underline" target="_blank" rel="noreferrer" href={whatsappShareUrl(`Assalam o Alaikum ${i.ownerName}! Regarding your invitation (${i.slug}) on Dastak:`, i.ownerPhone.replace(/^0/, "92"))}>
+                    <a className="text-xs text-emerald-300 hover:underline" target="_blank" rel="noreferrer" href={whatsappShareUrl(`Assalam o Alaikum ${i.ownerName}! Regarding your invitation (${i.slug}) on Dastak Dai:`, i.ownerPhone.replace(/^0/, "92"))}>
                       {i.ownerPhone} ↗
                     </a>
                   </td>

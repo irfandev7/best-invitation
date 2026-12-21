@@ -16,7 +16,7 @@ const TONE = {
 };
 // Dates are shown in Pakistan time so the server and the browser agree.
 const TZ = "Asia/Karachi";
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) : "—");
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) : "-");
 const ymd = (iso) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ }) : "");
 
 export function PlansManager({ plans, subscriptions, customers, currency }) {
@@ -322,10 +322,10 @@ function SubCard({ s, paidUntil, currency }) {
         {s.status === "pending" ? (
           <>
             <button disabled={!!busy} onClick={() => act("activate", dates)} className="btn-gold rounded-full px-5 py-2 text-sm disabled:opacity-60">
-              {busy === "activate" ? "Switching on…" : "Payment received — switch on"}
+              {busy === "activate" ? "Switching on…" : "Payment received, switch on"}
             </button>
             <button disabled={!!busy} onClick={() => act("reject")} className="rounded-full bg-red-500/15 px-4 py-2 text-sm text-red-300 disabled:opacity-60">
-              Not paid — reject
+              Not paid, reject
             </button>
           </>
         ) : null}
@@ -341,7 +341,7 @@ function SubCard({ s, paidUntil, currency }) {
         ) : null}
         {s.customer.phone ? (
           <a
-            href={whatsappShareUrl(`Assalam o Alaikum ${s.customer.name}! About your ${s.planName} plan on Dastak:`, s.customer.phone.replace(/\D/g, "").replace(/^0/, "92"))}
+            href={whatsappShareUrl(`Assalam o Alaikum ${s.customer.name}! About your ${s.planName} plan on Dastak Dai:`, s.customer.phone.replace(/\D/g, "").replace(/^0/, "92"))}
             target="_blank"
             rel="noreferrer"
             className="rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-snow"
@@ -393,7 +393,7 @@ function GiveForm({ plans, customers, currency, onDone }) {
           <option value="">Choose…</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} — {c.email}
+              {c.name} - {c.email}
             </option>
           ))}
         </select>
@@ -403,7 +403,7 @@ function GiveForm({ plans, customers, currency, onDone }) {
         <select id="give-plan" className="input" value={planId} onChange={(e) => setPlan(e.target.value)}>
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} — {PERIODS[p.period]?.en} — {money(p.price, currency)}
+              {p.name} - {PERIODS[p.period]?.en} - {money(p.price, currency)}
               {p.active ? "" : " (hidden)"}
             </option>
           ))}

@@ -22,9 +22,9 @@ const STEP_ICONS = [
 
 export function HowItWorks({ t, fastest }) {
   const steps = [
-    [t("Choose & order", "منتخب کریں اور آرڈر دیں"), t("Pick a product and the quantity you need — bulk prices drop as you order more.", "پروڈکٹ اور مطلوبہ تعداد چنیں — زیادہ آرڈر پر قیمت کم۔")],
+    [t("Choose & order", "منتخب کریں اور آرڈر دیں"), t("Pick a product and the quantity you need, bulk prices drop as you order more.", "پروڈکٹ اور مطلوبہ تعداد چنیں، زیادہ آرڈر پر قیمت کم۔")],
     [t("Share your design", "اپنا ڈیزائن دیں"), t("Use our design with your text, or upload your own artwork or file link.", "ہمارا ڈیزائن اپنی عبارت کے ساتھ لیں، یا اپنا ڈیزائن اپ لوڈ کریں۔")],
-    [t("Pay securely", "ادائیگی کریں"), t("JazzCash, Easypaisa or bank transfer — upload the receipt with your order.", "جاز کیش، ایزی پیسہ یا بینک ٹرانسفر — آرڈر کے ساتھ رسید لگائیں۔")],
+    [t("Pay securely", "ادائیگی کریں"), t("JazzCash, Easypaisa or bank transfer, upload the receipt with your order.", "جاز کیش، ایزی پیسہ یا بینک ٹرانسفر، آرڈر کے ساتھ رسید لگائیں۔")],
     [t("We print & deliver", "ہم چھاپ کر پہنچائیں گے"), t(`Proof on WhatsApp, then delivery in as little as ${fastest} days.`, `واٹس ایپ پر پروف، پھر کم از کم ${fastest} دن میں ڈیلیوری۔`)],
   ];
   return (
@@ -54,7 +54,7 @@ export function WhyUs({ t }) {
   ];
   return (
     <section className="mx-auto max-w-7xl px-5 py-14">
-      <SectionHead kicker={t("Why Dastak print", "دستک پرنٹ کیوں")} title={t("Print quality you can hand out with pride", "ایسا معیار جو آپ فخر سے پیش کریں")} />
+      <SectionHead kicker={t("Why Dastak Dai print", "دستک دے پرنٹ کیوں")} title={t("Print quality you can hand out with pride", "ایسا معیار جو آپ فخر سے پیش کریں")} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map(([d, title, text]) => (
           <div key={title} className="rounded-3xl border border-white/10 bg-snow p-6 card-shadow">
@@ -88,7 +88,7 @@ export function HelpBand({ t, whatsapp, message }) {
         <div className="relative flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div>
             <div className="font-display text-2xl text-snow md:text-3xl">{t("Need a custom size, finish or a big-event quote?", "خاص سائز، فنشنگ یا بڑی تقریب کی قیمت چاہیے؟")}</div>
-            <p className="mt-2 text-snow/75">{t("Send us your requirements on WhatsApp — we reply with a quote quickly.", "اپنی ضرورت واٹس ایپ پر بھیجیں — ہم جلد قیمت بتائیں گے۔")}</p>
+            <p className="mt-2 text-snow/75">{t("Send us your requirements on WhatsApp, we reply with a quote quickly.", "اپنی ضرورت واٹس ایپ پر بھیجیں، ہم جلد قیمت بتائیں گے۔")}</p>
           </div>
           <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-snow px-6 py-3 text-sm font-semibold text-gold shadow-lg transition hover:-translate-y-0.5">
             <WhatsIcon className="h-4 w-4" /> {t("Get a quote", "قیمت معلوم کریں")}

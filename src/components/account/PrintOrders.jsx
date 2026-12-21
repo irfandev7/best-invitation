@@ -26,7 +26,7 @@ export function PrintOrders({ orders, accounts, currency, templateNames }) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true"><path d="M4 8 12 4l8 4v8l-8 4-8-4V8Zm0 0 8 4 8-4M12 12v8" /></svg>
         </div>
         <div className="font-display text-2xl text-white">{t("No print orders yet", "ابھی کوئی پرنٹ آرڈر نہیں")}</div>
-        <p className="mt-2 text-sm text-white/55">{t("Order printed cards and boxes in bulk — your own design or one of ours.", "چھپے ہوئے کارڈ اور ڈبے تھوک میں منگوائیں — اپنا ڈیزائن یا ہمارا۔")}</p>
+        <p className="mt-2 text-sm text-white/55">{t("Order printed cards and boxes in bulk, your own design or one of ours.", "چھپے ہوئے کارڈ اور ڈبے تھوک میں منگوائیں، اپنا ڈیزائن یا ہمارا۔")}</p>
         <Link href="/print" className="btn-gold mt-6 inline-block rounded-full px-6 py-3 text-sm">{t("See products", "مصنوعات دیکھیں")}</Link>
       </div>
     );
@@ -90,7 +90,7 @@ function OrderCard({ o, accounts, currency, templateName }) {
           </div>
           <div className="mt-1 font-semibold text-white">{o.productName}</div>
           <div className="text-sm text-white/55">
-            {o.quantity.toLocaleString("en-US")} {t("pcs", "عدد")} · {o.designSource === "product" ? t("Design as shown", "دکھایا گیا ڈیزائن") : o.designSource === "template" ? `${t("Invitation design", "دعوت نامے کا ڈیزائن")}: ${templateName ?? "—"}` : t("Your design", "آپ کا ڈیزائن")} · {t("placed", "آرڈر")} {shortDate(o.createdAt)}
+            {o.quantity.toLocaleString("en-US")} {t("pcs", "عدد")} · {o.designSource === "product" ? t("Design as shown", "دکھایا گیا ڈیزائن") : o.designSource === "template" ? `${t("Invitation design", "دعوت نامے کا ڈیزائن")}: ${templateName ?? "-"}` : t("Your design", "آپ کا ڈیزائن")} · {t("placed", "آرڈر")} {shortDate(o.createdAt)}
           </div>
         </div>
         <div className="text-end">
@@ -125,12 +125,12 @@ function OrderCard({ o, accounts, currency, templateName }) {
 
       {o.adminNote ? (
         <div className="mt-4 rounded-2xl bg-gold/[0.07] px-4 py-3 text-sm text-white/80">
-          <span className="font-semibold text-gold">{t("Message from Dastak", "دستک کی طرف سے پیغام")}: </span>
+          <span className="font-semibold text-gold">{t("Message from Dastak Dai", "دستک دے کی طرف سے پیغام")}: </span>
           <span dir="auto" className="whitespace-pre-wrap">{o.adminNote}</span>
         </div>
       ) : null}
       {o.tracking ? <div className="mt-3 text-sm text-white/70">🚚 {t("Courier / tracking", "کورئیر / ٹریکنگ")}: <span dir="ltr" className="font-medium text-white">{o.tracking}</span></div> : null}
-      {o.status === "payment_review" ? <p className="mt-4 text-sm text-sky-300">{t("Thanks! We're checking your payment — usually within a few hours.", "شکریہ! ہم آپ کی ادائیگی چیک کر رہے ہیں — عموماً چند گھنٹوں میں۔")}</p> : null}
+      {o.status === "payment_review" ? <p className="mt-4 text-sm text-sky-300">{t("Thanks! We're checking your payment, usually within a few hours.", "شکریہ! ہم آپ کی ادائیگی چیک کر رہے ہیں، عموماً چند گھنٹوں میں۔")}</p> : null}
 
       {canPay ? (
         <div className="mt-4 flex flex-wrap gap-2">

@@ -73,15 +73,15 @@ export const DEFAULT_PRINT_SETTINGS = {
   heading: "Professional printing for weddings, events & business",
   headingUr: "شادیوں، تقریبات اور کاروبار کے لیے پروفیشنل پرنٹنگ",
   intro:
-    "Wedding cards, mithai boxes, banners, visiting cards, flyers, stickers and more — printed in bulk on premium stock. Pick one of our designs or send your own, and we deliver to your door.",
-  introUr: "شادی کارڈ، مٹھائی کے ڈبے، بینر، وزیٹنگ کارڈ، فلائر، اسٹیکر اور بہت کچھ — اعلیٰ معیار پر تھوک میں چھپائی۔ ہمارا ڈیزائن چنیں یا اپنا بھیجیں، ہم آپ کے گھر پہنچائیں گے۔",
+    "Wedding cards, mithai boxes, banners, visiting cards, flyers, stickers and more, printed in bulk on premium stock. Pick one of our designs or send your own, and we deliver to your door.",
+  introUr: "شادی کارڈ، مٹھائی کے ڈبے، بینر، وزیٹنگ کارڈ، فلائر، اسٹیکر اور بہت کچھ، اعلیٰ معیار پر تھوک میں چھپائی۔ ہمارا ڈیزائن چنیں یا اپنا بھیجیں، ہم آپ کے گھر پہنچائیں گے۔",
   deliveryFee: 0,
   paymentNote: "Pay the full amount to one of the accounts below, then enter the transaction ID and upload the receipt screenshot.",
   paymentNoteUr: "پوری رقم نیچے دیے گئے کسی ایک اکاؤنٹ میں بھیجیں، پھر ٹرانزیکشن آئی ڈی لکھیں اور رسید کا اسکرین شاٹ لگائیں۔",
   accounts: [
-    { method: "jazzcash", title: "Dastak", number: "0300 1234567" },
-    { method: "easypaisa", title: "Dastak", number: "0300 1234567" },
-    { method: "bank", title: "Dastak — Meezan Bank", number: "PK00 MEZN 0000 0000 0000 0000" },
+    { method: "jazzcash", title: "Dastak Dai", number: "0300 1234567" },
+    { method: "easypaisa", title: "Dastak Dai", number: "0300 1234567" },
+    { method: "bank", title: "Dastak Dai - Meezan Bank", number: "PK00 MEZN 0000 0000 0000 0000" },
   ],
 };
 
