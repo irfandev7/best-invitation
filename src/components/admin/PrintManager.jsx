@@ -709,6 +709,8 @@ function Settings({ settings }) {
   const [msg, setMsg] = useState("");
   const set = (k) => (e) => setS({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.type === "number" ? Number(e.target.value) : e.target.value });
   const setAcc = (i, k, v) => setS({ ...s, accounts: s.accounts.map((a, j) => (j === i ? { ...a, [k]: v } : a)) });
+  const team = s.team ?? [];
+  const setMember = (i, k, v) => setS({ ...s, team: team.map((m, j) => (j === i ? { ...m, [k]: v } : m)) });
 
   async function save(e) {
     e.preventDefault();
@@ -760,6 +762,31 @@ function Settings({ settings }) {
         ))}
         {s.accounts.length < 6 ? (
           <button type="button" onClick={() => setS({ ...s, accounts: [...s.accounts, { method: "bank", title: "", number: "" }] })} className="rounded-lg bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">+ Add account</button>
+        ) : null}
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <div className="text-sm font-semibold text-white">Printing team (shown on the printing page)</div>
+          <p className="mt-1 text-xs text-white/40">Your designer, press worker or anyone a customer may deal with. Leave the list empty to hide the section.</p>
+        </div>
+        {team.map((m, i) => (
+          <div key={i} className="space-y-2 rounded-xl bg-white/[0.03] p-3">
+            <div className="grid items-end gap-2 md:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+              <Field label="Name"><input className="input" value={m.name} onChange={(e) => setMember(i, "name", e.target.value)} /></Field>
+              <Field label="Role"><input className="input" placeholder="Designer" value={m.role} onChange={(e) => setMember(i, "role", e.target.value)} /></Field>
+              <Field label="Role in Urdu"><input dir="rtl" className={urdu} value={m.roleUr} onChange={(e) => setMember(i, "roleUr", e.target.value)} /></Field>
+              <Field label="Phone / WhatsApp (optional)"><input className="input font-mono" dir="ltr" value={m.phone} onChange={(e) => setMember(i, "phone", e.target.value)} /></Field>
+              <button type="button" onClick={() => setS({ ...s, team: team.filter((_, j) => j !== i) })} className="mb-1 grid h-9 w-9 place-items-center rounded-lg bg-red-500/10 text-red-300">✕</button>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <Field label="One line about their work (optional)"><input className="input" value={m.about} onChange={(e) => setMember(i, "about", e.target.value)} /></Field>
+              <Field label="In Urdu"><input dir="rtl" className={urdu} value={m.aboutUr} onChange={(e) => setMember(i, "aboutUr", e.target.value)} /></Field>
+            </div>
+          </div>
+        ))}
+        {team.length < 8 ? (
+          <button type="button" onClick={() => setS({ ...s, team: [...team, { name: "", role: "", roleUr: "", about: "", aboutUr: "", phone: "" }] })} className="rounded-lg bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10">+ Add team member</button>
         ) : null}
       </div>
 

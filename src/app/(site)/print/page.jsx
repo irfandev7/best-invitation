@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CategoryTile, HelpBand, HowItWorks, SectionHead, WhyUs } from "@/components/print/PrintSections";
+import { CategoryTile, Customise, HelpBand, HowItWorks, PrintTeam, SectionHead, WhyUs } from "@/components/print/PrintSections";
 import { WhatsIcon } from "@/components/site/WhatsIcon";
 import { pick } from "@/lib/headerFooter";
 import { getContact, getPrintCategories, getPrintSettings, getSettings, listPrintProducts } from "@/lib/db";
@@ -72,8 +72,10 @@ export default async function PrintHub() {
         </div>
       </section>
 
+      <Customise t={t} />
       <HowItWorks t={t} fastest={fastest} />
       <WhyUs t={t} />
+      <PrintTeam team={settings.team} lang={lang} t={t} />
 
       {open && products.length ? (
         <section className="mx-auto max-w-7xl px-5 pb-6 text-center">

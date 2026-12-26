@@ -83,6 +83,8 @@ export const DEFAULT_PRINT_SETTINGS = {
     { method: "easypaisa", title: "Dastak Dai", number: "0300 1234567" },
     { method: "bank", title: "Dastak Dai - Meezan Bank", number: "PK00 MEZN 0000 0000 0000 0000" },
   ],
+  // The people behind the printing (designer, press worker ...). Shown on the printing page once filled in.
+  team: [],
 };
 
 export function cleanPrintSettings(b) {
@@ -100,6 +102,10 @@ export function cleanPrintSettings(b) {
       .slice(0, 6)
       .map((a) => ({ method: a?.method in PAYMENT_METHODS ? a.method : "bank", title: str(a?.title, 80), number: str(a?.number, 60) }))
       .filter((a) => a.number),
+    team: (Array.isArray(s.team) ? s.team : [])
+      .slice(0, 8)
+      .map((m) => ({ name: str(m?.name, 60), role: str(m?.role, 80), roleUr: str(m?.roleUr, 80), about: str(m?.about, 200), aboutUr: str(m?.aboutUr, 200), phone: str(m?.phone, 30) }))
+      .filter((m) => m.name),
   };
 }
 

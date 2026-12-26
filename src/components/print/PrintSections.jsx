@@ -68,6 +68,60 @@ export function WhyUs({ t }) {
   );
 }
 
+/** What a customer can decide about a printed product. Words only, in the same tiles as the rest of the page. */
+export function Customise({ t }) {
+  const items = [
+    [t("Size", "سائز"), t("Standard sizes for every product, and custom sizes on request.", "ہر پروڈکٹ کے معیاری سائز، اور فرمائش پر اپنا سائز۔")],
+    [t("Paper and finish", "کاغذ اور فنشنگ"), t("Card thickness, matte or gloss lamination, foil and spot UV where the product allows it.", "کارڈ کی موٹائی، میٹ یا گلوس لیمینیشن، اور جہاں ممکن ہو فوائل اور اسپاٹ یو وی۔")],
+    [t("Quantity", "تعداد"), t("Order the number you need; the price per piece drops as the quantity grows.", "جتنی ضرورت ہو اتنا آرڈر کریں؛ تعداد بڑھنے پر فی عدد قیمت کم ہوتی ہے۔")],
+    [t("Your wording", "آپ کی عبارت"), t("Names, dates, venue and any text, in English or Urdu.", "نام، تاریخ، مقام اور کوئی بھی عبارت، انگریزی یا اردو میں۔")],
+    [t("Your own design", "آپ کا اپنا ڈیزائن"), t("Send your own file and we print it as it is, or start from one of our designs.", "اپنی فائل بھیجیں، ہم ویسے ہی چھاپیں گے، یا ہمارے کسی ڈیزائن سے شروع کریں۔")],
+    [t("Proof and delivery", "پروف اور ڈیلیوری"), t("You approve a proof on WhatsApp first, then we print and deliver to your address.", "پہلے واٹس ایپ پر پروف منظور کریں، پھر ہم چھاپ کر آپ کے پتے پر پہنچاتے ہیں۔")],
+  ];
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-14">
+      <SectionHead
+        kicker={t("Customisation", "اپنی مرضی کے مطابق")}
+        title={t("What you can choose on every order", "ہر آرڈر پر آپ کیا چن سکتے ہیں")}
+        text={t("Each product page lists its exact sizes, options and prices.", "ہر پروڈکٹ کے صفحے پر اس کے سائز، آپشن اور قیمتیں درج ہیں۔")}
+      />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(([title, text]) => (
+          <div key={title} className="rounded-3xl border border-white/10 bg-snow p-6 card-shadow">
+            <div className="font-semibold text-white">{title}</div>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/60">{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** The people who design and print the orders (Admin > Print orders > Settings). Hidden until someone is added. */
+export function PrintTeam({ team, lang, t }) {
+  if (!team?.length) return null;
+  const pick = (en, ur) => (lang === "ur" && ur ? ur : en);
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-14">
+      <SectionHead
+        kicker={t("Our team", "ہماری ٹیم")}
+        title={t("The people who design and print your order", "آپ کا آرڈر ڈیزائن اور پرنٹ کرنے والے")}
+        text={t("Printing is done by our own team, so you always know who is working on your order.", "پرنٹنگ ہماری اپنی ٹیم کرتی ہے، اس لیے آپ جانتے ہیں کہ آپ کے آرڈر پر کون کام کر رہا ہے۔")}
+      />
+      <div className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {team.map((m, i) => (
+          <div key={i} className="glass rounded-3xl p-6">
+            <div className="font-display text-xl text-white">{m.name}</div>
+            {m.role ? <div className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-gold/80">{pick(m.role, m.roleUr)}</div> : null}
+            {m.about ? <p className="mt-3 text-sm leading-relaxed text-white/60">{pick(m.about, m.aboutUr)}</p> : null}
+            {m.phone ? <div className="mt-3 text-sm text-white/70" dir="ltr">{m.phone}</div> : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function SectionHead({ kicker, title, text }) {
   return (
     <div className="mx-auto mb-10 max-w-2xl text-center">
