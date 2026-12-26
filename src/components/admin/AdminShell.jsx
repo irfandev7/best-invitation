@@ -35,6 +35,7 @@ const NAV = [
   {
     title: "Website",
     items: [
+      { href: "/admin/hero", label: "Hero & seasons", icon: "showcase" },
       { href: "/admin/header-footer", label: "Header & footer", icon: "layout" },
       { href: "/admin/showcase", label: "Home showcase", icon: "showcase" },
       { href: "/admin/contact", label: "Contact page", icon: "contact" },
