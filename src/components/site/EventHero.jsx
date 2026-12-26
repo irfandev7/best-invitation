@@ -18,13 +18,16 @@ const Arrow = ({ back = false }) => (
 );
 
 /**
- * The home page hero: a full-screen stage that walks through the events. Each slide takes the
- * event's colour, shows its name in giant letters and one of its invitation cards in front.
- * It moves on by itself; the arrows, the small cards and a swipe jump to another event.
+ * The home page hero: the season calendar on top, the heading and buttons on one side and, on the
+ * other, a card for each event in turn, each on that event's colour. It moves on by itself; the
+ * arrows, the small cards and a swipe jump to another event.
  *
- * `slides` come from heroSlides() in lib/hero.js: [{ category, template, count, bg }].
+ * `slides`  from heroSlides() in lib/hero.js: [{ category, template, count, bg }]
+ * `hero`    the words and buttons from Admin > Hero & seasons, already in the visitor's language:
+ *           { kicker, title, text, cta1: { label, href }, cta2, facts: [text] }
+ * `seasons` what is on now and what comes next, soonest first: [{ id, name, when, href, now }]
  */
-export function EventHero({ slides, total }) {
+export function EventHero({ slides, hero, seasons = [] }) {
   const { lang, t } = useLang();
   const n = slides.length;
   const [cur, setCur] = useState(0);
@@ -95,21 +98,6 @@ export function EventHero({ slides, total }) {
   const state = (i) => (!ready ? "" : i === cur ? " is-on" : i === prev ? " is-out" : "");
   const nameOf = (s) => (lang === "ur" && s.category.nameUr ? s.category.nameUr : s.category.name);
 
-  // The event's name as it is written in giant letters.
-  const wordOf = (s) => {
-    const urdu = lang === "ur" && !!s.category.nameUr;
-    // Only the first name of a double event ("Mehndi & Mayun") is written large.
-    const word = nameOf(s).replace(urdu ? /\s+اور\s.*$/ : /\s*&.*$/, "");
-    // Urdu letters join, so an Urdu name moves as one piece instead of letter by letter.
-    return { urdu, n: Math.max(word.length, 4), parts: urdu ? [word] : [...word] };
-  };
-  const letters = (parts) =>
-    parts.map((c, k) => (
-      <span key={k} style={{ "--k": k }}>
-        {c === " " ? "\u00a0" : c}
-      </span>
-    ));
-
   return (
     <section
       className={`eh${ready ? " is-ready" : ""}`}
@@ -126,98 +114,114 @@ export function EventHero({ slides, total }) {
         if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
       }}
     >
-      <div className="eh-words" aria-hidden="true">
-        {slides.map((s, i) => {
-          const w = wordOf(s);
-          return (
-            <p key={s.category.id} lang={w.urdu ? "ur" : "en"} className={`eh-word${state(i)}`} style={{ "--n": w.n }}>
-              {letters(w.parts)}
-            </p>
-          );
-        })}
-      </div>
-
-      <div className="eh-cards native-colors" aria-hidden="true">
-        {slides.map((s, i) => (
-          <div key={s.category.id} className={`eh-card${state(i)}`}>
-            <div className="eh-card__paper">
-              <InvitationCard template={s.template} data={samples[i]} />
-            </div>
+      <div className="eh-wrap">
+        {seasons.length ? (
+          <div className="eh-seasons">
+            <span className="eh-seasons__label">{t("Event calendar", "تقریبات کا کیلنڈر")}</span>
+            <ul>
+              {seasons.map((s) => {
+                const inner = (
+                  <>
+                    {s.name} <span>{s.when}</span>
+                  </>
+                );
+                const cls = `eh-season${s.now ? " is-now" : ""}`;
+                return (
+                  <li key={s.id}>
+                    {s.href ? (
+                      <Link href={s.href} className={cls} title={s.note || undefined}>
+                        {inner}
+                      </Link>
+                    ) : (
+                      <span className={cls}>{inner}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        ))}
-      </div>
+        ) : null}
 
-      {/* The letters the card covers, drawn again on the card as an outline in the card's own colour.
-          Each "lens" sits exactly over the card and shows only what falls inside it. */}
-      <div aria-hidden="true">
-        {slides.map((s, i) => {
-          const w = wordOf(s);
-          // Joined Urdu letters overlap, so an outline of them shows the joins: Urdu keeps the solid word only.
-          if (w.urdu) return null;
-          return (
-            <div key={s.category.id} className={`eh-lens${ready && i === cur ? " is-on" : ""}`} style={{ "--eh-stroke": s.template.palette.primary }}>
-              <div className="eh-lens__in">
-                <div className="eh-words">
-                  <p className="eh-word is-on" style={{ "--n": w.n }}>
-                    {letters(w.parts)}
-                  </p>
+        <div className="eh-main">
+          <div className="eh-info">
+            {hero.kicker ? <p className="eh-kick">{hero.kicker}</p> : null}
+            <h1 className="eh-title font-display">{hero.title}</h1>
+            {hero.text ? <p className="eh-text">{hero.text}</p> : null}
+            <div className="eh-actions">
+              <Link href={hero.cta1.href} className="eh-pill">
+                {hero.cta1.label} <Arrow />
+              </Link>
+              {hero.cta2 ? (
+                <Link href={hero.cta2.href} className="eh-ghost">
+                  {hero.cta2.label}
+                </Link>
+              ) : null}
+            </div>
+            {hero.facts.length ? (
+              <ul className="eh-facts">
+                {hero.facts.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <div className="eh-cards native-colors" aria-hidden="true">
+            {slides.map((s, i) => (
+              <div key={s.category.id} className={`eh-card${state(i)}`}>
+                <div className="eh-card__paper">
+                  <InvitationCard template={s.template} data={samples[i]} />
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="eh-info">
-        <h1 className="eh-h1">{t("Digital invitation cards for every celebration", "ہر خوشی کے لیے ڈیجیٹل دعوت نامے")}</h1>
-        <div className="eh-copies" aria-live="polite">
-          {slides.map((s, i) => {
-            const on = i === cur;
-            return (
-              <div key={s.category.id} className={`eh-copy${state(i)}`} aria-hidden={!on}>
-                <h2 className="eh-name">{nameOf(s)}</h2>
-                <p className="eh-kicker">{t(`${s.count} designs · ${s.template.name}`, `${s.count} ڈیزائن · ${s.template.name}`)}</p>
-                <Link href={`/categories/${s.category.slug}`} className="eh-pill" tabIndex={on ? 0 : -1}>
-                  {t("Create your invitation", "اپنا دعوت نامہ بنائیں")} <Arrow />
-                </Link>
-              </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
-        <div className="eh-links">
-          <Link href="/templates">{t(`Browse all ${total} designs`, `تمام ${total} ڈیزائن دیکھیں`)}</Link>
-          <Link href="/design">{t("Design your own card", "اپنا کارڈ خود ڈیزائن کریں")}</Link>
-        </div>
-      </div>
 
-      <div className="eh-nav">
-        <button type="button" className="eh-round" onClick={() => go(cur - 1, -1)} aria-label={t("Previous event", "پچھلی تقریب")}>
-          <Arrow back />
-        </button>
-        <div className="eh-thumbs native-colors">
-          {slides.map((s, i) => (
-            <button
-              key={s.category.id}
-              type="button"
-              className={`eh-thumb${i === cur ? " is-on" : ""}`}
-              style={{ background: `linear-gradient(160deg, ${s.template.palette.bg}, ${s.template.palette.bg2})`, "--eh-line": s.template.palette.primary }}
-              onClick={() => go(i)}
-              aria-label={nameOf(s)}
-              aria-current={i === cur}
-            >
-              {/* The real card, drawn at 4x and scaled down so its details stay sharp. */}
-              <span className="eh-thumb__card" aria-hidden="true">
-                <InvitationCard template={s.template} data={samples[i]} />
-              </span>
+        <div className="eh-foot">
+          <div className="eh-copies" aria-live="polite">
+            {slides.map((s, i) => {
+              const on = i === cur;
+              return (
+                <div key={s.category.id} className={`eh-copy${state(i)}`} aria-hidden={!on}>
+                  <h2 className="eh-name font-display">{nameOf(s)}</h2>
+                  <Link href={`/categories/${s.category.slug}`} className="eh-meta" tabIndex={on ? 0 : -1}>
+                    {t(`See ${s.count} designs`, `${s.count} ڈیزائن دیکھیں`)}
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="eh-nav">
+            <button type="button" className="eh-round" onClick={() => go(cur - 1, -1)} aria-label={t("Previous event", "پچھلی تقریب")}>
+              <Arrow back />
             </button>
-          ))}
+            <div className="eh-thumbs native-colors">
+              {slides.map((s, i) => (
+                <button
+                  key={s.category.id}
+                  type="button"
+                  className={`eh-thumb${i === cur ? " is-on" : ""}`}
+                  style={{ background: `linear-gradient(160deg, ${s.template.palette.bg}, ${s.template.palette.bg2})`, "--eh-line": s.template.palette.primary }}
+                  onClick={() => go(i)}
+                  aria-label={nameOf(s)}
+                  aria-current={i === cur}
+                >
+                  {/* The real card, drawn at 4x and scaled down so its details stay sharp. */}
+                  <span className="eh-thumb__card" aria-hidden="true">
+                    <InvitationCard template={s.template} data={samples[i]} />
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="eh-round" onClick={() => go(cur + 1, 1)} aria-label={t("Next event", "اگلی تقریب")}>
+              <Arrow />
+            </button>
+            <p className="eh-count">
+              <b>{pad2(cur + 1)}</b> / {pad2(n)}
+            </p>
+          </div>
         </div>
-        <button type="button" className="eh-round" onClick={() => go(cur + 1, 1)} aria-label={t("Next event", "اگلی تقریب")}>
-          <Arrow />
-        </button>
-        <p className="eh-count">
-          <b>{pad2(cur + 1)}</b> / {pad2(n)}
-        </p>
       </div>
 
       {ready && auto && n > 1 ? <i key={tick} className={`eh-bar${paused ? " is-paused" : ""}`} /> : null}

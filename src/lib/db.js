@@ -2,6 +2,8 @@ import "server-only";
 import { customAlphabet } from "nanoid";
 import { DEFAULT_CONTACT } from "./content";
 import { DEFAULT_FOOTER, DEFAULT_HEADER } from "./headerFooter";
+import { DEFAULT_HERO } from "./hero";
+import { DEFAULT_SEASONS, seasonState } from "./seasons";
 import { DEFAULT_PRINT_SETTINGS } from "./print";
 import { mergeCategories } from "./printCategories";
 import { insertTemplates, ready } from "./dbSetup";
@@ -228,7 +230,22 @@ export async function getHeaderFooter() {
   };
 }
 
-/** Saves one of "settings" | "contact" | "showcase" | "header" | "footer". `fn` gets the current value and returns the new one. */
+/** Home page hero words, buttons and slides (Admin > Hero & seasons). */
+export async function getHero() {
+  return { ...DEFAULT_HERO, ...(await loadSite()).hero };
+}
+
+/** The season calendar as the admin keeps it (built-in until it is saved). */
+export async function getSeasons() {
+  return (await loadSite()).seasons?.list ?? DEFAULT_SEASONS;
+}
+
+/** What the calendar says today: { effect, current, upcoming }. */
+export async function getSeasonState() {
+  return seasonState(await getSeasons());
+}
+
+/** Saves one of "settings" | "contact" | "showcase" | "header" | "footer" | "hero" | "seasons". `fn` gets the current value and returns the new one. */
 export async function updateSiteContent(name, fn) {
   const value = await transaction(async (conn) => {
     const [cur] = await selectRows(T.settings, "WHERE name = ? FOR UPDATE", [name], conn);

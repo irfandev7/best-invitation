@@ -363,14 +363,11 @@ body {
 .eh {
   --eh-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   --eh-cream: #f6f2e9;
-  /* The card: its width, where its middle sits, and how far that is from the middle of the hero. */
-  --eh-cw: min(44svh, 400px, 68vw);
-  --eh-cy: 52%;
-  --eh-dy: -0.02;
-  container-type: size;
+  /* The card's width: as tall as the screen allows, never wider than its column. */
+  --eh-cw: min(calc((100svh - 330px) / 1.4), 360px, 30vw);
   position: relative;
-  height: 100svh;
-  min-height: 640px;
+  display: flex;
+  min-height: max(100svh, 680px);
   overflow: hidden;
   isolation: isolate;
   background: var(--eh-bg, #3b4a1f);
@@ -384,111 +381,185 @@ body {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(52% 50% at 50% 54%, rgba(255, 255, 255, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 30%, transparent 68%, rgba(0, 0, 0, 0.34));
+    radial-gradient(40% 46% at 74% 52%, rgba(255, 255, 255, 0.15), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 30%, transparent 68%, rgba(0, 0, 0, 0.3));
 }
-
-/* The giant event name behind the card */
-.eh-words {
-  position: absolute;
-  inset: 0;
+.eh-wrap {
+  position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  padding-top: 4svh;
-  direction: ltr;
-}
-.eh-word {
-  grid-area: 1 / 1;
-  width: max-content;
-  max-width: 96vw;
-  margin: 0;
-  /* Fits the widest name across the screen: ~0.7em per capital letter. */
-  font: 800 min(calc(92vw / (var(--n) * 0.7)), 34svh) / 0.86 var(--font-sans), sans-serif;
-  letter-spacing: -0.035em !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--eh-cream);
-  opacity: 0.92;
-}
-/*
- * The letters the card covers, drawn again on top of it as an outline in the card's own colour.
- * The lens has the card's place, size and tilt and hides what falls outside; its inside is turned
- * and moved back so the outline lines up with the solid word behind the card.
- */
-.eh-lens {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: var(--eh-cy);
-  width: var(--eh-cw);
-  aspect-ratio: 5 / 7;
-  overflow: hidden;
-  border-radius: 18px;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(-50%, -50%, 0) rotate(-2.5deg);
-  transition: opacity 0.3s;
-}
-.eh-lens.is-on {
-  opacity: 1;
-  transition: opacity 0.6s var(--eh-ease) 0.8s;
-}
-.eh-lens__in {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 100cqw;
-  height: 100cqh;
-  transform: translate(-50%, -50%) rotate(2.5deg) translateY(calc(100cqh * var(--eh-dy)));
-}
-.eh-lens .eh-word {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--eh-stroke, #f6f2e9);
-  opacity: 0.9;
-}
-.eh-lens .eh-word span {
-  transition: none;
-}
-.eh-word[lang="ur"] {
-  direction: rtl;
-  /* Nastaliq hangs low, so the word is lifted clear of the text in the bottom corner. */
-  font: 700 min(calc(92vw / (var(--n) * 0.5)), 32svh) / 1.6 var(--font-urdu), serif;
-  letter-spacing: normal !important;
-  padding-bottom: 12svh;
-}
-.eh-word span {
-  display: inline-block;
-  opacity: 0;
-  transform: translate3d(0, 60%, 0) rotate(4deg);
-  transition: transform 0.9s var(--eh-ease), opacity 0.6s var(--eh-ease);
-  transition-delay: calc(var(--k) * 25ms);
-}
-.eh-word.is-on span {
-  opacity: 1;
-  transform: none;
-  transition-delay: calc(0.15s + var(--k) * 40ms);
-}
-.eh-word.is-out span {
-  opacity: 0;
-  transform: translate3d(0, -45%, 0) rotate(-3deg);
-  transition-duration: 0.55s, 0.4s;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 100px clamp(20px, 3vw, 40px) 28px;
 }
 
-/* The invitation card in the middle */
+/* Top of the hero: the season calendar, what is on now and what comes next */
+.eh-seasons {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eh-seasons::-webkit-scrollbar {
+  display: none;
+}
+.eh-seasons__label {
+  flex: none;
+  font: 600 12px / 1.4 var(--font-sans), sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(246, 242, 233, 0.72);
+}
+.eh-seasons ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eh-season {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid rgba(246, 242, 233, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font: 500 13px / 1.4 var(--font-sans), sans-serif;
+  color: var(--eh-cream);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+a.eh-season:hover {
+  border-color: rgba(246, 242, 233, 0.6);
+  background: rgba(255, 255, 255, 0.12);
+}
+.eh-season span {
+  font-size: 12px;
+  color: rgba(246, 242, 233, 0.7);
+}
+.eh-season.is-now {
+  border-color: var(--eh-cream);
+  background: var(--eh-cream);
+  color: #1e2417;
+}
+a.eh-season.is-now:hover {
+  background: #ffffff;
+}
+.eh-season.is-now span {
+  color: rgba(30, 36, 23, 0.62);
+}
+
+/* The words on one side, the card on the other */
+.eh-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 40px;
+  padding-block: 28px;
+}
+.eh-kick {
+  margin: 0;
+  font: 600 12px / 1.4 var(--font-sans), sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(246, 242, 233, 0.8);
+}
+.eh-title {
+  max-width: 13em;
+  margin: 14px 0 0;
+  font-size: clamp(34px, 4.2vw, 60px);
+  line-height: 1.1;
+  color: var(--eh-cream);
+}
+.eh-text {
+  max-width: 34em;
+  margin: 18px 0 0;
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.6;
+  color: rgba(246, 242, 233, 0.82);
+}
+.eh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.eh-pill,
+.eh-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 26px;
+  border: 1px solid var(--eh-cream);
+  border-radius: 999px;
+  font: 600 14px / 1 var(--font-sans), sans-serif;
+  text-decoration: none;
+  transition: transform 0.35s var(--eh-ease), background-color 0.3s, border-color 0.3s;
+}
+.eh-pill {
+  background: var(--eh-cream);
+  color: #1e2417;
+}
+.eh-pill:hover {
+  transform: translate3d(0, -2px, 0);
+  background: #ffffff;
+}
+.eh-ghost {
+  border-color: rgba(246, 242, 233, 0.5);
+  color: var(--eh-cream);
+}
+.eh-ghost:hover {
+  border-color: var(--eh-cream);
+  background: rgba(255, 255, 255, 0.1);
+}
+.eh-pill svg {
+  width: 16px;
+  height: 16px;
+}
+.eh-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(246, 242, 233, 0.8);
+}
+.eh-facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eh-facts li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(246, 242, 233, 0.75);
+}
+
+/* The invitation card of the event on show */
 .eh-cards {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+  position: relative;
+  height: calc(var(--eh-cw) * 1.4 + 40px);
   pointer-events: none;
 }
 .eh-card {
   position: absolute;
   left: 50%;
-  top: var(--eh-cy);
+  top: 50%;
   width: var(--eh-cw);
   opacity: 0;
-  transform: translate3d(calc(-50% + 14vw), -48%, 0) scale(0.94) rotate(4deg);
+  transform: translate3d(calc(-50% + 9vw), -48%, 0) scale(0.94) rotate(4deg);
   transition: transform 1s var(--eh-ease), opacity 0.7s var(--eh-ease);
 }
 .eh-card.is-on {
@@ -498,13 +569,13 @@ body {
 }
 .eh-card.is-out {
   opacity: 0;
-  transform: translate3d(calc(-50% - 14vw), -49%, 0) scale(0.94) rotate(-7deg);
+  transform: translate3d(calc(-50% - 9vw), -49%, 0) scale(0.94) rotate(-7deg);
 }
 .eh[data-dir="-1"] .eh-card:not(.is-on):not(.is-out) {
-  transform: translate3d(calc(-50% - 14vw), -48%, 0) scale(0.94) rotate(-7deg);
+  transform: translate3d(calc(-50% - 9vw), -48%, 0) scale(0.94) rotate(-7deg);
 }
 .eh[data-dir="-1"] .eh-card.is-out {
-  transform: translate3d(calc(-50% + 14vw), -49%, 0) scale(0.94) rotate(4deg);
+  transform: translate3d(calc(-50% + 9vw), -49%, 0) scale(0.94) rotate(4deg);
 }
 .eh-card__paper {
   overflow: hidden;
@@ -515,20 +586,12 @@ body {
     0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
-/* Bottom corner: what the slide is, and where it leads */
-.eh-info {
-  position: absolute;
-  z-index: 4;
-  inset-inline-start: clamp(20px, 4vw, 64px);
-  bottom: clamp(28px, 6svh, 64px);
-  max-width: min(30vw, 420px);
-}
-.eh-h1 {
-  margin: 0 0 1.1rem;
-  font: 600 12px / 1.5 var(--font-sans), sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(246, 242, 233, 0.78);
+/* Bottom row: which event is on show, and the way to the others */
+.eh-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
 }
 .eh-copies {
   display: grid;
@@ -536,7 +599,7 @@ body {
 .eh-copy {
   grid-area: 1 / 1;
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translate3d(0, 14px, 0);
   pointer-events: none;
   transition: opacity 0.6s var(--eh-ease), transform 0.8s var(--eh-ease);
 }
@@ -548,82 +611,50 @@ body {
 }
 .eh-name {
   margin: 0;
-  font: 800 clamp(24px, 2.4vw, 36px) / 1.05 var(--font-sans), sans-serif;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font-size: clamp(18px, 1.7vw, 24px);
+  line-height: 1.2;
   color: var(--eh-cream);
 }
-.eh-kicker {
-  margin: 0.5rem 0 1.2rem;
-  font: 600 11px / 1.4 var(--font-sans), sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(246, 242, 233, 0.72);
-}
-.eh-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 0 26px;
-  border-radius: 999px;
-  background: var(--eh-cream);
-  color: #1e2417;
-  font: 700 12px / 1 var(--font-sans), sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: transform 0.35s var(--eh-ease), background-color 0.3s;
-}
-.eh-pill:hover {
-  transform: translate3d(0, -2px, 0);
-  background: #ffffff;
-}
-.eh-pill svg {
-  width: 16px;
-  height: 16px;
-}
-.eh-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  margin-top: 1.3rem;
-}
-.eh-links a {
-  padding-bottom: 3px;
+.eh-meta {
+  display: inline-block;
+  margin-top: 6px;
+  padding-bottom: 2px;
   border-bottom: 1px solid rgba(246, 242, 233, 0.4);
-  font: 600 12px / 1.4 var(--font-sans), sans-serif;
-  letter-spacing: 0.06em;
+  font: 500 13px / 1.4 var(--font-sans), sans-serif;
   color: rgba(246, 242, 233, 0.86);
   text-decoration: none;
   transition: color 0.3s, border-color 0.3s;
 }
-.eh-links a:hover {
+.eh-meta:hover {
   color: #ffffff;
   border-color: #ffffff;
 }
-[lang="ur"] .eh-h1,
-[lang="ur"] .eh-kicker,
-[lang="ur"] .eh-pill,
-[lang="ur"] .eh-links a {
+[lang="ur"] .eh-kick,
+[lang="ur"] .eh-seasons__label {
   font-family: var(--font-urdu), var(--font-sans), sans-serif;
   font-size: 14px;
-  line-height: 2;
+  letter-spacing: 0;
   text-transform: none;
 }
-[lang="ur"] .eh-name {
+[lang="ur"] .eh-season,
+[lang="ur"] .eh-text,
+[lang="ur"] .eh-pill,
+[lang="ur"] .eh-ghost,
+[lang="ur"] .eh-facts,
+[lang="ur"] .eh-meta {
   font-family: var(--font-urdu), var(--font-sans), sans-serif;
-  font-weight: 700;
+  line-height: 2;
+}
+[lang="ur"] .eh-title {
+  line-height: 1.7 !important;
+}
+[lang="ur"] .eh-name {
   line-height: 1.9 !important;
 }
 
-/* Bottom corner: arrows, the other events, the counter */
 .eh-nav {
-  position: absolute;
-  z-index: 4;
-  inset-inline-end: clamp(20px, 4vw, 64px);
-  bottom: clamp(28px, 6svh, 64px);
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
 }
@@ -697,12 +728,12 @@ body {
   direction: ltr;
 }
 .eh-count b {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--eh-cream);
 }
 .eh-bar {
   position: absolute;
-  z-index: 4;
+  z-index: 2;
   inset-inline: 0;
   bottom: 0;
   height: 3px;
@@ -722,14 +753,7 @@ body {
     transform: scaleX(1);
   }
 }
-.eh:not(.is-ready):not([data-seen]) .eh-nav,
-.eh:not(.is-ready):not([data-seen]) .eh-info {
-  opacity: 0;
-}
-/* The scripts are very slow to load: the curtain fades by itself after 7s, and so the first slide shows by itself. */
-.eh:not(.is-ready):not([data-seen]) .eh-nav,
-.eh:not(.is-ready):not([data-seen]) .eh-info,
-.eh:not(.is-ready):not([data-seen]) .eh-word:first-child span,
+/* The scripts are very slow to load: the curtain fades by itself after 7s, and so the first card shows by itself. */
 .eh:not(.is-ready):not([data-seen]) .eh-copy:first-child {
   animation: eh-late 0.6s 7s forwards;
 }
@@ -748,8 +772,7 @@ body {
     transform: translate3d(-50%, -50%, 0) rotate(-2.5deg);
   }
 }
-/* The curtain already played in this visit: the first slide is in place before the scripts load. */
-.eh[data-seen]:not(.is-ready) .eh-word:first-child span,
+/* The curtain already played in this visit: the first card is in place before the scripts load. */
 .eh[data-seen]:not(.is-ready) .eh-copy:first-child {
   opacity: 1;
   transform: none;
@@ -760,54 +783,40 @@ body {
   transform: translate3d(-50%, -50%, 0) rotate(-2.5deg);
   transition: none;
 }
-.eh-nav,
-.eh-info {
-  transition: opacity 0.9s var(--eh-ease) 0.3s;
-}
 
 @media (max-width: 860px) {
   .eh {
-    min-height: 600px;
-    --eh-cw: min(31svh, 62vw);
-    --eh-cy: 39%;
-    --eh-dy: 0.11;
+    --eh-cw: min(56vw, 240px);
+    min-height: 100svh;
   }
-  .eh-words {
-    align-items: start;
-    padding-top: 13svh;
+  .eh-wrap {
+    padding-top: 88px;
+    padding-bottom: 22px;
   }
-  .eh-word {
-    font-size: min(calc(92vw / (var(--n) * 0.7)), 15svh);
+  .eh-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 22px 12px;
   }
-  .eh-word[lang="ur"] {
-    font-size: min(calc(92vw / (var(--n) * 0.5)), 13svh);
-    line-height: 1.1;
-    padding-bottom: 0;
+  .eh-title {
+    font-size: clamp(28px, 8vw, 40px);
   }
-  .eh-info {
-    inset-inline: 20px;
-    bottom: 92px;
-    max-width: none;
+  .eh-text {
+    margin-top: 12px;
   }
-  .eh-h1 {
-    margin-bottom: 0.6rem;
-    font-size: 10.5px;
+  .eh-actions {
+    margin-top: 20px;
   }
-  .eh-kicker {
-    margin-bottom: 0.9rem;
+  .eh-pill,
+  .eh-ghost {
+    min-height: 44px;
+    padding: 0 20px;
   }
-  .eh-links {
-    display: none;
-  }
-  .eh-nav {
-    inset-inline: 20px;
-    bottom: 24px;
+  .eh-facts {
+    margin-top: 18px;
   }
   .eh-thumbs {
     display: none;
-  }
-  .eh-count {
-    margin-inline-start: auto;
   }
 }
 
@@ -902,7 +911,6 @@ body {
     display: none;
   }
   .eh,
-  .eh-word span,
   .eh-card,
   .eh-copy {
     transition-duration: 0.01s !important;

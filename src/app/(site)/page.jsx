@@ -12,7 +12,8 @@ import { defaultData } from "@/lib/utils";
 import { ReviewsSection, reviewStats } from "@/components/site/ReviewsSection";
 import { ShowcaseCard } from "@/components/site/ShowcaseCard";
 import { TemplateTile } from "@/components/site/TemplateTile";
-import { getCategories, getContact, getFaqs, getReviews, getSettings, getShowcase, getTemplates } from "@/lib/db";
+import { getCategories, getContact, getFaqs, getHero, getReviews, getSeasonState, getSettings, getShowcase, getTemplates } from "@/lib/db";
+import { pick } from "@/lib/headerFooter";
 import { getT } from "@/lib/i18n-server";
 import { JsonLd } from "@/components/site/JsonLd";
 import { organizationLd, pageMeta, SITE_NAME, SITE_TAGLINE, websiteLd } from "@/lib/seo";
@@ -20,7 +21,7 @@ import { organizationLd, pageMeta, SITE_NAME, SITE_TAGLINE, websiteLd } from "@/
 export const metadata = pageMeta({ title: `${SITE_NAME} | ${SITE_TAGLINE}`, absoluteTitle: true, path: "/" });
 
 export default async function HomePage() {
-  const [categories, templates, settings, faqs, reviews, showcase, contact, { t, lang }] = await Promise.all([
+  const [categories, templates, settings, faqs, reviews, showcase, contact, heroContent, season, { t, lang }] = await Promise.all([
     getCategories(),
     getTemplates(),
     getSettings(),
@@ -28,11 +29,32 @@ export default async function HomePage() {
     getReviews(),
     getShowcase(),
     getContact(),
+    getHero(),
+    getSeasonState(),
     getT(),
   ]);
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
   const events = eventOverview(categories, templates);
-  const slides = heroSlides(categories, templates);
+  const slides = heroSlides(categories, templates, heroContent.slides);
+  // The hero's words in the visitor's language; "{designs}" becomes the size of the catalogue.
+  const fill = (en, ur) => pick(lang, en, ur).replaceAll("{designs}", templates.length.toLocaleString("en-US"));
+  const hero = {
+    kicker: fill(heroContent.kicker, heroContent.kickerUr),
+    title: fill(heroContent.title, heroContent.titleUr),
+    text: fill(heroContent.text, heroContent.textUr),
+    cta1: { label: fill(heroContent.cta1Label, heroContent.cta1LabelUr), href: heroContent.cta1Href },
+    cta2: heroContent.cta2Label && heroContent.cta2Href ? { label: fill(heroContent.cta2Label, heroContent.cta2LabelUr), href: heroContent.cta2Href } : null,
+    facts: heroContent.facts.map((f) => fill(f.text, f.textUr)),
+  };
+  // The season calendar for the top of the hero: what is on now, then what comes next (soonest first).
+  const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "ur" ? "ur-PK" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const seasons = heroContent.showSeasons
+    ? [
+        ...season.current.map((s) => ({ id: s.id, name: pick(lang, s.name, s.nameUr), note: pick(lang, s.note, s.noteUr), href: s.href, now: true, when: t("on now", "جاری ہے") })),
+        // Only what is near: an occasion that has just passed comes back in a year, and is not "upcoming" yet.
+        ...season.upcoming.filter((s) => s.inDays <= 180).map((s) => ({ id: s.id, name: pick(lang, s.name, s.nameUr), note: pick(lang, s.note, s.noteUr), href: s.href, now: false, when: dayLabel(s.starts) })),
+      ].slice(0, 5)
+    : [];
   // "What your guests see": a real invitation on a soft, light card (blush first), as a sample wedding.
   const wedding = catById["full-wedding"] ?? catById.wedding ?? categories[0];
   const light = (t) => !t.bgImage && !t.layout?.length && parseInt(t.palette.bg.slice(1, 3), 16) > 220;
@@ -65,10 +87,63 @@ export default async function HomePage() {
       <JsonLd data={[organizationLd(contact), websiteLd()]} />
       {/* HERO: the opening curtain, then one event per slide (lib/hero.js picks them). */}
       <IntroLoader name={SITE_NAME} />
-      <EventHero slides={slides} total={templates.length} />
+      <EventHero slides={slides} hero={hero} seasons={seasons} />
       <script dangerouslySetInnerHTML={{ __html: introSkipScript() }} />
 
       {/* CATEGORIES */}
+      {/* TWO SERVICES: digital cards and printing are different things with different steps */}
+      <section className="relative mx-auto max-w-7xl px-5 pt-20">
+        <Reveal>
+          <SectionTitle
+            kicker={t("Two services", "دو خدمات")}
+            title={t("Digital cards and printing", "ڈیجیٹل کارڈ اور پرنٹنگ")}
+            sub={t("A digital card is a link you share on WhatsApp. Printing is a physical product we deliver. Each has its own steps.", "ڈیجیٹل کارڈ ایک لنک ہے جو آپ واٹس ایپ پر بھیجتے ہیں۔ پرنٹنگ ایک چھپی ہوئی چیز ہے جو ہم پہنچاتے ہیں۔ دونوں کا طریقہ الگ ہے۔")}
+          />
+        </Reveal>
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          {[
+            {
+              kicker: t("Digital", "ڈیجیٹل"),
+              title: t("Digital invitation cards", "ڈیجیٹل دعوت نامے"),
+              text: t("Made on your phone, opened by your guests on theirs. Nothing is printed.", "اپنے فون پر بنائیں، مہمان اپنے فون پر کھولیں۔ کچھ چھپتا نہیں۔"),
+              steps: [t("Choose a design for your event", "اپنی تقریب کا ڈیزائن چنیں"), t("Add names, date and venue", "نام، تاریخ اور مقام لکھیں"), t("Get your own link and share it on WhatsApp", "اپنا لنک لیں اور واٹس ایپ پر بھیجیں")],
+              cta: t("Create a digital card", "ڈیجیٹل کارڈ بنائیں"),
+              href: "/categories",
+              main: true,
+            },
+            {
+              kicker: t("Printing", "پرنٹنگ"),
+              title: t("Printed cards and products", "چھپے ہوئے کارڈ اور مصنوعات"),
+              text: t("Wedding cards, boxes, banners and more, printed by our team and delivered to you.", "شادی کارڈ، ڈبے، بینر اور بہت کچھ، ہماری ٹیم چھاپ کر آپ تک پہنچاتی ہے۔"),
+              steps: [t("Choose a product, size and quantity", "پروڈکٹ، سائز اور تعداد چنیں"), t("Use our design or send your own file", "ہمارا ڈیزائن لیں یا اپنی فائل بھیجیں"), t("Approve the proof, we print and deliver", "پروف منظور کریں، ہم چھاپ کر پہنچائیں گے")],
+              cta: t("See printing products", "پرنٹنگ مصنوعات دیکھیں"),
+              href: "/print",
+            },
+          ].map((s, i) => (
+            <Reveal key={s.href} delay={i * 0.1}>
+              <div className="glass flex h-full flex-col rounded-3xl p-8">
+                <div className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{s.kicker}</div>
+                <h3 className="mt-3 font-display text-2xl text-white md:text-3xl">{s.title}</h3>
+                <p className="mt-3 text-white/60">{s.text}</p>
+                <ol className="mt-6 space-y-3 text-sm text-white/70">
+                  {s.steps.map((step, k) => (
+                    <li key={step} className="flex gap-3">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold/10 text-xs font-semibold text-gold">{k + 1}</span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+                <div className="mt-auto pt-8">
+                  <Link href={s.href} className={`inline-block rounded-full px-7 py-3 text-sm ${s.main ? "btn-gold" : "btn-ghost text-white"}`}>
+                    {s.cta}
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       <section className="relative mx-auto max-w-7xl px-5 py-20">
         <Reveal>
           <SectionTitle kicker={t("Every occasion", "ہر موقع کے لیے")} title={t("Choose your event", "اپنی تقریب منتخب کریں")} sub={t("From Nikah to birthdays, beautifully designed cards for every celebration.", "نکاح سے سالگرہ تک، ہر خوشی کے لیے خوبصورت کارڈ۔")} />
